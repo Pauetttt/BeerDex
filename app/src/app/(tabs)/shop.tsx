@@ -63,7 +63,7 @@ const TYPE_LABEL: Record<ShopItem['itemType'], string> = {
 export default function ShopScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const { user, applyMeProfile, refreshMe } = useAuth();
+  const { user, offlineMode, applyMeProfile, refreshMe } = useAuth();
   const { showAlert } = useAppAlert();
   const theme = useAppTheme();
 
@@ -114,6 +114,13 @@ export default function ShopScreen() {
   const isThreeCol = width >= 680;
 
   const handleOpenBuy = (item: ShopItem) => {
+    if (offlineMode) {
+      showAlert(
+        'Sin conexión',
+        'Necesitas conexión a internet para comprar en La Bodega.'
+      );
+      return;
+    }
     if (balance < item.priceChapas) {
       const missing = item.priceChapas - balance;
       showAlert(
@@ -150,6 +157,13 @@ export default function ShopScreen() {
   };
 
   const handleEquipItem = async (item: ShopItem, slotIndex?: 1 | 2 | 3) => {
+    if (offlineMode) {
+      showAlert(
+        'Sin conexión',
+        'Necesitas conexión a internet para cambiar tu equipamiento.'
+      );
+      return;
+    }
     if (item.itemType === 'relic' && !slotIndex) {
       setRelicSlotTarget(item);
       return;

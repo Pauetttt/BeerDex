@@ -48,7 +48,7 @@ import {
   BarcodeLookupResponse,
   BeerFormat,
 } from '../types/api';
-import { compressBeerPhoto } from '../utils/imageCompress';
+import { compressAntiCheatFrame, compressBeerPhoto } from '../utils/imageCompress';
 
 type ScanStep =
   | 'scan'
@@ -63,6 +63,9 @@ interface AntiCheatBlockInfo {
   motivo?: string;
   tipoDetectado?: string;
   previewUri?: string;
+  penaltyActive?: boolean;
+  consecutiveFails?: number;
+  remainingAttempts?: number;
 }
 
 function VerifyingBeerAnimation({ verifyingWithAi }: { verifyingWithAi: boolean }) {
@@ -107,7 +110,7 @@ function VerifyingBeerAnimation({ verifyingWithAi }: { verifyingWithAi: boolean 
 export default function ScanRegisterScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { user, loading: authLoading, refreshMe } = useAuth();
+  const { user, loading: authLoading, offlineMode, refreshMe } = useAuth();
   const { showAlert } = useAppAlert();
   const { showAchievements, showChapasToast } = useAchievementToast();
 
@@ -161,6 +164,15 @@ export default function ScanRegisterScreen() {
             ? err.data.tipo_detectado
             : undefined,
         previewUri,
+        penaltyActive: Boolean(err.data?.antiCheatPenaltyActive || err.status === 429),
+        consecutiveFails:
+          typeof err.data?.consecutiveFails === 'number'
+            ? err.data.consecutiveFails
+            : undefined,
+        remainingAttempts:
+          typeof err.data?.remainingAttempts === 'number'
+            ? err.data.remainingAttempts
+            : undefined,
       });
       setStep('anti_cheat');
     },
@@ -206,8 +218,10 @@ export default function ScanRegisterScreen() {
       } catch (err) {
         if (
           err instanceof ApiError &&
-          err.status === 422 &&
-          (err.data?.antiCheatBlocked || err.data?.es_pantalla)
+          (err.status === 422 || err.status === 429) &&
+          (err.data?.antiCheatBlocked ||
+            err.data?.es_pantalla ||
+            err.data?.antiCheatPenaltyActive)
         ) {
           triggerAntiCheatBlock(err, capturedFrameBase64);
           return;
@@ -248,11 +262,10 @@ export default function ScanRegisterScreen() {
     let capturedFrameBase64: string | undefined;
     try {
       const snap = await cameraRef.current?.takePictureAsync({
-        quality: 0.55,
-        base64: true,
+        quality: 0.5,
       });
-      if (snap?.base64) {
-        capturedFrameBase64 = `data:image/jpeg;base64,${snap.base64}`;
+      if (snap?.uri) {
+        capturedFrameBase64 = await compressAntiCheatFrame(snap.uri);
       }
     } catch {
       // Continuar de forma segura si un dispositivo no permite captura simultánea
@@ -391,8 +404,10 @@ export default function ScanRegisterScreen() {
     } catch (err) {
       if (
         err instanceof ApiError &&
-        err.status === 422 &&
-        (err.data?.antiCheatBlocked || err.data?.es_pantalla)
+        (err.status === 422 || err.status === 429) &&
+        (err.data?.antiCheatBlocked ||
+          err.data?.es_pantalla ||
+          err.data?.antiCheatPenaltyActive)
       ) {
         triggerAntiCheatBlock(err, capturedPhotoUri);
         return;
@@ -483,7 +498,22 @@ export default function ScanRegisterScreen() {
           ))}
         </View>
 
-        {step === 'scan' ? (
+        {offlineMode ? (
+          <View style={styles.statusCard}>
+            <Ionicons name="cloud-offline-outline" size={50} color={COLORS.amberBright} />
+            <Text style={styles.statusTitle}>Modo lectura sin conexión</Text>
+            <Text style={styles.subtitle}>
+              Sin conexión: escanear y registrar cervezas requiere internet para validar el catálogo y la foto.
+            </Text>
+            <Pressable
+              onPress={() => void refreshMe({ force: true })}
+              style={styles.primaryBtn}
+            >
+              <Ionicons name="refresh" size={18} color={COLORS.bg} />
+              <Text style={styles.primaryBtnText}>Comprobar conexión</Text>
+            </Pressable>
+          </View>
+        ) : step === 'scan' ? (
           <View style={styles.card}>
             <Text style={styles.title}>Escanea el código de barras</Text>
             <Text style={styles.subtitle}>
@@ -544,15 +574,33 @@ export default function ScanRegisterScreen() {
             <View style={styles.antiCheatBadge}>
               <Ionicons name="shield-half" size={16} color="#FCA5A5" />
               <Text style={styles.antiCheatBadgeText}>
-                {antiCheatInfo.tipoDetectado === 'papel_plano'
-                  ? 'FOLIO / PAPEL PLANO DETECTADO'
-                  : 'PANTALLA DETECTADA'}
+                {antiCheatInfo.penaltyActive
+                  ? 'REGISTRO BLOQUEADO (1 HORA)'
+                  : antiCheatInfo.tipoDetectado === 'papel_plano'
+                    ? 'FOLIO / PAPEL PLANO DETECTADO'
+                    : 'PANTALLA DETECTADA'}
               </Text>
             </View>
 
-            <Ionicons name="warning" size={50} color={COLORS.danger} />
-            <Text style={styles.antiCheatTitle}>¡Aviso antitrampas!</Text>
+            <Ionicons
+              name={antiCheatInfo.penaltyActive ? 'lock-closed' : 'warning'}
+              size={50}
+              color={COLORS.danger}
+            />
+            <Text style={styles.antiCheatTitle}>
+              {antiCheatInfo.penaltyActive
+                ? 'Penalización temporal activa'
+                : '¡Aviso antitrampas!'}
+            </Text>
             <Text style={styles.errorDetail}>{antiCheatInfo.message}</Text>
+
+            {!antiCheatInfo.penaltyActive &&
+            typeof antiCheatInfo.consecutiveFails === 'number' ? (
+              <Text style={styles.antiCheatPenaltyWarn}>
+                Intento falso {antiCheatInfo.consecutiveFails}/5 — al 5.º seguido se
+                bloqueará el registro durante 1 hora.
+              </Text>
+            ) : null}
 
             {antiCheatInfo.previewUri ? (
               <View style={styles.antiCheatPreviewWrap}>
@@ -1240,6 +1288,13 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     fontSize: 12.5,
     textAlign: 'center',
+  },
+  antiCheatPenaltyWarn: {
+    color: '#FDE68A',
+    fontSize: 12.5,
+    fontWeight: '700',
+    textAlign: 'center',
+    lineHeight: 18,
   },
   errorDetail: {
     color: '#FFB4B0',

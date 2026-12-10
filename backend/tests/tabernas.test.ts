@@ -1,6 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 process.env.DATABASE_URL = 'pglite://memory';
 process.env.NODE_ENV = 'test';
@@ -744,5 +744,91 @@ describe('Tabernas Multijugador API, Minijuegos y Logros 101-110', () => {
       .set('Authorization', `Bearer ${u.token}`);
     expect(monthlyRank.status).toBe(200);
     expect(monthlyRank.body.ranking.length).toBeGreaterThan(0);
+  });
+
+  it('ahorra llamadas de IA en Tabernas: 0 en 404/duplicados y reutiliza token en needs_variety_confirm', async () => {
+    const db = getDb();
+    const u = await registerTestUser(105, 200);
+    const cRes = await request(app)
+      .post('/api/tabernas')
+      .set('Authorization', `Bearer ${u.token}`)
+      .send({ name: 'Ahorro IA Taberna', description: '', visibility: 'public', minBeers: 0 });
+    expect(cRes.status).toBe(201);
+    const tid = cRes.body.taberna.id as string;
+
+    await db.delete(schema.tabernaMissions).where(eq(schema.tabernaMissions.tabernaId, tid));
+    const mission = await ensureCurrentMission(db, tid, { forceGameType: 'bingo' });
+    const cells = (mission.config as TabernaMissionConfig).cells!;
+    const targetBeer = allBeers.find((b) => b.id === cells[0].beerId)!;
+
+    let evalCalls = 0;
+    setAntiCheatEvaluatorForTest(async () => {
+      evalCalls += 1;
+      return {
+        allowed: true,
+        es_pantalla: false,
+        tipo_detectado: 'botella',
+        confianza: 0.99,
+        motivo: 'Botella real',
+      };
+    });
+
+    try {
+      // 1) Código desconocido -> 404 con 0 llamadas a la IA
+      const unknownRes = await request(app)
+        .post(`/api/tabernas/${tid}/scan`)
+        .set('Authorization', `Bearer ${u.token}`)
+        .send({ code: '8400000000001', frameBase64: TINY_JPEG_BASE64 });
+      expect(unknownRes.status).toBe(404);
+      expect(evalCalls).toBe(0);
+
+      // 2) Escaneo válido inicial -> 1 llamada a la IA
+      const firstValid = await request(app)
+        .post(`/api/tabernas/${tid}/scan`)
+        .set('Authorization', `Bearer ${u.token}`)
+        .send({ code: targetBeer.barcode, frameBase64: TINY_JPEG_BASE64 });
+      expect(firstValid.status).toBe(200);
+      expect(firstValid.body.status).toBe('valid');
+      expect(evalCalls).toBe(1);
+
+      // 3) Misma cerveza escaneada otra vez -> already_contributed con 0 llamadas extra a la IA
+      const duplicateScan = await request(app)
+        .post(`/api/tabernas/${tid}/scan`)
+        .set('Authorization', `Bearer ${u.token}`)
+        .send({ code: targetBeer.barcode, frameBase64: TINY_JPEG_BASE64 });
+      expect(duplicateScan.status).toBe(200);
+      expect(duplicateScan.body.status).toBe('already_contributed');
+      expect(evalCalls).toBe(1);
+
+      // 4) Prefijo GS1 -> needs_variety_confirm emite token y confirmar variedad gasta 0 llamadas extra
+      const callsBeforePrefix = evalCalls;
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockRejectedValue(new Error('OFF offline en test'))
+      );
+
+      const prefixRes = await request(app)
+        .post(`/api/tabernas/${tid}/scan`)
+        .set('Authorization', `Bearer ${u.token}`)
+        .send({ code: '8412598999994', frameBase64: TINY_JPEG_BASE64 });
+      expect(prefixRes.status).toBe(200);
+      expect(prefixRes.body.status).toBe('needs_variety_confirm');
+      expect(prefixRes.body.scanVerificationToken).toBeTypeOf('string');
+      expect(evalCalls).toBe(callsBeforePrefix + 1);
+
+      const pickedBeerId = prefixRes.body.brandBeers[0].id as number;
+      const confirmRes = await request(app)
+        .post(`/api/tabernas/${tid}/scan`)
+        .set('Authorization', `Bearer ${u.token}`)
+        .send({
+          beerId: pickedBeerId,
+          scanVerificationToken: prefixRes.body.scanVerificationToken,
+        });
+      expect(confirmRes.status).toBe(200);
+      expect(evalCalls).toBe(callsBeforePrefix + 1);
+    } finally {
+      setAntiCheatEvaluatorForTest(null);
+      vi.unstubAllGlobals();
+    }
   });
 });

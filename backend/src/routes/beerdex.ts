@@ -9,8 +9,12 @@ import {
   getAcceptedFriendIds,
 } from '../services/achievementEngine';
 import {
-  buildAntiCheatMessage,
+  assertNotAntiCheatPenalized,
+  decideAdaptiveAntiCheat,
+  recordScanActivity,
+  resetAntiCheatFailures,
   signScanVerificationToken,
+  throwAntiCheatBlockedError,
   verifyBeerFrameWithGemini,
   verifyScanVerificationToken,
 } from '../services/antiCheatService';
@@ -193,7 +197,7 @@ async function resolveBarcodeLookupForUser(
   if (!resolved) {
     throw new HttpError(
       404,
-      'Cerveza no encontrada en el catálogo oficial de BeerDex (se admiten envases individuales y packs/cajas de nuestras 41 marcas).'
+      'Cerveza no encontrada en el catálogo oficial de BeerDex (se admiten envases individuales y packs/cajas de nuestras 100 marcas).'
     );
   }
 
@@ -246,6 +250,7 @@ router.get(
   '/beers/barcode/:code',
   asyncHandler(async (req: AuthenticatedRequest, res) => {
     const db = getDb();
+    await assertNotAntiCheatPenalized(db, req.userId!);
     const { payload } = await resolveBarcodeLookupForUser(
       db,
       req.userId!,
@@ -267,26 +272,55 @@ router.post(
     const userId = req.userId!;
     const cleanCode = parsed.data.code.trim();
 
-    // 1) Validar primero formato, catálogo y duplicados antes de consumir cuota de Gemini
+    // 0) Comprobar si el usuario está penalizado (0 consumo IA)
+    await assertNotAntiCheatPenalized(db, userId);
+
+    // 1) Validar primero formato, catálogo y duplicados antes de consumir cuota de IA
     const { payload, allowedBrandIds } = await resolveBarcodeLookupForUser(
       db,
       userId,
       cleanCode
     );
 
-    // 2) Validación visual antitrampas con Google AI Studio (Gemini Flash)
+    // 2) Decisión adaptativa por riesgo (cuentas nuevas/ráfagas/vigilancia = 100%, fiables = muestreo 25%)
+    const decision = await decideAdaptiveAntiCheat(db, userId, 'verify_scan');
+    if (!decision.shouldRunAi) {
+      await recordScanActivity(db, userId);
+      const scanVerificationToken = signScanVerificationToken({
+        userId,
+        allowedBrandIds,
+        barcode: cleanCode,
+      });
+
+      res.json({
+        ...payload,
+        scanVerificationToken,
+        antiCheat: {
+          verified: false,
+          skipped: true,
+          adaptiveSkip: true,
+          reason: decision.reason,
+          es_pantalla: false,
+          tipo_detectado: 'otro',
+          motivo: 'Verificación omitida por cuenta fiable.',
+        },
+      });
+      return;
+    }
+
+    // 3) Validación visual antitrampas (Gemini -> Workers AI)
     const antiCheat = await verifyBeerFrameWithGemini({
       base64: parsed.data.frameBase64,
     });
 
     if (!antiCheat.allowed) {
-      throw new HttpError(422, buildAntiCheatMessage(antiCheat), {
-        antiCheatBlocked: true,
-        es_pantalla: true,
-        tipo_detectado: antiCheat.tipo_detectado,
-        motivo: antiCheat.motivo,
-      });
+      await throwAntiCheatBlockedError(db, userId, antiCheat);
     }
+
+    if (!antiCheat.skipped) {
+      await resetAntiCheatFailures(db, userId);
+    }
+    await recordScanActivity(db, userId);
 
     const scanVerificationToken = !antiCheat.skipped
       ? signScanVerificationToken({
@@ -302,6 +336,7 @@ router.post(
       antiCheat: {
         verified: !antiCheat.skipped,
         skipped: Boolean(antiCheat.skipped),
+        reason: decision.reason,
         es_pantalla: false,
         tipo_detectado: antiCheat.tipo_detectado,
         motivo: antiCheat.motivo,
@@ -323,6 +358,8 @@ router.post(
     const db = getDb();
     const userId = req.userId!;
 
+    await assertNotAntiCheatPenalized(db, userId);
+
     const allBeers = await getCachedBeers(db);
     const beer = allBeers.find((b) => b.id === beerId);
 
@@ -341,7 +378,7 @@ router.post(
       throw new HttpError(409, 'Ya has registrado esta cerveza en tu BeerDex.');
     }
 
-    // Si no viene con token de escaneo en vivo verificado (entrada manual o llamada directa), validar la foto subida con Gemini Flash
+    // Si no viene con token de escaneo en vivo verificado (entrada manual o llamada directa), validar la foto subida con IA
     const hasValidScanToken = verifyScanVerificationToken(scanVerificationToken, {
       userId,
       brandId: beer.brandId,
@@ -355,12 +392,11 @@ router.post(
       });
 
       if (!antiCheat.allowed) {
-        throw new HttpError(422, buildAntiCheatMessage(antiCheat), {
-          antiCheatBlocked: true,
-          es_pantalla: true,
-          tipo_detectado: antiCheat.tipo_detectado,
-          motivo: antiCheat.motivo,
-        });
+        await throwAntiCheatBlockedError(db, userId, antiCheat);
+      }
+
+      if (!antiCheat.skipped) {
+        await resetAntiCheatFailures(db, userId);
       }
     }
 

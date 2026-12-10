@@ -90,16 +90,49 @@ export const GS1_PREFIX_TO_BRAND: Array<{
   { prefix: '8437025695', brandName: 'La Sagra', defaultBeerName: 'La Sagra Original Botellín' },
   { prefix: '843659820', brandName: 'La Salve', defaultBeerName: 'La Salve Lager Auténtica Botellín' },
 
-  // Prefijos de fabricante (7 dígitos, 41 marcas)
+  { prefix: '841079360', brandName: "Rosa Blanca", defaultBeerName: "Rosa Blanca Hoppy Lager Botellín", relatedBrandNames: ["Estrella Damm"] },
+  { prefix: '8437012473', brandName: "DouGall's", defaultBeerName: "DouGall's IPA 4 Botellín" },
+  { prefix: '8437014238', brandName: "Arriaca", defaultBeerName: "Arriaca IPA Lata" },
+  { prefix: '8437011763', brandName: "La Cibeles", defaultBeerName: "La Cibeles Rubia Botellín" },
+  { prefix: '8436571780', brandName: "Tyris", defaultBeerName: "Tyris Original Botellín" },
+  { prefix: '3080216049', brandName: "Grimbergen", defaultBeerName: "Grimbergen Blonde Botellín", relatedBrandNames: ["Carlsberg","1664"] },
+  { prefix: '3080216056', brandName: "Grimbergen", defaultBeerName: "Grimbergen Rouge Botellín", relatedBrandNames: ["Carlsberg","1664"] },
+  { prefix: '3080216059', brandName: "1664", defaultBeerName: "1664 Blanc Trigo Botellín", relatedBrandNames: ["Carlsberg","Grimbergen"] },
+  { prefix: '5410228141', brandName: "Hoegaarden", defaultBeerName: "Hoegaarden Witbier Original Botellín", relatedBrandNames: ["Leffe"] },
+  { prefix: '5410228169', brandName: "Hoegaarden", defaultBeerName: "Hoegaarden Witbier Original Lata", relatedBrandNames: ["Leffe"] },
+  { prefix: '5410228193', brandName: "Hoegaarden", defaultBeerName: "Hoegaarden Rosée Botellín", relatedBrandNames: ["Leffe"] },
+
+  { prefix: '8410793206', brandName: "Estrella del Sur", defaultBeerName: "Estrella del Sur Clásica Lata", relatedBrandNames: ["Estrella Damm"] },
+  { prefix: '8410793216', brandName: "Skol", defaultBeerName: "Skol Original Lata", relatedBrandNames: ["Estrella Damm"] },
+  { prefix: '8410793213', brandName: "Skol", defaultBeerName: "Skol Original Lata", relatedBrandNames: ["Estrella Damm"] },
+  { prefix: '8437016950', brandName: "Basqueland", defaultBeerName: "Basqueland Hero Hazy IPA Lata" },
+  { prefix: '5410228280', brandName: "Tripel Karmeliet", defaultBeerName: "Tripel Karmeliet Botellín", relatedBrandNames: ["Leffe","Pauwel Kwak"] },
+  { prefix: '5410228293', brandName: "Tripel Karmeliet", defaultBeerName: "Tripel Karmeliet Botellín", relatedBrandNames: ["Leffe","Pauwel Kwak"] },
+  { prefix: '5410228335', brandName: "Tripel Karmeliet", defaultBeerName: "Tripel Karmeliet 0,4% Sin Alcohol Botellín", relatedBrandNames: ["Leffe","Pauwel Kwak"] },
+  { prefix: '5410228285', brandName: "Pauwel Kwak", defaultBeerName: "Pauwel Kwak Ambrée Botellín", relatedBrandNames: ["Leffe","Tripel Karmeliet"] },
+  { prefix: '5410228291', brandName: "Pauwel Kwak", defaultBeerName: "Pauwel Kwak Blonde Botellín", relatedBrandNames: ["Leffe","Tripel Karmeliet","Corona"] },
+  { prefix: '4072700005', brandName: "Spaten", defaultBeerName: "Spaten Münchner Hell Botellín", relatedBrandNames: ["Franziskaner"] },
+  { prefix: '4072700006', brandName: "Spaten", defaultBeerName: "Spaten Münchner Hell Botellín", relatedBrandNames: ["Franziskaner"] },
+  { prefix: '5000213000', brandName: "Kilkenny", defaultBeerName: "Kilkenny Irish Red Ale Botellín", relatedBrandNames: ["Guinness"] },
+  { prefix: '5000213001', brandName: "Kilkenny", defaultBeerName: "Kilkenny Irish Red Ale Botellín", relatedBrandNames: ["Guinness"] },
+  { prefix: '5000213100', brandName: "Kilkenny", defaultBeerName: "Kilkenny Irish Red Draught Lata", relatedBrandNames: ["Guinness"] },
+  { prefix: '8594404005', brandName: "Kozel", defaultBeerName: "Kozel Premium Lager Lata", relatedBrandNames: ["Pilsner Urquell"] },
+  { prefix: '8594404001', brandName: "Kozel", defaultBeerName: "Kozel Dark Tmavý Botellín", relatedBrandNames: ["Pilsner Urquell"] },
+  { prefix: '8594404008', brandName: "Kozel", defaultBeerName: "Kozel Dark Lata", relatedBrandNames: ["Pilsner Urquell"] },
+  { prefix: '8594404020', brandName: "Kozel", defaultBeerName: "Kozel Nealko 0,0% Lata", relatedBrandNames: ["Pilsner Urquell"] },
+  { prefix: '8594404025', brandName: "Kozel", defaultBeerName: "Kozel Nealko 0,0% Lata", relatedBrandNames: ["Pilsner Urquell"] },
+  { prefix: '5035766185', brandName: "Foster's", defaultBeerName: "Foster's Australian Lager Lata", relatedBrandNames: ["Murphy's"] },
+  { prefix: '5035766182', brandName: "Foster's", defaultBeerName: "Foster's Australian Lager Botellín", relatedBrandNames: ["Murphy's"] },
+  { prefix: '5035766060', brandName: "Tiger", defaultBeerName: "Tiger Original Lager Botellín", relatedBrandNames: ["Murphy's"] },
+
+  // Prefijos de fabricante (7 dígitos, 100 marcas)
   { prefix: '8412598', brandName: 'Estrella Galicia', defaultBeerName: 'Estrella Galicia Especial Botellín', relatedBrandNames: ['1906'] },
   { prefix: '8410521', brandName: 'Estrella Galicia', defaultBeerName: 'Estrella Galicia Especial Botellín', relatedBrandNames: ['1906'] },
   { prefix: '8411327', brandName: 'Mahou', defaultBeerName: 'Mahou Cinco Estrellas Lata' },
-  { prefix: '3458327', brandName: 'Mahou', defaultBeerName: 'Mahou Cinco Estrellas Lata' },
   { prefix: '8410085', brandName: 'Mahou', defaultBeerName: 'Mahou Cinco Estrellas Botellín' },
   { prefix: '8413681', brandName: 'Alhambra', defaultBeerName: 'Alhambra Especial Lata' },
   { prefix: '8414606', brandName: 'La Virgen', defaultBeerName: 'La Virgen Madrid Lager Botellín', relatedBrandNames: ['La Salve'] },
-  { prefix: '8437012', brandName: 'La Virgen', defaultBeerName: 'La Virgen Madrid Lager Botellín' },
-  { prefix: '8410793', brandName: 'Estrella Damm', defaultBeerName: 'Estrella Damm Mediterránea Lata', relatedBrandNames: ['Voll-Damm', 'Victoria', 'Keler'] },
+  { prefix: '8410793', brandName: 'Estrella Damm', defaultBeerName: 'Estrella Damm Mediterránea Lata', relatedBrandNames: ['Voll-Damm', 'Victoria', 'Keler', 'Rosa Blanca', 'Estrella del Sur', 'Skol'] },
   { prefix: '8410105', brandName: 'Estrella Damm', defaultBeerName: 'Estrella Damm Mediterránea Botellín' },
   { prefix: '8410655', brandName: 'San Miguel', defaultBeerName: 'San Miguel Especial Lata' },
   { prefix: '8410261', brandName: 'San Miguel', defaultBeerName: 'San Miguel Especial Botellín' },
@@ -123,7 +156,7 @@ export const GS1_PREFIX_TO_BRAND: Array<{
   { prefix: '4053400', brandName: 'Guinness', defaultBeerName: 'Guinness Hop House 13 Botellín' },
   { prefix: '5410218', brandName: 'Guinness', defaultBeerName: 'Guinness Special Export Stout Botellín' },
   { prefix: '4066600', brandName: 'Paulaner', defaultBeerName: 'Paulaner Hefe-Weißbier Botellín' },
-  { prefix: '4072700', brandName: 'Franziskaner', defaultBeerName: 'Franziskaner Hefe-Weissbier Naturtrüb Botellín' },
+  { prefix: '4072700', brandName: 'Franziskaner', defaultBeerName: 'Franziskaner Hefe-Weissbier Naturtrüb Botellín', relatedBrandNames: ['Spaten'] },
   { prefix: '4072100', brandName: 'Franziskaner', defaultBeerName: 'Franziskaner Hefe-Weissbier Naturtrüb Botellín' },
   { prefix: '5410228', brandName: 'Leffe', defaultBeerName: 'Leffe Blonde Botellín', relatedBrandNames: ['Stella Artois', 'Budweiser', 'Corona'] },
   { prefix: '5412186', brandName: 'Delirium Tremens', defaultBeerName: 'Delirium Tremens Botellín' },
@@ -140,14 +173,14 @@ export const GS1_PREFIX_TO_BRAND: Array<{
   { prefix: '0033544', brandName: 'Modelo', defaultBeerName: 'Modelo Chelada Limón y Sal Lata', relatedBrandNames: ['Corona'] },
   { prefix: '0018200', brandName: 'Budweiser', defaultBeerName: 'Budweiser Original Botellín', relatedBrandNames: ['Stella Artois'] },
   { prefix: '5014379', brandName: 'Budweiser', defaultBeerName: 'Budweiser Original Botellín', relatedBrandNames: ['Stella Artois'] },
-  { prefix: '5010017', brandName: 'Stella Artois', defaultBeerName: 'Stella Artois Original Botellín', relatedBrandNames: ['Budweiser'] },
+  { prefix: '5010017', brandName: 'Stella Artois', defaultBeerName: 'Stella Artois Original Botellín', relatedBrandNames: ['Budweiser', 'Stella Artois'] },
   { prefix: '0786150', brandName: 'Stella Artois', defaultBeerName: 'Stella Artois Original Botellín', relatedBrandNames: ['Budweiser'] },
   { prefix: '5740600', brandName: 'Carlsberg', defaultBeerName: 'Carlsberg Danish Pilsner Lata' },
   { prefix: '3080216', brandName: 'Carlsberg', defaultBeerName: 'Carlsberg Danish Pilsner Botellín' },
   { prefix: '5010153', brandName: 'Carlsberg', defaultBeerName: 'Carlsberg Danish Pilsner Lata' },
   { prefix: '4101010', brandName: 'Carlsberg', defaultBeerName: 'Carlsberg 0,0 Sin Alcohol Lata' },
   { prefix: '8594404', brandName: 'Pilsner Urquell', defaultBeerName: 'Pilsner Urquell Original Botellín' },
-  { prefix: '8008440', brandName: 'Peroni', defaultBeerName: 'Peroni Nastro Azzurro Botellín', relatedBrandNames: ['Asahi'] },
+  { prefix: '8008440', brandName: 'Peroni', defaultBeerName: 'Peroni Nastro Azzurro Botellín', relatedBrandNames: ['Asahi', 'Kozel'] },
   { prefix: '5014138', brandName: 'Peroni', defaultBeerName: 'Peroni Nastro Azzurro Botellín' },
   { prefix: '4901004', brandName: 'Asahi', defaultBeerName: 'Asahi Super Dry Lata' },
   { prefix: '4904230', brandName: 'Asahi', defaultBeerName: 'Asahi Dry Zero 0,0% Lata' },
@@ -166,39 +199,66 @@ export const GS1_PREFIX_TO_BRAND: Array<{
   { prefix: '4260649', brandName: 'BrewDog', defaultBeerName: 'BrewDog Punk IPA Lata' },
   { prefix: '0815184', brandName: 'Delirium Tremens', defaultBeerName: 'Delirium Tremens Botellín' },
   { prefix: '7503024', brandName: 'Modelo', defaultBeerName: 'Modelo Especial Botellín', relatedBrandNames: ['Corona'] },
+  { prefix: '8413041', brandName: "Buckler", defaultBeerName: "Buckler 0,0 Clásica Botellín" },
+  { prefix: '8413462', brandName: "18/70", defaultBeerName: "18/70 La Rubia Botellín" },
+  { prefix: '3080210', brandName: "1664", defaultBeerName: "1664 Kronenbourg Original Botellín" },
+  { prefix: '5410908', brandName: "Chimay", defaultBeerName: "Chimay Bleue Botellín" },
+  { prefix: '5411681', brandName: "Duvel", defaultBeerName: "Duvel Original Botellín" },
+  { prefix: '5410769', brandName: "La Chouffe", defaultBeerName: "La Chouffe Blonde Botellín" },
+  { prefix: '4002103', brandName: "Erdinger", defaultBeerName: "Erdinger Weißbier Botellín" },
+  { prefix: '4105120', brandName: "Weihenstephaner", defaultBeerName: "Weihenstephaner Hefeweissbier Botellín" },
+  { prefix: '4000856', brandName: "Warsteiner", defaultBeerName: "Warsteiner Premium Pilsener Botellín" },
+  { prefix: '4100130', brandName: "Beck's", defaultBeerName: "Beck's Blue 0,0% Botellín" },
+  { prefix: '8001435', brandName: "Birra Moretti", defaultBeerName: "Birra Moretti L'Autentica Botellín" },
+  { prefix: '8006890', brandName: "Ichnusa", defaultBeerName: "Ichnusa Classica Botellín", relatedBrandNames: ["Birra Moretti"] },
+  { prefix: '8716700', brandName: "Grolsch", defaultBeerName: "Grolsch Premium Pilsner Botellín" },
+  { prefix: '5035766', brandName: "Murphy's", defaultBeerName: "Murphy's Irish Stout Lata" },
+  { prefix: '5011885', brandName: "Fuller's", defaultBeerName: "Fuller's London Pride Botellín" },
+  { prefix: '8594403', brandName: "Budweiser Budvar", defaultBeerName: "Budweiser Budvar Original Botellín" },
+  { prefix: '0642860', brandName: "Founders", defaultBeerName: "Founders All Day IPA Botellín" },
+  { prefix: '0723830', brandName: "Lagunitas", defaultBeerName: "Lagunitas IPA Botellín" },
+  { prefix: '5010038', brandName: "Blue Moon", defaultBeerName: "Blue Moon Belgian White Botellín" },
+  { prefix: '7792798', brandName: "Quilmes", defaultBeerName: "Quilmes Clásica Botellín" },
+  { prefix: '4260134', brandName: "Kirin", defaultBeerName: "Kirin Ichiban Botellín" },
+  { prefix: '6901035', brandName: "Tsingtao", defaultBeerName: "Tsingtao Original Botellín" },
+  { prefix: '7891149', brandName: "Skol", defaultBeerName: "Skol Original Lata" },
+  { prefix: '5411098', brandName: "Affligem", defaultBeerName: "Affligem Blonde Botellín" },
+  { prefix: '5410693', brandName: "Tripel Karmeliet", defaultBeerName: "Tripel Karmeliet Botellín", relatedBrandNames: ["Pauwel Kwak"] },
+  { prefix: '5412343', brandName: "Westmalle", defaultBeerName: "Westmalle Tripel Botellín" },
+  { prefix: '5412858', brandName: "Rochefort", defaultBeerName: "Rochefort 8 Botellín" },
+  { prefix: '5411223', brandName: "Lindemans", defaultBeerName: "Lindemans Kriek Botellín" },
+  { prefix: '4005686', brandName: "Hofbräu München", defaultBeerName: "Hofbräu Original Botellín" },
+  { prefix: '4105250', brandName: "Augustiner", defaultBeerName: "Augustiner Lagerbier Hell Botellín" },
+  { prefix: '4078600', brandName: "Löwenbräu", defaultBeerName: "Löwenbräu Original Hell Botellín" },
+  { prefix: '4008287', brandName: "Krombacher", defaultBeerName: "Krombacher Pils Botellín" },
+  { prefix: '4102430', brandName: "Bitburger", defaultBeerName: "Bitburger Premium Pils Botellín" },
+  { prefix: '5010149', brandName: "Samuel Smith", defaultBeerName: "Samuel Smith Oatmeal Stout Botellín" },
+  { prefix: '8009076', brandName: "Menabrea", defaultBeerName: "Menabrea La 150° Bionda Botellín" },
+  { prefix: '0083783', brandName: "Sierra Nevada", defaultBeerName: "Sierra Nevada Pale Ale Botellín" },
+  { prefix: '0071990', brandName: "Coors", defaultBeerName: "Coors Light Lata" },
+  { prefix: '0056327', brandName: "Coors", defaultBeerName: "Coors Light Lata" },
+  { prefix: '0072311', brandName: "Dos Equis", defaultBeerName: "Dos Equis XX Lager Especial Botellín" },
+  { prefix: '0089826', brandName: "Dos Equis", defaultBeerName: "Dos Equis XX Lager Especial Botellín" },
+  { prefix: '7753749', brandName: "Cusqueña", defaultBeerName: "Cusqueña Dorada Botellín" },
+  { prefix: '8888017', brandName: "Tiger", defaultBeerName: "Tiger Original Lager Lata" },
+  { prefix: '8850999', brandName: "Singha", defaultBeerName: "Singha Original Lager Botellín" },
 ];
 export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; beerName: string }> = {
-  "10170134": {
-    "brandName": "Budweiser",
-    "beerName": "Budweiser Original Lata"
-  },
-  "10666074": {
-    "brandName": "Paulaner",
-    "beerName": "Paulaner Zwickl Kellerbier Botellín"
-  },
   "13226060": {
     "brandName": "Amstel",
     "beerName": "Amstel Oro 0,0 Tostada Lata"
-  },
-  "15879716": {
-    "brandName": "Estrella Galicia",
-    "beerName": "Estrella Galicia Especial Botellín"
-  },
-  "16011465": {
-    "brandName": "Sagres",
-    "beerName": "Sagres Branca Original Botellín"
-  },
-  "16834552": {
-    "brandName": "Paulaner",
-    "beerName": "Paulaner Hefe-Weißbier Botellín"
   },
   "42278047": {
     "brandName": "Carlsberg",
     "beerName": "Carlsberg Danish Pilsner Lata"
   },
-  "54004207": {
-    "brandName": "Guinness",
-    "beerName": "Guinness Special Export Stout Botellín"
+  "54050051": {
+    "brandName": "Pauwel Kwak",
+    "beerName": "Pauwel Kwak Ambrée Botellín"
+  },
+  "54050082": {
+    "brandName": "Tripel Karmeliet",
+    "beerName": "Tripel Karmeliet Botellín"
   },
   "56001259": {
     "brandName": "Super Bock",
@@ -222,7 +282,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "56018837": {
     "brandName": "Super Bock",
-    "beerName": "Super Bock Selecção 1927 Munich Dunkel Botellín"
+    "beerName": "Super Bock 0,0% Preta Botellín"
   },
   "56028874": {
     "brandName": "Super Bock",
@@ -246,7 +306,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "56075557": {
     "brandName": "Super Bock",
-    "beerName": "Super Bock Selecção 1927 Munich Dunkel Botellín"
+    "beerName": "Super Bock 0,0% Preta Botellín"
   },
   "56090710": {
     "brandName": "Super Bock",
@@ -264,21 +324,21 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Super Bock",
     "beerName": "Super Bock 0,0% Preta Botellín"
   },
-  "59494287": {
-    "brandName": "Paulaner",
-    "beerName": "Paulaner Weißbier Dunkel Botellín"
-  },
-  "59595847": {
-    "brandName": "Cruzcampo",
-    "beerName": "Cruzcampo Pilsen Botellín"
-  },
   "75013769": {
     "brandName": "Corona",
     "beerName": "Corona Extra Botellín"
   },
+  "75027285": {
+    "brandName": "Modelo",
+    "beerName": "Negra Modelo Botellín"
+  },
   "75030889": {
     "brandName": "Corona",
     "beerName": "Coronita Extra Botellín 21cl"
+  },
+  "75031589": {
+    "brandName": "Modelo",
+    "beerName": "Negra Modelo Botellín"
   },
   "75031602": {
     "brandName": "Modelo",
@@ -316,9 +376,13 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Peroni",
     "beerName": "Peroni Tradizionale Litrona"
   },
+  "80067955": {
+    "brandName": "Peroni",
+    "beerName": "Peroni Original Etiqueta Roja Botellín"
+  },
   "81120703": {
     "brandName": "Heineken",
-    "beerName": "Heineken Original Botellín"
+    "beerName": "Heineken Original Lata"
   },
   "84105691": {
     "brandName": "Amstel",
@@ -370,7 +434,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "84198532": {
     "brandName": "Dorada",
-    "beerName": "Dorada Pilsen Botellín"
+    "beerName": "Dorada Especial Original Botellín"
   },
   "87120103": {
     "brandName": "Heineken",
@@ -384,93 +448,17 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Amstel",
     "beerName": "Amstel Original Lata"
   },
-  "91405852": {
-    "brandName": "Mahou",
-    "beerName": "Mahou Rosé Lata"
+  "87167160": {
+    "brandName": "Grolsch",
+    "beerName": "Grolsch Premium Pilsner Botellín"
   },
-  "00005760": {
-    "brandName": "Ámbar",
-    "beerName": "Ámbar Export Botellín"
+  "0000785003647": {
+    "brandName": "Fuller's",
+    "beerName": "Fuller's London Pride Botellín"
   },
-  "01414107": {
-    "brandName": "San Miguel",
-    "beerName": "San Miguel Especial Botellín"
-  },
-  "01801624": {
-    "brandName": "Budweiser",
-    "beerName": "Budweiser Original Lata"
-  },
-  "01801828": {
-    "brandName": "Budweiser",
-    "beerName": "Budweiser Original Lata"
-  },
-  "01812620": {
-    "brandName": "Budweiser",
-    "beerName": "Budweiser Original Botellín"
-  },
-  "01821220": {
-    "brandName": "Budweiser",
-    "beerName": "Budweiser Original Lata"
-  },
-  "01824324": {
-    "brandName": "Budweiser",
-    "beerName": "Bud Ice Lata"
-  },
-  "01840128": {
-    "brandName": "Budweiser",
-    "beerName": "Budweiser Select Botellín"
-  },
-  "01840623": {
-    "brandName": "Budweiser",
-    "beerName": "Budweiser Select Botellín"
-  },
-  "01840827": {
-    "brandName": "Budweiser",
-    "beerName": "Bud Light Botellín"
-  },
-  "01845628": {
-    "brandName": "Budweiser",
-    "beerName": "Bud Light Botellín"
-  },
-  "01848926": {
-    "brandName": "Budweiser",
-    "beerName": "Bud Ice Lata"
-  },
-  "01853821": {
-    "brandName": "Budweiser",
-    "beerName": "Bud Light Botellín"
-  },
-  "06663964": {
-    "brandName": "Paulaner",
-    "beerName": "Paulaner Hefe-Weißbier Botellín"
-  },
-  "07289440": {
-    "brandName": "Amstel",
-    "beerName": "Amstel Light Botellín"
-  },
-  "08066145": {
-    "brandName": "Corona",
-    "beerName": "Corona Extra Botellín"
-  },
-  "08066242": {
-    "brandName": "Corona",
-    "beerName": "Corona Light Botellín"
-  },
-  "08066349": {
-    "brandName": "Modelo",
-    "beerName": "Negra Modelo Botellín"
-  },
-  "08496247": {
-    "brandName": "Corona",
-    "beerName": "Corona Light Botellín"
-  },
-  "08633965": {
-    "brandName": "Cruzcampo",
-    "beerName": "Cruzcampo Pilsen Botellín"
-  },
-  "09095726": {
-    "brandName": "Mahou",
-    "beerName": "Mahou Cinco Estrellas Botellín"
+  "0008896001262": {
+    "brandName": "Cusqueña",
+    "beerName": "Cusqueña Dorada Botellín"
   },
   "0018200000164": {
     "brandName": "Budweiser",
@@ -480,9 +468,9 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Budweiser",
     "beerName": "Budweiser Original Lata"
   },
-  "0018200001789": {
+  "0018200001819": {
     "brandName": "Budweiser",
-    "beerName": "Bud Light Lime Lata"
+    "beerName": "Budweiser Original Lata"
   },
   "0018200002236": {
     "brandName": "Budweiser",
@@ -498,7 +486,11 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "0018200008337": {
     "brandName": "Budweiser",
-    "beerName": "Bud Light Lata"
+    "beerName": "Bud Light Botellín"
+  },
+  "0018200079863": {
+    "brandName": "Budweiser",
+    "beerName": "Budweiser Select Botellín"
   },
   "0018200110368": {
     "brandName": "Budweiser",
@@ -508,13 +500,13 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Budweiser",
     "beerName": "Budweiser Original Lata"
   },
-  "0018200149900": {
-    "brandName": "Budweiser",
-    "beerName": "Bud Light Lime Lata"
-  },
   "0018200189920": {
     "brandName": "Budweiser",
     "beerName": "Bud Light Platinum Botellín"
+  },
+  "0018200200380": {
+    "brandName": "Budweiser",
+    "beerName": "Budweiser Zero 0,0 Lata"
   },
   "0018200201882": {
     "brandName": "Stella Artois",
@@ -526,11 +518,15 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "0018200250002": {
     "brandName": "Budweiser",
-    "beerName": "Budweiser Original Litrona"
+    "beerName": "Budweiser Original Lata"
   },
-  "0018200250095": {
+  "0018200250019": {
     "brandName": "Budweiser",
-    "beerName": "Bud Light Lime Lata"
+    "beerName": "Bud Light Lata"
+  },
+  "0018200258619": {
+    "brandName": "Budweiser",
+    "beerName": "Budweiser Zero 0,0 Lata"
   },
   "0018200261237": {
     "brandName": "Stella Artois",
@@ -538,9 +534,13 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "0018200261244": {
     "brandName": "Stella Artois",
-    "beerName": "Stella Artois Original Litrona"
+    "beerName": "Stella Artois Original Lata"
   },
   "0018200530302": {
+    "brandName": "Budweiser",
+    "beerName": "Bud Light Lata"
+  },
+  "0018200530470": {
     "brandName": "Budweiser",
     "beerName": "Bud Light Lata"
   },
@@ -550,13 +550,13 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "0018200532184": {
     "brandName": "Budweiser",
-    "beerName": "Bud Light Botellín"
+    "beerName": "Bud Light Lata"
   },
   "0018200533150": {
     "brandName": "Budweiser",
-    "beerName": "Bud Light Botellín"
+    "beerName": "Bud Light Lata"
   },
-  "0018200969348": {
+  "0018200962943": {
     "brandName": "Budweiser",
     "beerName": "Bud Light Lime Lata"
   },
@@ -566,7 +566,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "0033544000830": {
     "brandName": "Corona",
-    "beerName": "Corona Extra Botellín"
+    "beerName": "Corona Extra Lata"
   },
   "0033544001301": {
     "brandName": "Modelo",
@@ -584,21 +584,25 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Modelo",
     "beerName": "Modelo Oro Botellín"
   },
-  "0033544950401": {
-    "brandName": "Corona",
-    "beerName": "Corona Extra Botellín"
-  },
-  "0033544950463": {
-    "brandName": "Corona",
-    "beerName": "Corona Extra Lata"
+  "0033544950906": {
+    "brandName": "Modelo",
+    "beerName": "Modelo Especial Litrona"
   },
   "0038766000002": {
     "brandName": "Asahi",
     "beerName": "Asahi Super Dry 0,0% Lata"
   },
+  "0056327014602": {
+    "brandName": "Coors",
+    "beerName": "Coors Original Botellín"
+  },
+  "0056327183230": {
+    "brandName": "Coors",
+    "beerName": "Coors Light Lata"
+  },
   "0056910600007": {
     "brandName": "Sapporo",
-    "beerName": "Sapporo Premium Beer Lata"
+    "beerName": "Sapporo Premium Beer Botellín"
   },
   "0056910605002": {
     "brandName": "Sapporo",
@@ -606,7 +610,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "0062067382338": {
     "brandName": "Corona",
-    "beerName": "Corona Extra Botellín"
+    "beerName": "Corona Extra Lata"
   },
   "0062067382406": {
     "brandName": "Corona",
@@ -616,25 +620,37 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Corona",
     "beerName": "Corona Extra Botellín"
   },
-  "0062067422638": {
-    "brandName": "Budweiser",
-    "beerName": "Bud Light Lime Lata"
+  "0071990095116": {
+    "brandName": "Blue Moon",
+    "beerName": "Blue Moon Belgian White Botellín"
   },
-  "0070234445809": {
-    "brandName": "Victoria",
-    "beerName": "Victoria Málaga Litrona"
+  "0071990170370": {
+    "brandName": "Coors",
+    "beerName": "Coors Original Botellín"
+  },
+  "0071990301033": {
+    "brandName": "Coors",
+    "beerName": "Coors Light Lata"
   },
   "0072311130011": {
     "brandName": "Pilsner Urquell",
     "beerName": "Pilsner Urquell Original Botellín"
   },
+  "0072311630122": {
+    "brandName": "Dos Equis",
+    "beerName": "Dos Equis XX Lager Especial Botellín"
+  },
   "0072890000026": {
     "brandName": "Heineken",
     "beerName": "Heineken Original Lata"
   },
+  "0080157175240": {
+    "brandName": "Paulaner",
+    "beerName": "Paulaner Oktoberfest Bier Litrona"
+  },
   "0080660954080": {
     "brandName": "Corona",
-    "beerName": "Corona Extra Botellín"
+    "beerName": "Coronita Extra Botellín 21cl"
   },
   "0080660956053": {
     "brandName": "Corona",
@@ -646,7 +662,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "0080660956411": {
     "brandName": "Corona",
-    "beerName": "Corona Extra Lata"
+    "beerName": "Corona Extra Botellín"
   },
   "0080660956435": {
     "brandName": "Corona",
@@ -658,23 +674,47 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "0080660956800": {
     "brandName": "Corona",
-    "beerName": "Corona Extra Lata"
+    "beerName": "Corona Extra Botellín"
   },
   "0080660956855": {
     "brandName": "Corona",
     "beerName": "Corona Extra Lata"
   },
+  "0080660957159": {
+    "brandName": "Modelo",
+    "beerName": "Modelo Especial Lata"
+  },
   "0080660957555": {
     "brandName": "Modelo",
     "beerName": "Modelo Especial Lata"
   },
+  "0080660957579": {
+    "brandName": "Modelo",
+    "beerName": "Modelo Especial Botellín"
+  },
   "0080660957760": {
     "brandName": "Modelo",
-    "beerName": "Modelo Especial Lata"
+    "beerName": "Modelo Especial Botellín"
   },
   "0080660957777": {
     "brandName": "Modelo",
     "beerName": "Modelo Especial Litrona"
+  },
+  "0080660957876": {
+    "brandName": "Modelo",
+    "beerName": "Negra Modelo Botellín"
+  },
+  "0082488145015": {
+    "brandName": "Beck's",
+    "beerName": "Beck's Blue 0,0% Botellín"
+  },
+  "0082488145022": {
+    "brandName": "Beck's",
+    "beerName": "Beck's Blue 0,0% Botellín"
+  },
+  "0083783110036": {
+    "brandName": "Sierra Nevada",
+    "beerName": "Sierra Nevada Torpedo Extra IPA Botellín"
   },
   "0083820123937": {
     "brandName": "Guinness",
@@ -684,13 +724,13 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Guinness",
     "beerName": "Guinness Cold Brew Coffee Beer Lata"
   },
+  "0083820125559": {
+    "brandName": "Guinness",
+    "beerName": "Guinness Foreign Extra Stout Botellín"
+  },
   "0083820181012": {
     "brandName": "Guinness",
-    "beerName": "Guinness Draught Lata"
-  },
-  "0083820725520": {
-    "brandName": "Guinness",
-    "beerName": "Guinness Draught Lata"
+    "beerName": "Guinness Draught Botellín"
   },
   "0086428430506": {
     "brandName": "Heineken",
@@ -702,27 +742,59 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "0087975033509": {
     "brandName": "Sapporo",
-    "beerName": "Sapporo Premium Beer Botellín"
-  },
-  "0087975726500": {
-    "brandName": "Sapporo",
     "beerName": "Sapporo Premium Beer Lata"
+  },
+  "0089826300228": {
+    "brandName": "Dos Equis",
+    "beerName": "Dos Equis XX Lager Especial Botellín"
+  },
+  "01801624": {
+    "brandName": "Budweiser",
+    "beerName": "Budweiser Original Lata"
+  },
+  "01801828": {
+    "brandName": "Budweiser",
+    "beerName": "Budweiser Original Lata"
+  },
+  "01812620": {
+    "brandName": "Budweiser",
+    "beerName": "Budweiser Original Botellín"
   },
   "0181954001012": {
     "brandName": "Peroni",
-    "beerName": "Peroni Nastro Azzurro Botellín"
+    "beerName": "Peroni Nastro Azzurro Lata"
   },
   "0181954001067": {
     "brandName": "Peroni",
     "beerName": "Peroni Nastro Azzurro 0,0 Botellín"
   },
+  "01821220": {
+    "brandName": "Budweiser",
+    "beerName": "Budweiser Original Lata"
+  },
+  "01824324": {
+    "brandName": "Budweiser",
+    "beerName": "Bud Ice Lata"
+  },
+  "01840623": {
+    "brandName": "Budweiser",
+    "beerName": "Budweiser Select Botellín"
+  },
+  "01845628": {
+    "brandName": "Budweiser",
+    "beerName": "Bud Light Botellín"
+  },
+  "01848926": {
+    "brandName": "Budweiser",
+    "beerName": "Bud Ice Lata"
+  },
+  "01853821": {
+    "brandName": "Budweiser",
+    "beerName": "Bud Light Lata"
+  },
   "0309002006585": {
     "brandName": "Asahi",
     "beerName": "Asahi Super Dry Botellín"
-  },
-  "0312379524958": {
-    "brandName": "Budweiser",
-    "beerName": "Budweiser Zero 0,0 Lata"
   },
   "0542111866378": {
     "brandName": "BrewDog",
@@ -736,6 +808,10 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Delirium Tremens",
     "beerName": "Delirium Red Botella 75cl"
   },
+  "0642860030249": {
+    "brandName": "Founders",
+    "beerName": "Founders All Day IPA Lata"
+  },
   "0786150000052": {
     "brandName": "Stella Artois",
     "beerName": "Stella Artois Original Botellín"
@@ -746,15 +822,51 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "0786150000250": {
     "brandName": "Stella Artois",
-    "beerName": "Stella Artois Original Botellín"
+    "beerName": "Stella Artois Original Lata"
   },
   "0786150000571": {
     "brandName": "Stella Artois",
     "beerName": "Stella Artois Original Litrona"
   },
-  "0945454695610": {
-    "brandName": "El Águila",
-    "beerName": "El Águila Sin Filtrar Botellín"
+  "08066145": {
+    "brandName": "Corona",
+    "beerName": "Corona Extra Botellín"
+  },
+  "08066242": {
+    "brandName": "Corona",
+    "beerName": "Corona Light Botellín"
+  },
+  "08066349": {
+    "brandName": "Modelo",
+    "beerName": "Negra Modelo Botellín"
+  },
+  "08496247": {
+    "brandName": "Corona",
+    "beerName": "Corona Light Botellín"
+  },
+  "0851621000043": {
+    "brandName": "1664",
+    "beerName": "1664 Blanc Trigo Botellín"
+  },
+  "0859996000750": {
+    "brandName": "Duvel",
+    "beerName": "Duvel Original Botellín"
+  },
+  "08780936": {
+    "brandName": "Coors",
+    "beerName": "Coors Original Botellín"
+  },
+  "3080210001872": {
+    "brandName": "1664",
+    "beerName": "1664 Kronenbourg Original Botellín"
+  },
+  "3080210004477": {
+    "brandName": "1664",
+    "beerName": "1664 Kronenbourg Original Lata"
+  },
+  "3080210004491": {
+    "brandName": "1664",
+    "beerName": "1664 Kronenbourg Original Lata"
   },
   "3080216004983": {
     "brandName": "Carlsberg",
@@ -772,6 +884,10 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Carlsberg",
     "beerName": "Carlsberg Danish Pilsner Botellín"
   },
+  "3080216034645": {
+    "brandName": "Grimbergen",
+    "beerName": "Grimbergen Double-Ambrée Botellín"
+  },
   "3080216041148": {
     "brandName": "Carlsberg",
     "beerName": "Carlsberg Danish Pilsner Botellín"
@@ -779,6 +895,18 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   "3080216047072": {
     "brandName": "Carlsberg",
     "beerName": "Carlsberg Elephant Strong Botellín"
+  },
+  "3080216050621": {
+    "brandName": "Grimbergen",
+    "beerName": "Grimbergen Blonde Botellín"
+  },
+  "3080216051529": {
+    "brandName": "1664",
+    "beerName": "1664 Blanc Trigo Botellín"
+  },
+  "3080216053400": {
+    "brandName": "1664",
+    "beerName": "1664 Kronenbourg Original Botellín"
   },
   "3080216053660": {
     "brandName": "Carlsberg",
@@ -802,11 +930,27 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "3080216055909": {
     "brandName": "Carlsberg",
-    "beerName": "Carlsberg Danish Pilsner Lata"
+    "beerName": "Carlsberg 0,0 Sin Alcohol Lata"
+  },
+  "3080216056043": {
+    "brandName": "Grimbergen",
+    "beerName": "Grimbergen Blonde 0,0% Botellín"
+  },
+  "3080216056630": {
+    "brandName": "Grimbergen",
+    "beerName": "Grimbergen Rouge Botellín"
+  },
+  "3080216060491": {
+    "brandName": "1664",
+    "beerName": "1664 Blanc 0,0% Botellín"
   },
   "3119780015030": {
     "brandName": "Heineken",
     "beerName": "Heineken Original Lata"
+  },
+  "3119780248186": {
+    "brandName": "Desperados",
+    "beerName": "Desperados Red Lata"
   },
   "3119780250110": {
     "brandName": "Desperados",
@@ -814,7 +958,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "3119780251889": {
     "brandName": "Desperados",
-    "beerName": "Desperados Original Botellín"
+    "beerName": "Desperados Original Lata"
   },
   "3119780256068": {
     "brandName": "Desperados",
@@ -831,6 +975,14 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   "3119780257546": {
     "brandName": "Desperados",
     "beerName": "Desperados Original Botellín"
+  },
+  "3119780257621": {
+    "brandName": "Affligem",
+    "beerName": "Affligem Blonde Botellín"
+  },
+  "3119780257645": {
+    "brandName": "Affligem",
+    "beerName": "Affligem Blonde Botellín"
   },
   "3119780259007": {
     "brandName": "Heineken",
@@ -852,9 +1004,9 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Desperados",
     "beerName": "Desperados Original Lata"
   },
-  "3119780260614": {
-    "brandName": "Heineken",
-    "beerName": "Heineken Litrona"
+  "3119780260560": {
+    "brandName": "Desperados",
+    "beerName": "Desperados Black Botellín"
   },
   "3119780261635": {
     "brandName": "Desperados",
@@ -904,17 +1056,25 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Heineken",
     "beerName": "Heineken Original Lata"
   },
+  "3119780272747": {
+    "brandName": "Affligem",
+    "beerName": "Affligem 0,0% Blonde Botellín"
+  },
   "3119780273904": {
     "brandName": "Desperados",
     "beerName": "Desperados Virgin 0,0 Botellín"
   },
   "3119783018373": {
     "brandName": "Desperados",
-    "beerName": "Desperados Original Lata"
+    "beerName": "Desperados Original Botellín"
   },
-  "3119789830061": {
+  "3119789827597": {
+    "brandName": "Affligem",
+    "beerName": "Affligem Blanche Botellín"
+  },
+  "3119789828921": {
     "brandName": "Desperados",
-    "beerName": "Desperados Tropical Botellín"
+    "beerName": "Desperados Virgin Fresh Berry 0,0 Botellín"
   },
   "3155930001324": {
     "brandName": "Desperados",
@@ -926,7 +1086,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "3155930005964": {
     "brandName": "Desperados",
-    "beerName": "Desperados Original Botellín"
+    "beerName": "Desperados Original Lata"
   },
   "3155930006633": {
     "brandName": "Desperados",
@@ -936,17 +1096,17 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Desperados",
     "beerName": "Desperados Original Lata"
   },
+  "3364699783796": {
+    "brandName": "Singha",
+    "beerName": "Singha Original Lager Botellín"
+  },
   "3420652887977": {
     "brandName": "Desperados",
     "beerName": "Desperados Original Botellín"
   },
-  "3458327002745": {
-    "brandName": "Mahou",
-    "beerName": "Mahou 0,0 Tostada Lata"
-  },
   "3800052304111": {
     "brandName": "Stella Artois",
-    "beerName": "Stella Artois Original Lata"
+    "beerName": "Stella Artois Original Botellín"
   },
   "3800069003397": {
     "brandName": "Carlsberg",
@@ -954,15 +1114,87 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "3830001714692": {
     "brandName": "Heineken",
-    "beerName": "Heineken Original Botellín"
+    "beerName": "Heineken Original Lata"
   },
   "3850131486009": {
     "brandName": "Stella Artois",
     "beerName": "Stella Artois Original Lata"
   },
+  "4000856003688": {
+    "brandName": "Warsteiner",
+    "beerName": "Warsteiner Premium Pilsener Lata"
+  },
+  "4000856005309": {
+    "brandName": "Warsteiner",
+    "beerName": "Warsteiner Premium Pilsener Botellín"
+  },
+  "4000856005446": {
+    "brandName": "Warsteiner",
+    "beerName": "Warsteiner Premium Pilsener Botellín"
+  },
+  "4000856054529": {
+    "brandName": "Warsteiner",
+    "beerName": "Warsteiner Premium Pilsener Botellín"
+  },
+  "4002103000105": {
+    "brandName": "Erdinger",
+    "beerName": "Erdinger Weißbier Botellín"
+  },
+  "4002103248262": {
+    "brandName": "Erdinger",
+    "beerName": "Erdinger Weißbier Dunkel Botellín"
+  },
+  "4002103248682": {
+    "brandName": "Erdinger",
+    "beerName": "Erdinger Weißbier Botellín"
+  },
+  "4002103257370": {
+    "brandName": "Erdinger",
+    "beerName": "Erdinger Weißbier Botellín"
+  },
+  "4002103265016": {
+    "brandName": "Erdinger",
+    "beerName": "Erdinger Weißbier Botellín"
+  },
+  "4005686001156": {
+    "brandName": "Hofbräu München",
+    "beerName": "Hofbräu Original Botellín"
+  },
+  "4008287054026": {
+    "brandName": "Krombacher",
+    "beerName": "Krombacher Pils Botellín"
+  },
+  "4008287058222": {
+    "brandName": "Krombacher",
+    "beerName": "Krombacher Pils Botellín"
+  },
+  "4008287058628": {
+    "brandName": "Krombacher",
+    "beerName": "Krombacher Pils Botellín"
+  },
+  "4008287072129": {
+    "brandName": "Krombacher",
+    "beerName": "Krombacher Radler Botellín"
+  },
+  "4008287944020": {
+    "brandName": "Krombacher",
+    "beerName": "Krombacher Pils Lata"
+  },
+  "4053400211411": {
+    "brandName": "Kilkenny",
+    "beerName": "Kilkenny Irish Red Ale Botellín"
+  },
+  "4053400211428": {
+    "brandName": "Guinness",
+    "beerName": "Guinness Original Extra Stout Botellín"
+  },
+  "4053400277967": {
+    "brandName": "Kilkenny",
+    "beerName": "Kilkenny Irish Red Ale Botellín"
+  },
   "4066600010050": {
     "brandName": "Paulaner",
-    "beerName": "Paulaner Münchner Hell Botellín"
+    "beerName": "Paulaner Münchner Hell Lata"
   },
   "4066600011026": {
     "brandName": "Paulaner",
@@ -976,6 +1208,10 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Paulaner",
     "beerName": "Paulaner Hefe-Weißbier Botellín"
   },
+  "4066600145196": {
+    "brandName": "Paulaner",
+    "beerName": "Paulaner Natur-Radler Limón Botellín"
+  },
   "4066600145257": {
     "brandName": "Paulaner",
     "beerName": "Paulaner Hefe-Weißbier Alkoholfrei Botellín"
@@ -988,18 +1224,6 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Paulaner",
     "beerName": "Paulaner Zwickl Kellerbier Botellín"
   },
-  "4066600203308": {
-    "brandName": "Paulaner",
-    "beerName": "Paulaner Zwickl Kellerbier Botellín"
-  },
-  "4066600203711": {
-    "brandName": "Paulaner",
-    "beerName": "Paulaner Zwickl Kellerbier Botellín"
-  },
-  "4066600207405": {
-    "brandName": "Paulaner",
-    "beerName": "Paulaner Hefe-Weißbier Botellín"
-  },
   "4066600233008": {
     "brandName": "Paulaner",
     "beerName": "Paulaner Münchner Hell Botellín"
@@ -1010,7 +1234,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "4066600292531": {
     "brandName": "Paulaner",
-    "beerName": "Paulaner Hefe-Weißbier Botellín"
+    "beerName": "Paulaner Hefe-Weißbier Lata"
   },
   "4066600298113": {
     "brandName": "Paulaner",
@@ -1020,17 +1244,9 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Paulaner",
     "beerName": "Paulaner Hefe-Weißbier Botellín"
   },
-  "4066600301011": {
-    "brandName": "Paulaner",
-    "beerName": "Paulaner Münchner Hell Alkoholfrei Botellín"
-  },
   "4066600301110": {
     "brandName": "Paulaner",
     "beerName": "Paulaner Münchner Hell Lata"
-  },
-  "4066600341123": {
-    "brandName": "Paulaner",
-    "beerName": "Paulaner Zwickl Kellerbier Botellín"
   },
   "4066600345251": {
     "brandName": "Paulaner",
@@ -1043,6 +1259,10 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   "4066600392811": {
     "brandName": "Paulaner",
     "beerName": "Paulaner Hefe-Weißbier Lata"
+  },
+  "4066600510666": {
+    "brandName": "Paulaner",
+    "beerName": "Paulaner Oktoberfest Bier Litrona"
   },
   "4066600545255": {
     "brandName": "Paulaner",
@@ -1059,14 +1279,6 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   "4066600601920": {
     "brandName": "Paulaner",
     "beerName": "Paulaner Hefe-Weißbier Lata"
-  },
-  "4066600603405": {
-    "brandName": "Paulaner",
-    "beerName": "Paulaner Zwickl Kellerbier Botellín"
-  },
-  "4066600610663": {
-    "brandName": "Paulaner",
-    "beerName": "Paulaner Oktoberfest Bier Litrona"
   },
   "4066600611028": {
     "brandName": "Paulaner",
@@ -1122,7 +1334,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "4066600941910": {
     "brandName": "Paulaner",
-    "beerName": "Paulaner Zwickl Kellerbier Botellín"
+    "beerName": "Paulaner Hefe-Weißbier Alkoholfrei Botellín"
   },
   "4072100001726": {
     "brandName": "Franziskaner",
@@ -1131,6 +1343,10 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   "4072700001126": {
     "brandName": "Franziskaner",
     "beerName": "Franziskaner Hefe-Weissbier Naturtrüb Botellín"
+  },
+  "4072700001171": {
+    "brandName": "Spaten",
+    "beerName": "Spaten Münchner Hell Botellín"
   },
   "4072700001249": {
     "brandName": "Franziskaner",
@@ -1154,11 +1370,15 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "4072700006152": {
     "brandName": "Franziskaner",
-    "beerName": "Franziskaner Oktoberfestbier Botellín"
+    "beerName": "Franziskaner Hefe-Weissbier Naturtrüb Botellín"
   },
   "4072700006350": {
     "brandName": "Franziskaner",
     "beerName": "Franziskaner Hefe-Weissbier Naturtrüb Lata"
+  },
+  "4072700006527": {
+    "brandName": "Spaten",
+    "beerName": "Spaten Münchner Hell Botellín"
   },
   "4072700011637": {
     "brandName": "Franziskaner",
@@ -1176,6 +1396,10 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Franziskaner",
     "beerName": "Franziskaner Hefe-Weissbier Naturtrüb Lata"
   },
+  "4078600078978": {
+    "brandName": "Löwenbräu",
+    "beerName": "Löwenbräu Oktoberfestbier Botellín"
+  },
   "4100130003868": {
     "brandName": "Franziskaner",
     "beerName": "Franziskaner Hefe-Weissbier Naturtrüb Botellín"
@@ -1186,7 +1410,11 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "4100130011788": {
     "brandName": "Corona",
-    "beerName": "Corona Extra Botellín"
+    "beerName": "Corona Extra Lata"
+  },
+  "4100130924002": {
+    "brandName": "Beck's",
+    "beerName": "Beck's Blue 0,0% Botellín"
   },
   "4101010010624": {
     "brandName": "Carlsberg",
@@ -1196,17 +1424,53 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Carlsberg",
     "beerName": "Carlsberg 0,0 Sin Alcohol Botellín"
   },
+  "4102430013684": {
+    "brandName": "Bitburger",
+    "beerName": "Bitburger Radler Botellín"
+  },
+  "4102430015107": {
+    "brandName": "Bitburger",
+    "beerName": "Bitburger Premium Pils Botellín"
+  },
+  "4102430015206": {
+    "brandName": "Bitburger",
+    "beerName": "Bitburger Premium Pils Botellín"
+  },
+  "4102430017125": {
+    "brandName": "Bitburger",
+    "beerName": "Bitburger Radler Botellín"
+  },
+  "4105120003903": {
+    "brandName": "Weihenstephaner",
+    "beerName": "Weihenstephaner Hefeweissbier Botellín"
+  },
+  "4105120133914": {
+    "brandName": "Weihenstephaner",
+    "beerName": "Weihenstephaner Hefeweissbier Botellín"
+  },
+  "4105120673946": {
+    "brandName": "Weihenstephaner",
+    "beerName": "Weihenstephaner Hefeweissbier Botellín"
+  },
+  "4105250028333": {
+    "brandName": "Augustiner",
+    "beerName": "Augustiner Weißbier Botellín"
+  },
+  "4260473893028": {
+    "brandName": "BrewDog",
+    "beerName": "BrewDog Punk AF 0,5 Lata"
+  },
   "4260649360033": {
     "brandName": "BrewDog",
     "beerName": "BrewDog Lost Lager Lata"
   },
   "4260649360255": {
     "brandName": "BrewDog",
-    "beerName": "BrewDog Punk IPA Lata"
+    "beerName": "BrewDog Punk IPA Botellín"
   },
   "4260649360279": {
     "brandName": "BrewDog",
-    "beerName": "BrewDog Punk IPA Lata"
+    "beerName": "BrewDog Punk IPA Botellín"
   },
   "4260649360507": {
     "brandName": "BrewDog",
@@ -1216,53 +1480,9 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "BrewDog",
     "beerName": "BrewDog Punk IPA Lata"
   },
-  "4399112426003": {
-    "brandName": "Delirium Tremens",
-    "beerName": "Delirium Red Botella 75cl"
-  },
-  "4514603252712": {
-    "brandName": "Asahi",
-    "beerName": "Asahi Super Dry Lata"
-  },
-  "4514603322118": {
-    "brandName": "Asahi",
-    "beerName": "Asahi Super Dry Botellín"
-  },
-  "4514603343717": {
-    "brandName": "Asahi",
-    "beerName": "Asahi Super Dry Botellín"
-  },
-  "4514603345117": {
-    "brandName": "Asahi",
-    "beerName": "Asahi Super Dry Botellín"
-  },
-  "4514603431810": {
-    "brandName": "Asahi",
-    "beerName": "Asahi Super Dry Litrona"
-  },
-  "4514603434019": {
-    "brandName": "Asahi",
-    "beerName": "Asahi Super Dry Botellín"
-  },
-  "4582409175191": {
-    "brandName": "Sapporo",
-    "beerName": "Sapporo Premium Beer Lata"
-  },
-  "4582409187910": {
-    "brandName": "Sapporo",
-    "beerName": "Sapporo Premium Beer Lata"
-  },
-  "4589850828232": {
-    "brandName": "Sapporo",
-    "beerName": "Sapporo Premium Beer Lata"
-  },
-  "4589850828447": {
-    "brandName": "Sapporo",
-    "beerName": "Sapporo Premium Beer Lata"
-  },
-  "4589850829833": {
-    "brandName": "Sapporo",
-    "beerName": "Sapporo Premium Beer Lata"
+  "4600721023775": {
+    "brandName": "Spaten",
+    "beerName": "Spaten Münchner Hell Botellín"
   },
   "4742024130603": {
     "brandName": "Guinness",
@@ -1276,13 +1496,13 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Guinness",
     "beerName": "Guinness 0,0 Lata"
   },
+  "4779033201840": {
+    "brandName": "Murphy's",
+    "beerName": "Murphy's Irish Stout Lata"
+  },
   "4823077614989": {
     "brandName": "Desperados",
     "beerName": "Desperados Black Botellín"
-  },
-  "4901004006677": {
-    "brandName": "Asahi",
-    "beerName": "Asahi Super Dry Lata"
   },
   "4901004006813": {
     "brandName": "Asahi",
@@ -1296,69 +1516,29 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Asahi",
     "beerName": "Asahi Super Dry Lata"
   },
-  "4901340064645": {
-    "brandName": "Asahi",
-    "beerName": "Asahi Super Dry Botellín"
-  },
-  "4901340079144": {
-    "brandName": "Asahi",
-    "beerName": "Asahi Super Dry Botellín"
-  },
   "4901880110093": {
     "brandName": "Sapporo",
     "beerName": "Sapporo Yebisu Premium Botellín"
   },
   "4901880110666": {
     "brandName": "Sapporo",
-    "beerName": "Sapporo Premium Silver Can 65cl"
+    "beerName": "Sapporo Kuro Label Draft Botellín"
+  },
+  "4901880110673": {
+    "brandName": "Sapporo",
+    "beerName": "Sapporo Kuro Label Draft Botellín"
   },
   "4901880192310": {
     "brandName": "Sapporo",
     "beerName": "Sapporo Classic Lata"
   },
-  "4901880200985": {
-    "brandName": "Sapporo",
-    "beerName": "Sapporo Premium Beer Lata"
-  },
-  "4901880207182": {
-    "brandName": "Sapporo",
-    "beerName": "Sapporo Premium Beer Lata"
-  },
-  "4901880208226": {
-    "brandName": "Sapporo",
-    "beerName": "Sapporo Premium Beer Lata"
-  },
-  "4901880209049": {
-    "brandName": "Sapporo",
-    "beerName": "Sapporo Premium Beer Lata"
-  },
   "4901880833794": {
     "brandName": "Sapporo",
-    "beerName": "Sapporo Premium Beer Lata"
+    "beerName": "Sapporo Premium Silver Can 65cl"
   },
   "4901880916688": {
     "brandName": "Sapporo",
     "beerName": "Sapporo Yebisu Premium Lata"
-  },
-  "4902471018583": {
-    "brandName": "Sapporo",
-    "beerName": "Sapporo Premium Beer Lata"
-  },
-  "4902471100660": {
-    "brandName": "Sapporo",
-    "beerName": "Sapporo Premium Beer Lata"
-  },
-  "4904230052326": {
-    "brandName": "Asahi",
-    "beerName": "Asahi Super Dry Lata"
-  },
-  "4904230062875": {
-    "brandName": "Asahi",
-    "beerName": "Asahi Super Dry Lata"
-  },
-  "4904230067375": {
-    "brandName": "Asahi",
-    "beerName": "Asahi Super Dry Lata"
   },
   "5000016870456": {
     "brandName": "Peroni",
@@ -1374,19 +1554,23 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "5000213000700": {
     "brandName": "Guinness",
-    "beerName": "Guinness Hop House 13 Lata"
+    "beerName": "Guinness Draught Lata"
+  },
+  "5000213001707": {
+    "brandName": "Kilkenny",
+    "beerName": "Kilkenny Irish Red Ale Botellín"
   },
   "5000213002339": {
+    "brandName": "Guinness",
+    "beerName": "Guinness Draught Lata"
+  },
+  "5000213004807": {
     "brandName": "Guinness",
     "beerName": "Guinness Draught Botellín"
   },
   "5000213006566": {
     "brandName": "Guinness",
     "beerName": "Guinness Draught Lata"
-  },
-  "5000213008232": {
-    "brandName": "Guinness",
-    "beerName": "Guinness Hop House 13 Botellín"
   },
   "5000213009420": {
     "brandName": "Guinness",
@@ -1398,35 +1582,35 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "5000213010785": {
     "brandName": "Guinness",
-    "beerName": "Guinness Hop House 13 Botellín"
-  },
-  "5000213011942": {
-    "brandName": "Guinness",
-    "beerName": "Guinness Hop House 13 Botellín"
+    "beerName": "Guinness Draught Lata"
   },
   "5000213012017": {
     "brandName": "Guinness",
-    "beerName": "Guinness Original Extra Stout Botellín"
+    "beerName": "Guinness Foreign Extra Stout Botellín"
   },
   "5000213012611": {
     "brandName": "Guinness",
-    "beerName": "Guinness Hop House 13 Botellín"
+    "beerName": "Guinness Foreign Extra Stout Botellín"
   },
   "5000213014905": {
     "brandName": "Guinness",
-    "beerName": "Guinness Draught Botellín"
+    "beerName": "Guinness Draught Lata"
   },
   "5000213014912": {
     "brandName": "Guinness",
-    "beerName": "Guinness Original Extra Stout Botellín"
+    "beerName": "Guinness Draught Lata"
+  },
+  "5000213014929": {
+    "brandName": "Kilkenny",
+    "beerName": "Kilkenny Irish Red Draught Lata"
   },
   "5000213015438": {
     "brandName": "Guinness",
-    "beerName": "Guinness Draught Botellín"
+    "beerName": "Guinness Original Extra Stout Botellín"
   },
   "5000213015452": {
     "brandName": "Guinness",
-    "beerName": "Guinness Draught Botellín"
+    "beerName": "Guinness Original Extra Stout Botellín"
   },
   "5000213015506": {
     "brandName": "Guinness",
@@ -1434,19 +1618,23 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "5000213016107": {
     "brandName": "Guinness",
-    "beerName": "Guinness Draught Botellín"
+    "beerName": "Guinness Original Extra Stout Botellín"
   },
   "5000213016114": {
     "brandName": "Guinness",
-    "beerName": "Guinness Draught Botellín"
+    "beerName": "Guinness Original Extra Stout Botellín"
   },
   "5000213018958": {
     "brandName": "Guinness",
-    "beerName": "Guinness Hop House 13 Botellín"
+    "beerName": "Guinness Original Extra Stout Botellín"
   },
   "5000213020708": {
     "brandName": "Guinness",
     "beerName": "Guinness Hop House 13 Botellín"
+  },
+  "5000213020753": {
+    "brandName": "Guinness",
+    "beerName": "Guinness Hop House 13 Lata"
   },
   "5000213021774": {
     "brandName": "Guinness",
@@ -1454,7 +1642,15 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "5000213023525": {
     "brandName": "Guinness",
-    "beerName": "Guinness Draught Botellín"
+    "beerName": "Guinness Hop House 13 Lata"
+  },
+  "5000213024782": {
+    "brandName": "Guinness",
+    "beerName": "Guinness Original Extra Stout Botellín"
+  },
+  "5000213024959": {
+    "brandName": "Guinness",
+    "beerName": "Guinness 0,0 Lata"
   },
   "5000213025413": {
     "brandName": "Guinness",
@@ -1463,10 +1659,6 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   "5000213025420": {
     "brandName": "Guinness",
     "beerName": "Guinness 0,0 Lata"
-  },
-  "5000213026038": {
-    "brandName": "Guinness",
-    "beerName": "Guinness Draught Lata"
   },
   "5000213026205": {
     "brandName": "Guinness",
@@ -1478,7 +1670,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "5000213027455": {
     "brandName": "Guinness",
-    "beerName": "Guinness Original Extra Stout Botellín"
+    "beerName": "Guinness Draught Lata"
   },
   "5000213027684": {
     "brandName": "Guinness",
@@ -1496,29 +1688,25 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Guinness",
     "beerName": "Guinness Draught Lata"
   },
-  "5000213028612": {
-    "brandName": "Guinness",
-    "beerName": "Guinness Original Extra Stout Botellín"
-  },
   "5000213029381": {
     "brandName": "Guinness",
     "beerName": "Guinness 0,0 Lata"
   },
   "5000213029596": {
     "brandName": "Guinness",
-    "beerName": "Guinness Original Extra Stout Lata"
+    "beerName": "Guinness Draught Lata"
   },
   "5000213029626": {
-    "brandName": "Guinness",
-    "beerName": "Guinness Draught Botellín"
-  },
-  "5000213029671": {
     "brandName": "Guinness",
     "beerName": "Guinness Draught Lata"
   },
   "5000213030707": {
     "brandName": "Guinness",
-    "beerName": "Guinness Draught Botellín"
+    "beerName": "Guinness Draught Lata"
+  },
+  "5000213100929": {
+    "brandName": "Kilkenny",
+    "beerName": "Kilkenny Irish Red Draught Lata"
   },
   "5010017109615": {
     "brandName": "Budweiser",
@@ -1528,17 +1716,29 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Budweiser",
     "beerName": "Budweiser Original Lata"
   },
+  "5010038048757": {
+    "brandName": "Blue Moon",
+    "beerName": "Blue Moon Belgian White Botellín"
+  },
+  "5010038491553": {
+    "brandName": "Coors",
+    "beerName": "Coors Light Lata"
+  },
+  "5010055100001": {
+    "brandName": "Foster's",
+    "beerName": "Foster's Australian Lager Lata"
+  },
   "5010153763634": {
     "brandName": "Carlsberg",
     "beerName": "Carlsberg Danish Pilsner Lata"
   },
   "5010153771615": {
     "brandName": "San Miguel",
-    "beerName": "San Miguel 0,0 Lata"
+    "beerName": "San Miguel Especial Lata"
   },
   "5010153771622": {
-    "brandName": "Carlsberg",
-    "beerName": "Carlsberg Danish Pilsner Lata"
+    "brandName": "San Miguel",
+    "beerName": "San Miguel Especial Lata"
   },
   "5010153771677": {
     "brandName": "San Miguel",
@@ -1548,29 +1748,25 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "San Miguel",
     "beerName": "San Miguel Especial Litrona"
   },
-  "5010153791194": {
-    "brandName": "Carlsberg",
-    "beerName": "Carlsberg Danish Pilsner Botellín"
-  },
   "5010153812547": {
     "brandName": "Carlsberg",
     "beerName": "Carlsberg Export Lata"
   },
   "5010153870899": {
     "brandName": "Carlsberg",
-    "beerName": "Carlsberg Danish Pilsner Lata"
+    "beerName": "Carlsberg Special Brew Lata"
   },
   "5010153871148": {
     "brandName": "San Miguel",
-    "beerName": "San Miguel 0,0 Lata"
+    "beerName": "San Miguel 0,0 Botellín"
+  },
+  "5011885003647": {
+    "brandName": "Fuller's",
+    "beerName": "Fuller's London Pride Botellín"
   },
   "5014379002973": {
     "brandName": "Budweiser",
     "beerName": "Budweiser Original Botellín"
-  },
-  "5014379003161": {
-    "brandName": "Budweiser",
-    "beerName": "Budweiser Original Lata"
   },
   "5014379003475": {
     "brandName": "Stella Artois",
@@ -1608,13 +1804,17 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Budweiser",
     "beerName": "Budweiser Original Botellín"
   },
+  "5014379010954": {
+    "brandName": "Beck's",
+    "beerName": "Beck's Original Pils Botellín"
+  },
   "5014379012507": {
     "brandName": "Corona",
-    "beerName": "Corona Extra Botellín"
+    "beerName": "Corona Extra Lata"
   },
   "5014379012866": {
-    "brandName": "San Miguel",
-    "beerName": "San Miguel Especial Lata"
+    "brandName": "Stella Artois",
+    "beerName": "Stella Artois Original Lata"
   },
   "5014379012934": {
     "brandName": "Stella Artois",
@@ -1644,13 +1844,17 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Budweiser",
     "beerName": "Budweiser Original Lata"
   },
-  "5014379017663": {
-    "brandName": "BrewDog",
-    "beerName": "BrewDog Punk IPA Lata"
+  "5014379017106": {
+    "brandName": "Stella Artois",
+    "beerName": "Stella Artois Unfiltered Botellín"
+  },
+  "5014379017687": {
+    "brandName": "Stella Artois",
+    "beerName": "Stella Artois Unfiltered Botellín"
   },
   "5014379020458": {
     "brandName": "Budweiser",
-    "beerName": "Budweiser Original Botellín"
+    "beerName": "Budweiser Original Lata"
   },
   "5014379020496": {
     "brandName": "Budweiser",
@@ -1666,7 +1870,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "5014379025422": {
     "brandName": "Corona",
-    "beerName": "Corona Extra Botellín"
+    "beerName": "Corona Extra Lata"
   },
   "5014379025439": {
     "brandName": "Corona",
@@ -1674,11 +1878,11 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "5014379028508": {
     "brandName": "Budweiser",
-    "beerName": "Bud Light Lata"
+    "beerName": "Bud Light Botellín"
   },
   "5014379029758": {
     "brandName": "San Miguel",
-    "beerName": "San Miguel Especial Lata"
+    "beerName": "San Miguel Especial Botellín"
   },
   "5014379029833": {
     "brandName": "San Miguel",
@@ -1690,7 +1894,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "5014379030020": {
     "brandName": "San Miguel",
-    "beerName": "San Miguel Especial Lata"
+    "beerName": "San Miguel Especial Botellín"
   },
   "5014379030549": {
     "brandName": "Budweiser",
@@ -1702,11 +1906,15 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "5014379030884": {
     "brandName": "Leffe",
-    "beerName": "Leffe Rituel 9 Botellín"
+    "beerName": "Leffe Blonde Botellín"
   },
   "5014379109597": {
     "brandName": "Budweiser",
     "beerName": "Budweiser Original Botellín"
+  },
+  "5035766060468": {
+    "brandName": "Tiger",
+    "beerName": "Tiger Original Lager Botellín"
   },
   "5035766061199": {
     "brandName": "Amstel",
@@ -1724,21 +1932,25 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Desperados",
     "beerName": "Desperados Original Lata"
   },
-  "5039303007954": {
-    "brandName": "BrewDog",
-    "beerName": "BrewDog Black Heart Lata"
+  "5035766181460": {
+    "brandName": "Foster's",
+    "beerName": "Foster's Australian Lager Lata"
+  },
+  "5035766182900": {
+    "brandName": "Foster's",
+    "beerName": "Foster's Australian Lager Botellín"
+  },
+  "5035766185239": {
+    "brandName": "Foster's",
+    "beerName": "Foster's Australian Lager Lata"
+  },
+  "5035766185291": {
+    "brandName": "Foster's",
+    "beerName": "Foster's Australian Lager Lata"
   },
   "5052542000012": {
     "brandName": "Guinness",
     "beerName": "Guinness Dublin Porter Botellín"
-  },
-  "5054637339779": {
-    "brandName": "Desperados",
-    "beerName": "Desperados Red Botellín"
-  },
-  "5056025412163": {
-    "brandName": "BrewDog",
-    "beerName": "BrewDog Lost Lager Botellín"
   },
   "5056025412194": {
     "brandName": "BrewDog",
@@ -1756,17 +1968,13 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "BrewDog",
     "beerName": "BrewDog Punk AF 0,5 Lata"
   },
-  "5056025421387": {
+  "5056025434240": {
     "brandName": "BrewDog",
-    "beerName": "BrewDog Punk AF 0,5 Lata"
+    "beerName": "BrewDog Hazy AF Sin Alcohol Lata"
   },
   "5056025435568": {
     "brandName": "BrewDog",
-    "beerName": "BrewDog Punk IPA Lata"
-  },
-  "5056025440272": {
-    "brandName": "BrewDog",
-    "beerName": "BrewDog Lost Lager Lata"
+    "beerName": "BrewDog Punk IPA Botellín"
   },
   "5056025440449": {
     "brandName": "BrewDog",
@@ -1788,13 +1996,9 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "BrewDog",
     "beerName": "BrewDog Punk IPA Lata"
   },
-  "5056025456570": {
-    "brandName": "BrewDog",
-    "beerName": "BrewDog Hazy Jane Botellín"
-  },
   "5056025462083": {
     "brandName": "BrewDog",
-    "beerName": "BrewDog Punk IPA Lata"
+    "beerName": "BrewDog Punk IPA Botellín"
   },
   "5056025462113": {
     "brandName": "BrewDog",
@@ -1809,14 +2013,6 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "beerName": "BrewDog Hazy Jane Lata"
   },
   "5056025477551": {
-    "brandName": "BrewDog",
-    "beerName": "BrewDog Wingman Session IPA Lata"
-  },
-  "5056025478275": {
-    "brandName": "BrewDog",
-    "beerName": "BrewDog Punk IPA Lata"
-  },
-  "5056025481176": {
     "brandName": "BrewDog",
     "beerName": "BrewDog Wingman Session IPA Lata"
   },
@@ -1843,10 +2039,6 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   "5060154911183": {
     "brandName": "BrewDog",
     "beerName": "BrewDog Punk IPA Lata"
-  },
-  "5060154911794": {
-    "brandName": "BrewDog",
-    "beerName": "BrewDog Dead Pony Club Pale Ale Lata"
   },
   "5060154914030": {
     "brandName": "BrewDog",
@@ -1876,6 +2068,10 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Stella Artois",
     "beerName": "Stella Artois Original Lata"
   },
+  "5410228141785": {
+    "brandName": "Hoegaarden",
+    "beerName": "Hoegaarden Witbier Original Botellín"
+  },
   "5410228142089": {
     "brandName": "Leffe",
     "beerName": "Leffe Blonde Botellín"
@@ -1886,11 +2082,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "5410228142164": {
     "brandName": "Leffe",
-    "beerName": "Leffe Rituel 9 Botellín"
-  },
-  "5410228143567": {
-    "brandName": "Leffe",
-    "beerName": "Leffe Rituel 9 Botellín"
+    "beerName": "Leffe Brune Botellín"
   },
   "5410228145554": {
     "brandName": "Leffe",
@@ -1912,6 +2104,10 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Stella Artois",
     "beerName": "Stella Artois Original Botellín"
   },
+  "5410228148210": {
+    "brandName": "Hoegaarden",
+    "beerName": "Hoegaarden Witbier Original Botellín"
+  },
   "5410228166665": {
     "brandName": "Leffe",
     "beerName": "Leffe Blonde Botellín"
@@ -1926,13 +2122,17 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "5410228171065": {
     "brandName": "Leffe",
-    "beerName": "Leffe Blonde Lata"
+    "beerName": "Leffe Blonde Botellín"
   },
   "5410228174073": {
     "brandName": "Leffe",
     "beerName": "Leffe Blonde Lata"
   },
   "5410228191551": {
+    "brandName": "Leffe",
+    "beerName": "Leffe Rituel 9 Botellín"
+  },
+  "5410228191568": {
     "brandName": "Leffe",
     "beerName": "Leffe Rituel 9 Botellín"
   },
@@ -1960,6 +2160,10 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Leffe",
     "beerName": "Leffe Blonde Botellín"
   },
+  "5410228206101": {
+    "brandName": "Hoegaarden",
+    "beerName": "Hoegaarden Rosée Botellín"
+  },
   "5410228208358": {
     "brandName": "Leffe",
     "beerName": "Leffe Blonde Botellín"
@@ -1980,14 +2184,6 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Leffe",
     "beerName": "Leffe Blonde Botellín"
   },
-  "5410228217312": {
-    "brandName": "Leffe",
-    "beerName": "Leffe Rituel 9 Botellín"
-  },
-  "5410228217602": {
-    "brandName": "Leffe",
-    "beerName": "Leffe Rituel 9 Botellín"
-  },
   "5410228217695": {
     "brandName": "Stella Artois",
     "beerName": "Stella Artois Original Lata"
@@ -2000,25 +2196,41 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Stella Artois",
     "beerName": "Stella Artois Original Lata"
   },
+  "5410228217831": {
+    "brandName": "Leffe",
+    "beerName": "Leffe Royale Whitbread Golding Botellín"
+  },
+  "5410228217862": {
+    "brandName": "Leffe",
+    "beerName": "Leffe Royale Whitbread Golding Botellín"
+  },
   "5410228218067": {
     "brandName": "Leffe",
-    "beerName": "Leffe Blonde Lata"
+    "beerName": "Leffe Blonde Botellín"
   },
   "5410228222262": {
     "brandName": "Leffe",
-    "beerName": "Leffe Rituel 9 Lata"
+    "beerName": "Leffe Brune Lata"
   },
   "5410228222583": {
     "brandName": "Leffe",
-    "beerName": "Leffe Blonde Botellín"
+    "beerName": "Leffe Blonde Lata"
   },
   "5410228222590": {
     "brandName": "Leffe",
-    "beerName": "Leffe Blonde Botellín"
+    "beerName": "Leffe Blonde Lata"
   },
   "5410228222941": {
     "brandName": "Leffe",
     "beerName": "Leffe Blonde Lata"
+  },
+  "5410228223740": {
+    "brandName": "Hoegaarden",
+    "beerName": "Hoegaarden Witbier Original Botellín"
+  },
+  "5410228223764": {
+    "brandName": "Hoegaarden",
+    "beerName": "Hoegaarden Witbier Original Botellín"
   },
   "5410228224020": {
     "brandName": "Leffe",
@@ -2042,7 +2254,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "5410228230441": {
     "brandName": "Leffe",
-    "beerName": "Leffe Ruby 0,0 Botellín"
+    "beerName": "Leffe Ruby Botellín"
   },
   "5410228230762": {
     "brandName": "Leffe",
@@ -2068,10 +2280,6 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Leffe",
     "beerName": "Leffe Blonde Botellín"
   },
-  "5410228238058": {
-    "brandName": "Leffe",
-    "beerName": "Leffe Rituel 9 Botellín"
-  },
   "5410228239802": {
     "brandName": "Leffe",
     "beerName": "Leffe Ruby Botellín"
@@ -2082,7 +2290,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "5410228242000": {
     "brandName": "Leffe",
-    "beerName": "Leffe Rituel 9 Botellín"
+    "beerName": "Leffe Ambrée Botellín"
   },
   "5410228242307": {
     "brandName": "Corona",
@@ -2090,15 +2298,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "5410228243267": {
     "brandName": "Leffe",
-    "beerName": "Leffe Blonde Botellín"
-  },
-  "5410228243847": {
-    "brandName": "Leffe",
-    "beerName": "Leffe Rituel 9 Botellín"
-  },
-  "5410228243946": {
-    "brandName": "Leffe",
-    "beerName": "Leffe Rituel 9 Botellín"
+    "beerName": "Leffe Royale Whitbread Golding Botellín"
   },
   "5410228244028": {
     "brandName": "Leffe",
@@ -2118,23 +2318,23 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "5410228254263": {
     "brandName": "Leffe",
-    "beerName": "Leffe Ruby Botellín"
+    "beerName": "Leffe Ambrée Botellín"
+  },
+  "5410228256465": {
+    "brandName": "Tripel Karmeliet",
+    "beerName": "Tripel Karmeliet Botellín"
   },
   "5410228256649": {
     "brandName": "Leffe",
-    "beerName": "Leffe Rituel 9 Botellín"
-  },
-  "5410228258384": {
-    "brandName": "Leffe",
-    "beerName": "Leffe Rituel 9 Lata"
+    "beerName": "Leffe Ambrée Botellín"
   },
   "5410228258537": {
     "brandName": "Leffe",
-    "beerName": "Leffe Rituel 9 Botellín"
+    "beerName": "Leffe Blonde Botellín"
   },
   "5410228258698": {
     "brandName": "Leffe",
-    "beerName": "Leffe Rituel 9 Botellín"
+    "beerName": "Leffe Blonde Botellín"
   },
   "5410228260516": {
     "brandName": "Stella Artois",
@@ -2166,11 +2366,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "5410228268666": {
     "brandName": "Budweiser",
-    "beerName": "Budweiser Original Botellín"
-  },
-  "5410228269342": {
-    "brandName": "Leffe",
-    "beerName": "Leffe Rituel 9 Botellín"
+    "beerName": "Budweiser Original Lata"
   },
   "5410228272489": {
     "brandName": "Stella Artois",
@@ -2192,45 +2388,57 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Leffe",
     "beerName": "Leffe Blonde Botellín"
   },
+  "5410228280651": {
+    "brandName": "Tripel Karmeliet",
+    "beerName": "Tripel Karmeliet Botellín"
+  },
   "5410228280712": {
     "brandName": "Leffe",
     "beerName": "Leffe Blonde Botellín"
-  },
-  "5410228282327": {
-    "brandName": "Leffe",
-    "beerName": "Leffe Ruby 0,0 Botellín"
-  },
-  "5410228282587": {
-    "brandName": "Victoria",
-    "beerName": "Victoria Málaga Litrona"
   },
   "5410228283317": {
     "brandName": "Stella Artois",
     "beerName": "Stella Artois Original Lata"
   },
+  "5410228285182": {
+    "brandName": "Pauwel Kwak",
+    "beerName": "Pauwel Kwak Ambrée Botellín"
+  },
+  "5410228291206": {
+    "brandName": "Pauwel Kwak",
+    "beerName": "Pauwel Kwak Rouge Botellín"
+  },
+  "5410228291336": {
+    "brandName": "Pauwel Kwak",
+    "beerName": "Pauwel Kwak Blonde Botellín"
+  },
   "5410228291886": {
     "brandName": "Corona",
     "beerName": "Corona Cero Botellín"
+  },
+  "5410228292357": {
+    "brandName": "Leffe",
+    "beerName": "Leffe Nectar Miel Botellín"
   },
   "5410228292876": {
     "brandName": "Corona",
     "beerName": "Corona Cero Botellín"
   },
-  "5410228300366": {
-    "brandName": "Leffe",
-    "beerName": "Leffe Triple Botellín"
+  "5410228294863": {
+    "brandName": "Pauwel Kwak",
+    "beerName": "Pauwel Kwak Rouge Botellín"
   },
   "5410228303947": {
     "brandName": "Leffe",
-    "beerName": "Leffe Blonde Botellín"
+    "beerName": "Leffe Blonde Lata"
   },
   "5410228304531": {
     "brandName": "Leffe",
-    "beerName": "Leffe Blonde Botellín"
+    "beerName": "Leffe Blonde Lata"
   },
   "5410228304579": {
     "brandName": "Leffe",
-    "beerName": "Leffe Blonde Botellín"
+    "beerName": "Leffe Blonde Lata"
   },
   "5410228304586": {
     "brandName": "Leffe",
@@ -2256,21 +2464,17 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Leffe",
     "beerName": "Leffe Blonde Lata"
   },
+  "5410228313854": {
+    "brandName": "Corona",
+    "beerName": "Corona Cero Botellín"
+  },
   "5410228313861": {
     "brandName": "Corona",
     "beerName": "Corona Cero Botellín"
   },
-  "5410228319566": {
-    "brandName": "Leffe",
-    "beerName": "Leffe Royale Whitbread Golding Botellín"
-  },
   "5410228321873": {
     "brandName": "Leffe",
     "beerName": "Leffe Brune Botellín"
-  },
-  "5410228324881": {
-    "brandName": "Corona",
-    "beerName": "Corona Cero Lata"
   },
   "5410228327264": {
     "brandName": "Corona",
@@ -2280,37 +2484,161 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Corona",
     "beerName": "Corona Cero Lata"
   },
-  "5410228367505": {
-    "brandName": "Leffe",
-    "beerName": "Leffe Brune 0,0 Botellín"
+  "5410228337577": {
+    "brandName": "Budweiser",
+    "beerName": "Budweiser Zero 0,0 Botellín"
+  },
+  "5410228339496": {
+    "brandName": "Tripel Karmeliet",
+    "beerName": "Tripel Karmeliet 0,4% Sin Alcohol Botellín"
+  },
+  "5410263925746": {
+    "brandName": "Affligem",
+    "beerName": "Affligem 0,0% Blonde Botellín"
   },
   "5410263929201": {
     "brandName": "Desperados",
     "beerName": "Desperados Mojito Lata"
   },
+  "5410263930276": {
+    "brandName": "Desperados",
+    "beerName": "Desperados Virgin 0,0 Lata"
+  },
+  "5410263931518": {
+    "brandName": "Desperados",
+    "beerName": "Desperados Red Lata"
+  },
+  "5410693100492": {
+    "brandName": "Tripel Karmeliet",
+    "beerName": "Tripel Karmeliet Botellín"
+  },
+  "5410693100539": {
+    "brandName": "Pauwel Kwak",
+    "beerName": "Pauwel Kwak Ambrée Botellín"
+  },
+  "5410693100553": {
+    "brandName": "Tripel Karmeliet",
+    "beerName": "Tripel Karmeliet Botellín"
+  },
+  "5410769100098": {
+    "brandName": "La Chouffe",
+    "beerName": "La Chouffe Blonde Botellín"
+  },
+  "5410769133683": {
+    "brandName": "La Chouffe",
+    "beerName": "La Chouffe Blonde Botellín"
+  },
+  "5410769800554": {
+    "brandName": "La Chouffe",
+    "beerName": "Cherry Chouffe Botellín"
+  },
+  "5410769802022": {
+    "brandName": "La Chouffe",
+    "beerName": "La Chouffe Blonde Lata"
+  },
+  "5410769802138": {
+    "brandName": "La Chouffe",
+    "beerName": "La Chouffe 0,0% Botellín"
+  },
+  "5410769804255": {
+    "brandName": "La Chouffe",
+    "beerName": "La Chouffe 0,0% Botellín"
+  },
+  "5410908000043": {
+    "brandName": "Chimay",
+    "beerName": "Chimay Rouge Botellín"
+  },
+  "5410908000074": {
+    "brandName": "Chimay",
+    "beerName": "Chimay Bleue Botellín"
+  },
+  "5411098100056": {
+    "brandName": "Affligem",
+    "beerName": "Affligem Blonde Botellín"
+  },
+  "5411098110000": {
+    "brandName": "Affligem",
+    "beerName": "Affligem Blonde Botellín"
+  },
+  "5411098731663": {
+    "brandName": "Affligem",
+    "beerName": "Affligem 0,0% Blonde Botellín"
+  },
+  "5411223005225": {
+    "brandName": "Lindemans",
+    "beerName": "Lindemans Framboise Botellín"
+  },
+  "5411223005263": {
+    "brandName": "Lindemans",
+    "beerName": "Lindemans Pecheresse Botellín"
+  },
+  "5411223005508": {
+    "brandName": "Lindemans",
+    "beerName": "Lindemans Faro Botellín"
+  },
+  "5411223010823": {
+    "brandName": "Lindemans",
+    "beerName": "Lindemans Kriek Botellín"
+  },
+  "5411223013039": {
+    "brandName": "Lindemans",
+    "beerName": "Lindemans Framboise Botellín"
+  },
+  "5411223014050": {
+    "brandName": "Lindemans",
+    "beerName": "Lindemans Pecheresse Botellín"
+  },
+  "5411223100876": {
+    "brandName": "Lindemans",
+    "beerName": "Lindemans Pecheresse Botellín"
+  },
+  "5411681014531": {
+    "brandName": "Duvel",
+    "beerName": "Duvel Original Botellín"
+  },
+  "5411681402635": {
+    "brandName": "Duvel",
+    "beerName": "Duvel Original Botellín"
+  },
+  "5411681405186": {
+    "brandName": "Duvel",
+    "beerName": "Duvel Tripel Hop Citra Botellín"
+  },
   "5412186002344": {
     "brandName": "Delirium Tremens",
     "beerName": "Delirium Tremens Botella 75cl"
+  },
+  "5412186003495": {
+    "brandName": "Delirium Tremens",
+    "beerName": "Delirium Red Botella 75cl"
   },
   "5412186011711": {
     "brandName": "Delirium Tremens",
     "beerName": "Delirium Deliria Botellín"
   },
-  "5414493706137": {
-    "brandName": "Estrella de Levante",
-    "beerName": "Estrella de Levante 0,0 Lata"
+  "5412343001227": {
+    "brandName": "Westmalle",
+    "beerName": "Westmalle Tripel Botellín"
   },
-  "5425025122035": {
-    "brandName": "Super Bock",
-    "beerName": "Super Bock Original Lata"
+  "5412343001616": {
+    "brandName": "Westmalle",
+    "beerName": "Westmalle Tripel Botellín"
   },
-  "5473242080706": {
-    "brandName": "Sapporo",
-    "beerName": "Sapporo Premium Beer Lata"
+  "5412343001890": {
+    "brandName": "Westmalle",
+    "beerName": "Westmalle Extra Botellín"
   },
-  "5507464196454": {
-    "brandName": "Corona",
-    "beerName": "Corona Extra Botellín"
+  "5412343152332": {
+    "brandName": "Westmalle",
+    "beerName": "Westmalle Dubbel Botellín"
+  },
+  "5412858000074": {
+    "brandName": "Rochefort",
+    "beerName": "Rochefort 8 Botellín"
+  },
+  "5601146000302": {
+    "brandName": "Sagres",
+    "beerName": "Sagres Branca Original Lata"
   },
   "5601146000906": {
     "brandName": "Sagres",
@@ -2318,13 +2646,9 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "5601146001224": {
     "brandName": "Sagres",
-    "beerName": "Sagres Branca Original Botellín"
+    "beerName": "Sagres Preta Negra Botellín"
   },
   "5601146003006": {
-    "brandName": "Sagres",
-    "beerName": "Sagres Branca Original Botellín"
-  },
-  "5601146003013": {
     "brandName": "Sagres",
     "beerName": "Sagres Branca Original Botellín"
   },
@@ -2354,7 +2678,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "5601146310104": {
     "brandName": "Sagres",
-    "beerName": "Sagres 0,0% Sem Álcool Botellín"
+    "beerName": "Sagres 0,0% Sem Álcool Lata"
   },
   "5601146570027": {
     "brandName": "Sagres",
@@ -2374,7 +2698,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "5601146707003": {
     "brandName": "Sagres",
-    "beerName": "Sagres Branca Original Lata"
+    "beerName": "Sagres Branca Original Botellín"
   },
   "5601146713509": {
     "brandName": "Sagres",
@@ -2383,6 +2707,10 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   "5601146800018": {
     "brandName": "Sagres",
     "beerName": "Sagres Preta Negra Lata"
+  },
+  "5601164112308": {
+    "brandName": "Super Bock",
+    "beerName": "Super Bock Original Botellín"
   },
   "5601164112506": {
     "brandName": "Super Bock",
@@ -2403,6 +2731,10 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   "5601164164741": {
     "brandName": "Carlsberg",
     "beerName": "Carlsberg Danish Pilsner Lata"
+  },
+  "5601164204133": {
+    "brandName": "Super Bock",
+    "beerName": "Super Bock 0,0% Sem Álcool Botellín"
   },
   "5601164204232": {
     "brandName": "Super Bock",
@@ -2466,23 +2798,31 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "5740600510008": {
     "brandName": "Carlsberg",
-    "beerName": "Carlsberg Elephant Strong Lata"
+    "beerName": "Carlsberg Elephant Strong Botellín"
   },
   "5740600510350": {
     "brandName": "Carlsberg",
-    "beerName": "Carlsberg Danish Pilsner Lata"
+    "beerName": "Carlsberg Elephant Strong Lata"
   },
   "5740600514143": {
     "brandName": "Carlsberg",
     "beerName": "Carlsberg Danish Pilsner Botellín"
   },
-  "5740700987182": {
-    "brandName": "Carlsberg",
-    "beerName": "Carlsberg 1883 Amber Lager Botellín"
-  },
   "5900014005280": {
     "brandName": "Carlsberg",
     "beerName": "Carlsberg 0,0 Sin Alcohol Lata"
+  },
+  "5900699104971": {
+    "brandName": "Desperados",
+    "beerName": "Desperados Virgin 0,0 Botellín"
+  },
+  "5901359074290": {
+    "brandName": "Kozel",
+    "beerName": "Kozel Dark Lata"
+  },
+  "5901359134031": {
+    "brandName": "Kozel",
+    "beerName": "Kozel Dark Tmavý Botellín"
   },
   "5901559951162": {
     "brandName": "Heineken",
@@ -2496,21 +2836,49 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Carlsberg",
     "beerName": "Carlsberg Danish Pilsner Litrona"
   },
+  "5942105008893": {
+    "brandName": "Birra Moretti",
+    "beerName": "Birra Moretti L'Autentica Lata"
+  },
+  "5942105008909": {
+    "brandName": "Birra Moretti",
+    "beerName": "Birra Moretti L'Autentica Botellín"
+  },
+  "5942105008916": {
+    "brandName": "Birra Moretti",
+    "beerName": "Birra Moretti L'Autentica Botellín"
+  },
   "5998817521953": {
     "brandName": "Stella Artois",
     "beerName": "Stella Artois Original Lata"
   },
   "5998818171096": {
     "brandName": "Heineken",
-    "beerName": "Heineken Original Lata"
+    "beerName": "Heineken Original Botellín"
   },
-  "6034000106701": {
-    "brandName": "Guinness",
-    "beerName": "Guinness 0,0 Lata"
+  "5999553271508": {
+    "brandName": "Fuller's",
+    "beerName": "Fuller's London Pride Botellín"
   },
-  "6418311052016": {
-    "brandName": "Mahou",
-    "beerName": "Mahou Clásica Lata"
+  "6901035601009": {
+    "brandName": "Tsingtao",
+    "beerName": "Tsingtao Original Botellín"
+  },
+  "6901035601016": {
+    "brandName": "Tsingtao",
+    "beerName": "Tsingtao Original Botellín"
+  },
+  "6901035601047": {
+    "brandName": "Tsingtao",
+    "beerName": "Tsingtao Original Botellín"
+  },
+  "6901035603010": {
+    "brandName": "Tsingtao",
+    "beerName": "Tsingtao Original Botellín"
+  },
+  "6901035603584": {
+    "brandName": "Tsingtao",
+    "beerName": "Tsingtao Original Botellín"
   },
   "7030019532103": {
     "brandName": "Heineken",
@@ -2520,41 +2888,25 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Carlsberg",
     "beerName": "Carlsberg Danish Pilsner Botellín"
   },
-  "7310070000361": {
-    "brandName": "Carlsberg",
-    "beerName": "Carlsberg Danish Pilsner Lata"
-  },
-  "7310070003010": {
-    "brandName": "Carlsberg",
-    "beerName": "Carlsberg Danish Pilsner Lata"
-  },
-  "7310070003577": {
-    "brandName": "Carlsberg",
-    "beerName": "Carlsberg Danish Pilsner Lata"
-  },
-  "7401000701288": {
-    "brandName": "Dorada",
-    "beerName": "Dorada Pilsen Lata"
-  },
-  "7410794016126": {
-    "brandName": "Estrella Damm",
-    "beerName": "Xibeca Damm Suave Lata"
+  "7070292933723": {
+    "brandName": "Corona",
+    "beerName": "Corona Light Botellín"
   },
   "7463172803177": {
     "brandName": "Modelo",
     "beerName": "Modelo Especial Lata"
   },
+  "7501049912307": {
+    "brandName": "Dos Equis",
+    "beerName": "Dos Equis XX Lager Lata"
+  },
   "7501064103100": {
     "brandName": "Corona",
+    "beerName": "Coronita Extra Botellín 21cl"
+  },
+  "7501064191299": {
+    "brandName": "Corona",
     "beerName": "Corona Extra Botellín"
-  },
-  "7501064108242": {
-    "brandName": "Modelo",
-    "beerName": "Modelo Especial Botellín"
-  },
-  "7501064112546": {
-    "brandName": "Modelo",
-    "beerName": "Modelo Especial Lata"
   },
   "7501064191329": {
     "brandName": "Corona",
@@ -2574,7 +2926,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "7501064192081": {
     "brandName": "Corona",
-    "beerName": "Corona Extra Botellín"
+    "beerName": "Corona Extra Lata"
   },
   "7501064193040": {
     "brandName": "Corona",
@@ -2594,7 +2946,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "7501064196690": {
     "brandName": "Corona",
-    "beerName": "Corona Extra Botellín"
+    "beerName": "Corona Extra Lata"
   },
   "7501064199141": {
     "brandName": "Stella Artois",
@@ -2606,7 +2958,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "7503028270187": {
     "brandName": "Guinness",
-    "beerName": "Guinness Draught Botellín"
+    "beerName": "Guinness Original Extra Stout Botellín"
   },
   "7503038290809": {
     "brandName": "Corona",
@@ -2616,9 +2968,9 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Corona",
     "beerName": "Corona Extra Botellín"
   },
-  "7772622220038": {
-    "brandName": "Modelo",
-    "beerName": "Modelo Especial Litrona"
+  "7753749001229": {
+    "brandName": "Cusqueña",
+    "beerName": "Cusqueña Dorada Botellín"
   },
   "7792798004652": {
     "brandName": "Budweiser",
@@ -2627,6 +2979,10 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   "7792798011179": {
     "brandName": "Budweiser",
     "beerName": "Budweiser Original Botellín"
+  },
+  "7792798013913": {
+    "brandName": "Quilmes",
+    "beerName": "Quilmes Clásica Lata"
   },
   "7792798014378": {
     "brandName": "Stella Artois",
@@ -2638,43 +2994,59 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "7798339251523": {
     "brandName": "Guinness",
-    "beerName": "Guinness Hop House 13 Botellín"
+    "beerName": "Guinness Hop House 13 Lata"
+  },
+  "7802130002335": {
+    "brandName": "Cusqueña",
+    "beerName": "Cusqueña Dorada Lata"
   },
   "7802130002540": {
     "brandName": "Budweiser",
     "beerName": "Budweiser Original Lata"
   },
+  "7802130002922": {
+    "brandName": "Cusqueña",
+    "beerName": "Cusqueña Dorada Lata"
+  },
+  "7891149103102": {
+    "brandName": "Skol",
+    "beerName": "Skol Original Lata"
+  },
+  "7891149200504": {
+    "brandName": "Skol",
+    "beerName": "Skol Original Lata"
+  },
   "7891991010481": {
     "brandName": "Budweiser",
     "beerName": "Budweiser Original Lata"
-  },
-  "7891991298445": {
-    "brandName": "Budweiser",
-    "beerName": "Budweiser Zero 0,0 Botellín"
   },
   "7891991305846": {
     "brandName": "Corona",
     "beerName": "Corona Extra Lata"
   },
-  "8000483152007": {
-    "brandName": "Victoria",
-    "beerName": "Victoria Málaga Litrona"
+  "8001435500013": {
+    "brandName": "Birra Moretti",
+    "beerName": "Birra Moretti L'Autentica Botellín"
   },
-  "8007950015018": {
-    "brandName": "Carlsberg",
-    "beerName": "Carlsberg Danish Pilsner Lata"
+  "8004613310367": {
+    "brandName": "Menabrea",
+    "beerName": "Menabrea La 150° Bionda Botellín"
   },
-  "8007950015025": {
-    "brandName": "Carlsberg",
-    "beerName": "Carlsberg Danish Pilsner Lata"
+  "8004613311005": {
+    "brandName": "Menabrea",
+    "beerName": "Menabrea La 150° Bionda Botellín"
   },
-  "8008440000026": {
-    "brandName": "Peroni",
-    "beerName": "Peroni Nastro Azzurro Botellín"
+  "8006890387452": {
+    "brandName": "Ichnusa",
+    "beerName": "Ichnusa Non Filtrata Botellín"
+  },
+  "8006890758467": {
+    "brandName": "Ichnusa",
+    "beerName": "Ichnusa Classica Botellín"
   },
   "8008440010117": {
     "brandName": "Peroni",
-    "beerName": "Peroni Nastro Azzurro Botellín"
+    "beerName": "Peroni Tradizionale Litrona"
   },
   "8008440012012": {
     "brandName": "Peroni",
@@ -2689,20 +3061,12 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "beerName": "Peroni Nastro Azzurro Botellín"
   },
   "8008440049186": {
-    "brandName": "Peroni",
-    "beerName": "Peroni Nastro Azzurro Lata"
+    "brandName": "Asahi",
+    "beerName": "Asahi Super Dry Lata"
   },
   "8008440049575": {
-    "brandName": "Peroni",
-    "beerName": "Peroni Nastro Azzurro Botellín"
-  },
-  "8008440112965": {
-    "brandName": "Peroni",
-    "beerName": "Peroni Nastro Azzurro Botellín"
-  },
-  "8008440122087": {
-    "brandName": "Peroni",
-    "beerName": "Peroni Nastro Azzurro Botellín"
+    "brandName": "Asahi",
+    "beerName": "Asahi Super Dry Botellín"
   },
   "8008440122230": {
     "brandName": "Peroni",
@@ -2714,43 +3078,39 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "8008440149121": {
     "brandName": "Asahi",
-    "beerName": "Asahi Super Dry Lata"
+    "beerName": "Asahi Super Dry Botellín"
   },
-  "8008440210456": {
+  "8008440210098": {
     "brandName": "Peroni",
-    "beerName": "Peroni Nastro Azzurro Botellín"
-  },
-  "8008440210586": {
-    "brandName": "Peroni",
-    "beerName": "Peroni Nastro Azzurro Botellín"
+    "beerName": "Peroni Original Etiqueta Roja Botellín"
   },
   "8008440212115": {
     "brandName": "Peroni",
-    "beerName": "Peroni Nastro Azzurro Lata"
+    "beerName": "Peroni Nastro Azzurro Botellín"
   },
   "8008440212214": {
     "brandName": "Peroni",
-    "beerName": "Peroni Tradizionale Litrona"
+    "beerName": "Peroni Nastro Azzurro Botellín"
   },
   "8008440212313": {
     "brandName": "Peroni",
     "beerName": "Peroni Senza Glutine Sin Gluten Botellín"
   },
-  "8008440212375": {
-    "brandName": "Peroni",
-    "beerName": "Peroni Tradizionale Litrona"
-  },
   "8008440212412": {
     "brandName": "Peroni",
-    "beerName": "Peroni Tradizionale Litrona"
+    "beerName": "Peroni Nastro Azzurro Botellín"
+  },
+  "8008440212450": {
+    "brandName": "Peroni",
+    "beerName": "Peroni Senza Glutine Sin Gluten Botellín"
   },
   "8008440212467": {
     "brandName": "Peroni",
-    "beerName": "Peroni Tradizionale Litrona"
+    "beerName": "Peroni Senza Glutine Sin Gluten Botellín"
   },
   "8008440212481": {
     "brandName": "Peroni",
-    "beerName": "Peroni Tradizionale Litrona"
+    "beerName": "Peroni Nastro Azzurro Botellín"
   },
   "8008440212498": {
     "brandName": "Peroni",
@@ -2762,7 +3122,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "8008440212702": {
     "brandName": "Peroni",
-    "beerName": "Peroni Tradizionale Litrona"
+    "beerName": "Peroni Nastro Azzurro Botellín"
   },
   "8008440212726": {
     "brandName": "Peroni",
@@ -2774,7 +3134,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "8008440212825": {
     "brandName": "Peroni",
-    "beerName": "Peroni Nastro Azzurro Botellín"
+    "beerName": "Peroni Nastro Azzurro 0,0 Botellín"
   },
   "8008440214065": {
     "brandName": "Peroni",
@@ -2788,65 +3148,65 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Peroni",
     "beerName": "Peroni Gran Riserva Doppio Malto Botellín"
   },
-  "8008440219480": {
-    "brandName": "Peroni",
-    "beerName": "Peroni Nastro Azzurro Botellín"
-  },
   "8008440219589": {
     "brandName": "Peroni",
     "beerName": "Peroni Gran Riserva Doppio Malto Botellín"
   },
-  "8008440219886": {
+  "8008440222008": {
     "brandName": "Peroni",
-    "beerName": "Peroni Gran Riserva Puro Malto Botellín"
+    "beerName": "Peroni Nastro Azzurro Botellín"
   },
   "8008440222015": {
     "brandName": "Peroni",
-    "beerName": "Peroni Tradizionale Litrona"
+    "beerName": "Peroni Nastro Azzurro Botellín"
+  },
+  "8008440242723": {
+    "brandName": "Asahi",
+    "beerName": "Asahi Super Dry 0,0% Botellín"
   },
   "8008440246066": {
-    "brandName": "Peroni",
-    "beerName": "Peroni Tradizionale Litrona"
+    "brandName": "Asahi",
+    "beerName": "Asahi Super Dry Litrona"
   },
   "8008440249012": {
-    "brandName": "Peroni",
-    "beerName": "Peroni Nastro Azzurro Botellín"
+    "brandName": "Kozel",
+    "beerName": "Kozel Dark Tmavý Botellín"
+  },
+  "8008440249029": {
+    "brandName": "Kozel",
+    "beerName": "Kozel Premium Lager Botellín"
   },
   "8008440249036": {
-    "brandName": "Peroni",
-    "beerName": "Peroni Nastro Azzurro Botellín"
+    "brandName": "Kozel",
+    "beerName": "Kozel Premium Lager Botellín"
   },
   "8008440249203": {
     "brandName": "Asahi",
     "beerName": "Asahi Super Dry Botellín"
   },
   "8008440249227": {
-    "brandName": "Peroni",
-    "beerName": "Peroni Nastro Azzurro Botellín"
-  },
-  "8008440249371": {
-    "brandName": "Peroni",
-    "beerName": "Peroni Tradizionale Litrona"
-  },
-  "8008440249425": {
-    "brandName": "Peroni",
-    "beerName": "Peroni Nastro Azzurro Botellín"
-  },
-  "8008440346001": {
     "brandName": "Asahi",
     "beerName": "Asahi Super Dry Botellín"
   },
+  "8008440249371": {
+    "brandName": "Asahi",
+    "beerName": "Asahi Super Dry Litrona"
+  },
+  "8008440249425": {
+    "brandName": "Asahi",
+    "beerName": "Asahi Super Dry Botellín"
+  },
+  "8008440346001": {
+    "brandName": "Asahi",
+    "beerName": "Asahi Super Dry Lata"
+  },
   "8008440410016": {
     "brandName": "Peroni",
-    "beerName": "Peroni Nastro Azzurro Lata"
-  },
-  "8008440410214": {
-    "brandName": "Peroni",
-    "beerName": "Peroni Nastro Azzurro Lata"
+    "beerName": "Peroni Original Etiqueta Roja Lata"
   },
   "8008440412164": {
     "brandName": "Peroni",
-    "beerName": "Peroni Nastro Azzurro 0,0 Botellín"
+    "beerName": "Peroni Nastro Azzurro 0,0 Lata"
   },
   "8008440412423": {
     "brandName": "Peroni",
@@ -2854,7 +3214,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "8008440414014": {
     "brandName": "Peroni",
-    "beerName": "Peroni Nastro Azzurro Botellín"
+    "beerName": "Peroni Nastro Azzurro 0,0 Lata"
   },
   "8008440449108": {
     "brandName": "Asahi",
@@ -2866,11 +3226,19 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "8008440510044": {
     "brandName": "Peroni",
-    "beerName": "Peroni Nastro Azzurro Botellín"
+    "beerName": "Peroni Original Etiqueta Roja Botellín"
+  },
+  "8008440510129": {
+    "brandName": "Peroni",
+    "beerName": "Peroni Original Etiqueta Roja Lata"
   },
   "8008440510303": {
     "brandName": "Peroni",
     "beerName": "Peroni Senza Glutine Sin Gluten Botellín"
+  },
+  "8008440512024": {
+    "brandName": "Peroni",
+    "beerName": "Peroni Nastro Azzurro Botellín"
   },
   "8008440512093": {
     "brandName": "Peroni",
@@ -2892,17 +3260,13 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Peroni",
     "beerName": "Peroni Nastro Azzurro Botellín"
   },
-  "8008440512604": {
-    "brandName": "Peroni",
-    "beerName": "Peroni Nastro Azzurro 0,0 Botellín"
-  },
   "8008440514004": {
     "brandName": "Peroni",
     "beerName": "Peroni Nastro Azzurro 0,0 Botellín"
   },
   "8008440522009": {
     "brandName": "Peroni",
-    "beerName": "Peroni Tradizionale Litrona"
+    "beerName": "Peroni Nastro Azzurro Botellín"
   },
   "8008440522016": {
     "brandName": "Peroni",
@@ -2910,23 +3274,31 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "8008440522931": {
     "brandName": "Peroni",
-    "beerName": "Peroni Nastro Azzurro Botellín"
+    "beerName": "Peroni Senza Glutine Sin Gluten Botellín"
   },
   "8008440549204": {
-    "brandName": "Peroni",
-    "beerName": "Peroni Nastro Azzurro Botellín"
+    "brandName": "Asahi",
+    "beerName": "Asahi Super Dry Botellín"
   },
   "8008440549426": {
     "brandName": "Asahi",
     "beerName": "Asahi Super Dry Botellín"
   },
+  "8008440710482": {
+    "brandName": "Peroni",
+    "beerName": "Peroni Tradizionale Litrona"
+  },
+  "8009076000251": {
+    "brandName": "Menabrea",
+    "beerName": "Menabrea La 150° Bionda Botellín"
+  },
   "8151840010390": {
     "brandName": "Delirium Tremens",
     "beerName": "Delirium Red Lata"
   },
-  "8329662018904": {
-    "brandName": "Asahi",
-    "beerName": "Asahi Super Dry Botellín"
+  "8402001038327": {
+    "brandName": "Steinburg",
+    "beerName": "Steinburg Especial Botellín"
   },
   "8410569000649": {
     "brandName": "Amstel",
@@ -2936,9 +3308,9 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Amstel",
     "beerName": "Amstel Original Lata"
   },
-  "8410569005651": {
+  "8410569005637": {
     "brandName": "Amstel",
-    "beerName": "Amstel Original Lata"
+    "beerName": "Amstel Original Botellín"
   },
   "8410569015698": {
     "brandName": "Amstel",
@@ -2946,31 +3318,47 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "8410569020012": {
     "brandName": "Amstel",
-    "beerName": "Amstel Original Litrona"
+    "beerName": "Amstel Original Botellín"
   },
   "8410569037553": {
     "brandName": "Amstel",
-    "beerName": "Amstel Original Litrona"
+    "beerName": "Amstel Clásica Litrona"
+  },
+  "8410569077467": {
+    "brandName": "Amstel",
+    "beerName": "Amstel Original Lata"
   },
   "8410569120026": {
     "brandName": "Amstel",
-    "beerName": "Amstel Oro Tostada Lata"
+    "beerName": "Amstel Oro Tostada Botellín"
   },
   "8410569320037": {
     "brandName": "Amstel",
-    "beerName": "Amstel Oro 0,0 Tostada Lata"
+    "beerName": "Amstel Oro 0,0 Tostada Botellín"
+  },
+  "8410569327128": {
+    "brandName": "Amstel",
+    "beerName": "Amstel 0,0 Sin Alcohol Botellín"
   },
   "8410569615232": {
     "brandName": "Amstel",
     "beerName": "Amstel Radler Limón Lata"
   },
-  "8410590011416": {
-    "brandName": "Tropical",
-    "beerName": "Tropical Pilsen Botellín"
+  "8410569620014": {
+    "brandName": "Amstel",
+    "beerName": "Amstel Radler Limón Botellín"
   },
   "8410590012550": {
     "brandName": "Tropical",
     "beerName": "Tropical Pilsen Lata"
+  },
+  "8410590015476": {
+    "brandName": "Tropical",
+    "beerName": "Tropical 0,0 Sin Alcohol Botellín"
+  },
+  "8410590110010": {
+    "brandName": "El Águila",
+    "beerName": "El Águila Dorada Lata"
   },
   "8410590111086": {
     "brandName": "El Águila",
@@ -2992,9 +3380,13 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Tropical",
     "beerName": "Tropical Limón Botellín"
   },
-  "8410590504727": {
+  "8410590200131": {
     "brandName": "Tropical",
-    "beerName": "Tropical Limón Botellín"
+    "beerName": "Tropical Limón Lata"
+  },
+  "8410590310007": {
+    "brandName": "El Águila",
+    "beerName": "El Águila Sin Filtrar 0,0 Lata"
   },
   "8410655000393": {
     "brandName": "San Miguel",
@@ -3022,7 +3414,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "8410655000874": {
     "brandName": "San Miguel",
-    "beerName": "San Miguel Especial Botellín"
+    "beerName": "San Miguel Especial Lata"
   },
   "8410655001147": {
     "brandName": "San Miguel",
@@ -3034,11 +3426,15 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "8410655001789": {
     "brandName": "San Miguel",
-    "beerName": "San Miguel Especial Sin Gluten Botellín"
+    "beerName": "San Miguel Especial Lata"
   },
   "8410655002083": {
     "brandName": "San Miguel",
-    "beerName": "San Miguel Eco Bio Botellín"
+    "beerName": "San Miguel 0,0 Botellín"
+  },
+  "8410655002229": {
+    "brandName": "San Miguel",
+    "beerName": "San Miguel 0,0 Botellín"
   },
   "8410655002502": {
     "brandName": "San Miguel",
@@ -3052,13 +3448,33 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "San Miguel",
     "beerName": "San Miguel Especial Botellín"
   },
-  "8410655006890": {
+  "8410655006432": {
     "brandName": "San Miguel",
-    "beerName": "San Miguel Radler Limón Lata"
+    "beerName": "San Miguel Radler Limón 0,0 Lata"
+  },
+  "8410655006517": {
+    "brandName": "San Miguel",
+    "beerName": "San Miguel Fresca Botellín"
   },
   "8410655007019": {
     "brandName": "San Miguel",
     "beerName": "San Miguel Especial Lata"
+  },
+  "8410655007088": {
+    "brandName": "San Miguel",
+    "beerName": "San Miguel Magna Botellín"
+  },
+  "8410655007125": {
+    "brandName": "San Miguel",
+    "beerName": "San Miguel Magna Lata"
+  },
+  "8410655008238": {
+    "brandName": "San Miguel",
+    "beerName": "San Miguel Magna Botellín"
+  },
+  "8410655008344": {
+    "brandName": "San Miguel",
+    "beerName": "San Miguel 0,0 Tostada Botellín"
   },
   "8410655010552": {
     "brandName": "San Miguel",
@@ -3066,19 +3482,43 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "8410655011221": {
     "brandName": "San Miguel",
-    "beerName": "San Miguel 0,0 Lata"
-  },
-  "8410655071287": {
-    "brandName": "San Miguel",
-    "beerName": "San Miguel 0,0 Lata"
+    "beerName": "San Miguel 0,0 Botellín"
   },
   "8410655100284": {
     "brandName": "San Miguel",
     "beerName": "San Miguel 0,0 Botellín"
   },
-  "8410655627316": {
+  "8410655123719": {
     "brandName": "San Miguel",
-    "beerName": "San Miguel Especial Botellín"
+    "beerName": "San Miguel 0,0 Lata"
+  },
+  "8410700001023": {
+    "brandName": "Ámbar",
+    "beerName": "Ámbar Especial Botellín"
+  },
+  "8410700001269": {
+    "brandName": "Ámbar",
+    "beerName": "Ámbar Especial Botellín"
+  },
+  "8410700001573": {
+    "brandName": "Ámbar",
+    "beerName": "Ámbar Especial Botellín"
+  },
+  "8410700001627": {
+    "brandName": "Ámbar",
+    "beerName": "Ámbar Especial Lata"
+  },
+  "8410700002648": {
+    "brandName": "Ámbar",
+    "beerName": "Ámbar Especial Lata"
+  },
+  "8410700003454": {
+    "brandName": "Ámbar",
+    "beerName": "Ámbar Especial Lata"
+  },
+  "8410700003591": {
+    "brandName": "Moritz",
+    "beerName": "Moritz Epidor Tostada Lata"
   },
   "8410700003911": {
     "brandName": "Moritz",
@@ -3096,9 +3536,29 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Moritz",
     "beerName": "Moritz 7 Botellín"
   },
-  "8410700005915": {
+  "8410700005342": {
+    "brandName": "Moritz",
+    "beerName": "Moritz 7 Botellín"
+  },
+  "8410700005366": {
+    "brandName": "Moritz",
+    "beerName": "Moritz 7 Lata"
+  },
+  "8410700005939": {
     "brandName": "Ámbar",
-    "beerName": "Ámbar Morena Tostada Lata"
+    "beerName": "Ámbar Especial Sin Gluten Botellín"
+  },
+  "8410700006202": {
+    "brandName": "Ámbar",
+    "beerName": "Ámbar Triple Zero Tostada 0,0 Botellín"
+  },
+  "8410700006226": {
+    "brandName": "Ámbar",
+    "beerName": "Ámbar Triple Zero Tostada 0,0 Botellín"
+  },
+  "8410700007100": {
+    "brandName": "Moritz",
+    "beerName": "Moritz 7 Lata"
   },
   "8410700008367": {
     "brandName": "Moritz",
@@ -3116,7 +3576,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Carlsberg",
     "beerName": "Carlsberg Danish Pilsner Botellín"
   },
-  "8410793013842": {
+  "8410793016126": {
     "brandName": "Estrella Damm",
     "beerName": "Xibeca Damm Suave Lata"
   },
@@ -3137,8 +3597,12 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "beerName": "Estrella Damm Mediterránea Lata"
   },
   "8410793026132": {
-    "brandName": "Dorada",
-    "beerName": "Dorada Pilsen Lata"
+    "brandName": "Estrella Damm",
+    "beerName": "Estrella Damm Mediterránea Lata"
+  },
+  "8410793026439": {
+    "brandName": "Estrella Damm",
+    "beerName": "Estrella Damm Mediterránea Lata"
   },
   "8410793032935": {
     "brandName": "Voll-Damm",
@@ -3162,9 +3626,29 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "8410793037336": {
     "brandName": "Voll-Damm",
-    "beerName": "Voll-Damm Doble Malta Botellín"
+    "beerName": "Voll-Damm Doble Malta Lata"
+  },
+  "8410793063137": {
+    "brandName": "Estrella Damm",
+    "beerName": "Free Damm 0,0 Botellín"
+  },
+  "8410793063847": {
+    "brandName": "Estrella Damm",
+    "beerName": "Free Damm 0,0 Botellín"
+  },
+  "8410793066435": {
+    "brandName": "Estrella Damm",
+    "beerName": "Free Damm 0,0 Lata"
+  },
+  "8410793067739": {
+    "brandName": "Estrella Damm",
+    "beerName": "Free Damm 0,0 Lata"
   },
   "8410793153135": {
+    "brandName": "Estrella Damm",
+    "beerName": "Damm Lemon Clara Mediterránea Botellín"
+  },
+  "8410793153845": {
     "brandName": "Estrella Damm",
     "beerName": "Damm Lemon Clara Mediterránea Botellín"
   },
@@ -3180,6 +3664,22 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Keler",
     "beerName": "Keler 18 Lata"
   },
+  "8410793223166": {
+    "brandName": "Victoria",
+    "beerName": "Victoria Málaga Litrona"
+  },
+  "8410793223845": {
+    "brandName": "Victoria",
+    "beerName": "Victoria Málaga Clásica Botellín"
+  },
+  "8410793223852": {
+    "brandName": "Victoria",
+    "beerName": "Victoria Málaga Clásica Botellín"
+  },
+  "8410793226129": {
+    "brandName": "Victoria",
+    "beerName": "Victoria Málaga Clásica Lata"
+  },
   "8410793226334": {
     "brandName": "Victoria",
     "beerName": "Victoria Málaga Clásica Lata"
@@ -3190,7 +3690,15 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "8410793246134": {
     "brandName": "Estrella Damm",
-    "beerName": "Estrella Damm Mediterránea Lata"
+    "beerName": "Free Damm 0,0 Lata"
+  },
+  "8410793263841": {
+    "brandName": "Estrella Damm",
+    "beerName": "Daura Damm Sin Gluten Botellín"
+  },
+  "8410793282934": {
+    "brandName": "Estrella Damm",
+    "beerName": "Estrella Damm Mediterránea Botellín"
   },
   "8410793283931": {
     "brandName": "Estrella Damm",
@@ -3200,6 +3708,10 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Estrella Damm",
     "beerName": "Estrella Damm Mediterránea Lata"
   },
+  "8410793333834": {
+    "brandName": "Estrella Damm",
+    "beerName": "Inedit Damm Trigo y Especias Botellín"
+  },
   "8410793522436": {
     "brandName": "Estrella Damm",
     "beerName": "Estrella Damm Mediterránea Botellín"
@@ -3208,9 +3720,13 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Estrella Damm",
     "beerName": "Estrella Damm Mediterránea Botellín"
   },
-  "8410793606136": {
-    "brandName": "Estrella Damm",
-    "beerName": "Estrella Damm Mediterránea Lata"
+  "8410793601933": {
+    "brandName": "Rosa Blanca",
+    "beerName": "Rosa Blanca Hoppy Lager Botellín"
+  },
+  "8410793603845": {
+    "brandName": "Rosa Blanca",
+    "beerName": "Rosa Blanca Hoppy Lager Botellín"
   },
   "8410793630131": {
     "brandName": "Victoria",
@@ -3224,39 +3740,47 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Victoria",
     "beerName": "Victoria Sin 0,0 Botellín"
   },
+  "8410793673848": {
+    "brandName": "Estrella Damm",
+    "beerName": "Free Damm Tostada 0,0 Botellín"
+  },
   "8411090006018": {
     "brandName": "Cruzcampo",
-    "beerName": "Cruzcampo Pilsen Botellín"
+    "beerName": "Cruzcampo Pilsen Litrona"
   },
-  "8411090014518": {
+  "8411090010107": {
     "brandName": "Cruzcampo",
-    "beerName": "Cruzcampo Especial Botellín"
+    "beerName": "Cruzcampo Pilsen Litrona"
   },
-  "8411090019100": {
+  "8411090014525": {
+    "brandName": "Cruzcampo",
+    "beerName": "Cruzcampo Especial Lata"
+  },
+  "8411090024241": {
     "brandName": "Cruzcampo",
     "beerName": "Cruzcampo Pilsen Botellín"
-  },
-  "8411090019384": {
-    "brandName": "El Alcázar",
-    "beerName": "El Alcázar Especial Lata"
   },
   "8411090030105": {
     "brandName": "Cruzcampo",
     "beerName": "Cruzcampo Pilsen Litrona"
   },
+  "8411090032017": {
+    "brandName": "Cruzcampo",
+    "beerName": "Cruzcampo Pilsen Litrona"
+  },
+  "8411090032024": {
+    "brandName": "Cruzcampo",
+    "beerName": "Cruzcampo Pilsen Litrona"
+  },
   "8411090070057": {
     "brandName": "Desperados",
-    "beerName": "Desperados Original Botellín"
+    "beerName": "Desperados Original Lata"
   },
-  "8411090101331": {
-    "brandName": "Cruzcampo",
-    "beerName": "Cruzcampo Pilsen Lata"
+  "8411090101355": {
+    "brandName": "El Águila",
+    "beerName": "El Águila Dorada Botellín"
   },
   "8411090106251": {
-    "brandName": "Cruzcampo",
-    "beerName": "Cruzcampo Pilsen Botellín"
-  },
-  "8411090110005": {
     "brandName": "Cruzcampo",
     "beerName": "Cruzcampo Pilsen Botellín"
   },
@@ -3284,17 +3808,21 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Heineken",
     "beerName": "Heineken 0,0 Lata"
   },
+  "8411090610109": {
+    "brandName": "Desperados",
+    "beerName": "Desperados Lime Botellín"
+  },
   "8411090617214": {
     "brandName": "Desperados",
     "beerName": "Desperados Original Lata"
   },
   "8411090670004": {
     "brandName": "Desperados",
-    "beerName": "Desperados Mojito Botellín"
+    "beerName": "Desperados Mojito Lata"
   },
   "8411090710021": {
     "brandName": "Cruzcampo",
-    "beerName": "Cruzcampo Pilsen Lata"
+    "beerName": "Cruzcampo Tremenda Lata"
   },
   "8411327001656": {
     "brandName": "Mahou",
@@ -3308,10 +3836,6 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Mahou",
     "beerName": "Mahou Sin (La Sin) Lata"
   },
-  "8411327002721": {
-    "brandName": "Mahou",
-    "beerName": "Mahou 0,0 Tostada Lata"
-  },
   "8411327002844": {
     "brandName": "Mahou",
     "beerName": "Mahou Maestra Doble Lúpulo Lata"
@@ -3320,17 +3844,21 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Mahou",
     "beerName": "Mahou Cinco Estrellas Botellín"
   },
-  "8411327007276": {
+  "8411327004428": {
     "brandName": "Mahou",
-    "beerName": "Mahou Sin (La Sin) Lata"
+    "beerName": "Mahou 0,0 Tostada Botellín"
   },
-  "8411327007771": {
+  "8411327007276": {
     "brandName": "Mahou",
     "beerName": "Mahou 0,0 Tostada Lata"
   },
+  "8411327007771": {
+    "brandName": "Mahou",
+    "beerName": "Mahou 0,0 Tostada Botellín"
+  },
   "8411327008235": {
     "brandName": "Mahou",
-    "beerName": "Mahou Cinco Estrellas Session IPA Botellín"
+    "beerName": "Mahou Cinco Estrellas Session IPA Lata"
   },
   "8411327010160": {
     "brandName": "Mahou",
@@ -3344,33 +3872,25 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Mahou",
     "beerName": "Mahou 0,0 Tostada Lata"
   },
-  "8411327013376": {
-    "brandName": "Corona",
-    "beerName": "Corona Extra Botellín"
-  },
-  "8411327013567": {
-    "brandName": "Tropical",
-    "beerName": "Tropical Pilsen Botellín"
-  },
   "8411327013758": {
     "brandName": "Mahou",
     "beerName": "Mahou Sin (La Sin) Lata"
   },
   "8411327022125": {
     "brandName": "Mahou",
-    "beerName": "Mahou Clásica Botellín"
+    "beerName": "Mahou Clásica Lata"
   },
-  "8411327031240": {
+  "8411327031066": {
     "brandName": "Mahou",
     "beerName": "Mahou Clásica Botellín"
   },
   "8411327032018": {
     "brandName": "Mahou",
-    "beerName": "Mahou Clásica Botellín"
+    "beerName": "Mahou Clásica Lata"
   },
   "8411327052016": {
     "brandName": "Mahou",
-    "beerName": "Mahou Clásica Botellín"
+    "beerName": "Mahou Clásica Lata"
   },
   "8411327100076": {
     "brandName": "Mahou",
@@ -3385,6 +3905,10 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "beerName": "Mahou Cinco Estrellas Lata"
   },
   "8411327131063": {
+    "brandName": "Mahou",
+    "beerName": "Mahou Cinco Estrellas Botellín"
+  },
+  "8411327131124": {
     "brandName": "Mahou",
     "beerName": "Mahou Cinco Estrellas Botellín"
   },
@@ -3404,17 +3928,21 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Mahou",
     "beerName": "Mahou Sin (La Sin) Botellín"
   },
-  "8411547210487": {
+  "8411327732017": {
     "brandName": "Mahou",
-    "beerName": "Mahou 0,0 Tostada Lata"
+    "beerName": "Mahou Sin (La Sin) Lata"
   },
   "8412598000072": {
     "brandName": "Estrella Galicia",
     "beerName": "Estrella Galicia Especial Lata"
   },
+  "8412598000089": {
+    "brandName": "Estrella Galicia",
+    "beerName": "Estrella Galicia Especial Lata"
+  },
   "8412598000096": {
     "brandName": "Estrella Galicia",
-    "beerName": "Estrella Galicia Especial Botellín"
+    "beerName": "Estrella Galicia Especial Lata"
   },
   "8412598000485": {
     "brandName": "Estrella Galicia",
@@ -3422,7 +3950,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "8412598000515": {
     "brandName": "Estrella Galicia",
-    "beerName": "Estrella Galicia Especial Botellín"
+    "beerName": "Estrella Galicia Especial Lata"
   },
   "8412598000775": {
     "brandName": "Estrella Galicia",
@@ -3480,7 +4008,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "1906",
     "beerName": "1906 Reserva Especial Botellín"
   },
-  "8412598004896": {
+  "8412598004872": {
     "brandName": "1906",
     "beerName": "1906 Red Vintage Botellín"
   },
@@ -3498,15 +4026,11 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "8412598005404": {
     "brandName": "Estrella Galicia",
-    "beerName": "Estrella Galicia Especial Botellín"
+    "beerName": "Estrella Galicia 0,0 Negra Botellín"
   },
   "8412598005480": {
     "brandName": "Estrella Galicia",
     "beerName": "Estrella Galicia 0,0 Tostada Botellín"
-  },
-  "8412598005831": {
-    "brandName": "Estrella Galicia",
-    "beerName": "Estrella Galicia Especial Botellín"
   },
   "8412598005855": {
     "brandName": "Estrella Galicia",
@@ -3514,7 +4038,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "8412598005879": {
     "brandName": "1906",
-    "beerName": "1906 Black Coupage Botellín"
+    "beerName": "1906 Red Vintage Botellín"
   },
   "8412598006036": {
     "brandName": "1906",
@@ -3532,13 +4056,17 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Estrella Galicia",
     "beerName": "Estrella Galicia Especial Botellín"
   },
+  "8412598007309": {
+    "brandName": "Estrella Galicia",
+    "beerName": "Estrella Galicia Sin Gluten Botellín"
+  },
   "8412598007316": {
     "brandName": "Estrella Galicia",
     "beerName": "Estrella Galicia Sin Gluten Botellín"
   },
   "8412598007903": {
     "brandName": "Estrella Galicia",
-    "beerName": "Estrella Galicia Especial Botellín"
+    "beerName": "Estrella Galicia Especial Lata"
   },
   "8412598008030": {
     "brandName": "Estrella Galicia",
@@ -3554,15 +4082,59 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "8412598033117": {
     "brandName": "1906",
-    "beerName": "1906 Reserva Especial Botellín"
+    "beerName": "1906 Reserva Especial Lata"
   },
   "8412598800146": {
     "brandName": "Estrella Galicia",
     "beerName": "Estrella Galicia Especial Botellín"
   },
-  "8413194676432": {
+  "8413041317440": {
+    "brandName": "Buckler",
+    "beerName": "Buckler 0,0 Radler Limón Lata"
+  },
+  "8413041319000": {
+    "brandName": "Buckler",
+    "beerName": "Buckler 0,0 Clásica Lata"
+  },
+  "8413194000244": {
     "brandName": "Estrella de Levante",
-    "beerName": "Estrella de Levante 0,0 Tostada Lata"
+    "beerName": "Estrella de Levante Clásica Botellín"
+  },
+  "8413194091846": {
+    "brandName": "Turia",
+    "beerName": "Turia Märzen Botellín"
+  },
+  "8413194094342": {
+    "brandName": "Turia",
+    "beerName": "Turia Märzen Botellín"
+  },
+  "8413194098531": {
+    "brandName": "Turia",
+    "beerName": "Turia Märzen Lata"
+  },
+  "8413194123240": {
+    "brandName": "Estrella de Levante",
+    "beerName": "Estrella de Levante Clásica Botellín"
+  },
+  "8413194126128": {
+    "brandName": "Estrella de Levante",
+    "beerName": "Estrella de Levante Clásica Lata"
+  },
+  "8413194141947": {
+    "brandName": "Estrella de Levante",
+    "beerName": "Estrella de Levante Punta Este Botellín"
+  },
+  "8413194143842": {
+    "brandName": "Estrella de Levante",
+    "beerName": "Estrella de Levante Punta Este Botellín"
+  },
+  "8413194146232": {
+    "brandName": "Estrella de Levante",
+    "beerName": "Estrella de Levante Punta Este Lata"
+  },
+  "8413462120001": {
+    "brandName": "18/70",
+    "beerName": "18/70 La Rubia Botellín"
   },
   "8413510010001": {
     "brandName": "El Alcázar",
@@ -3580,13 +4152,13 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Alhambra",
     "beerName": "Alhambra Reserva 1925 Botellín"
   },
+  "8413681110227": {
+    "brandName": "Alhambra",
+    "beerName": "Alhambra Tradicional Litrona"
+  },
   "8413681110791": {
     "brandName": "Alhambra",
     "beerName": "Alhambra Sin 0,0 Botellín"
-  },
-  "8413681241112": {
-    "brandName": "Alhambra",
-    "beerName": "Alhambra Especial Lata"
   },
   "8413681300239": {
     "brandName": "Alhambra",
@@ -3594,11 +4166,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "8413681300482": {
     "brandName": "Alhambra",
-    "beerName": "Alhambra Especial Lata"
-  },
-  "8413681300864": {
-    "brandName": "Alhambra",
-    "beerName": "Alhambra Especial Botellín"
+    "beerName": "Alhambra Reserva 1925 Botellín"
   },
   "8413681305500": {
     "brandName": "Alhambra",
@@ -3624,6 +4192,18 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Alhambra",
     "beerName": "Alhambra Especial Botellín"
   },
+  "8413681308655": {
+    "brandName": "Alhambra",
+    "beerName": "Alhambra Reserva 1925 Lata"
+  },
+  "8414161001042": {
+    "brandName": "Dorada",
+    "beerName": "Dorada Sin 0,0 Botellín"
+  },
+  "8414161001059": {
+    "brandName": "Dorada",
+    "beerName": "Dorada Pilsen Botellín"
+  },
   "8414161001073": {
     "brandName": "Dorada",
     "beerName": "Dorada Especial Original Botellín"
@@ -3631,6 +4211,10 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   "8414161001103": {
     "brandName": "Dorada",
     "beerName": "Dorada Pilsen Lata"
+  },
+  "8414161001448": {
+    "brandName": "Dorada",
+    "beerName": "Dorada Especial Roja Botellín"
   },
   "8414161500286": {
     "brandName": "Dorada",
@@ -3640,25 +4224,17 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "La Virgen",
     "beerName": "La Virgen Jamonera Tostada Botellín"
   },
-  "8414606911899": {
-    "brandName": "La Virgen",
-    "beerName": "La Virgen IPA Botellín"
-  },
-  "8420417193812": {
-    "brandName": "Cruzcampo",
-    "beerName": "Cruzcampo Pilsen Botellín"
-  },
-  "8436598200027": {
-    "brandName": "La Salve",
-    "beerName": "La Salve Lucía Roja Botellín"
-  },
-  "8436598200072": {
+  "8436598200058": {
     "brandName": "La Salve",
     "beerName": "La Salve Lager Auténtica Botellín"
   },
   "8437010749032": {
     "brandName": "El Alcázar",
     "beerName": "El Alcázar Especial Lata"
+  },
+  "8437014238853": {
+    "brandName": "Arriaca",
+    "beerName": "Arriaca Session IPA Verde Lata"
   },
   "8437019189280": {
     "brandName": "La Virgen",
@@ -3676,21 +4252,133 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "La Virgen",
     "beerName": "La Virgen Jamonera Tostada Botellín"
   },
-  "8437019693381": {
+  "8437019693596": {
     "brandName": "La Sagra",
-    "beerName": "La Sagra 0,0 Sin Alcohol Botellín"
+    "beerName": "La Sagra Doble Malta Botellín"
   },
   "8437019693930": {
     "brandName": "La Sagra",
     "beerName": "La Sagra Sin Gluten Botellín"
   },
-  "8441277034213": {
-    "brandName": "1906",
-    "beerName": "1906 Reserva Especial Botellín"
+  "8437025695171": {
+    "brandName": "La Sagra",
+    "beerName": "La Sagra 0,0 Sin Alcohol Botellín"
+  },
+  "8480000661760": {
+    "brandName": "Steinburg",
+    "beerName": "Steinburg Shandy Limón Lata"
+  },
+  "8480000662132": {
+    "brandName": "Steinburg",
+    "beerName": "Steinburg Clásica Litrona"
+  },
+  "8480000663504": {
+    "brandName": "Steinburg",
+    "beerName": "Steinburg Tostada Lata"
+  },
+  "8480000663764": {
+    "brandName": "Steinburg",
+    "beerName": "Steinburg Clásica Lata"
+  },
+  "8480000664624": {
+    "brandName": "Steinburg",
+    "beerName": "Steinburg Clásica Lata"
+  },
+  "8480000664853": {
+    "brandName": "Steinburg",
+    "beerName": "Steinburg Suave Lata"
+  },
+  "8480000664884": {
+    "brandName": "Steinburg",
+    "beerName": "Steinburg Suave Lata"
+  },
+  "8480000665669": {
+    "brandName": "Steinburg",
+    "beerName": "Steinburg Clásica Litrona"
+  },
+  "8480000665911": {
+    "brandName": "Steinburg",
+    "beerName": "Steinburg Clásica Botellín"
+  },
+  "8480000665928": {
+    "brandName": "Steinburg",
+    "beerName": "Steinburg Clásica Lata"
+  },
+  "8480000667632": {
+    "brandName": "Steinburg",
+    "beerName": "Steinburg Radler Limón Lata"
+  },
+  "8480000667649": {
+    "brandName": "Steinburg",
+    "beerName": "Steinburg Especial Lata"
+  },
+  "8480000667670": {
+    "brandName": "Steinburg",
+    "beerName": "Steinburg Especial Botellín"
+  },
+  "8480000667700": {
+    "brandName": "Steinburg",
+    "beerName": "Steinburg Shandy Limón Lata"
+  },
+  "8480000667724": {
+    "brandName": "Steinburg",
+    "beerName": "Steinburg Shandy Limón Lata"
+  },
+  "8480000667748": {
+    "brandName": "Steinburg",
+    "beerName": "Steinburg Tostada Lata"
+  },
+  "8480000667922": {
+    "brandName": "Steinburg",
+    "beerName": "Steinburg Sin Gluten Lata"
+  },
+  "8480000669858": {
+    "brandName": "Steinburg",
+    "beerName": "Steinburg Especial Botellín"
+  },
+  "8480000669940": {
+    "brandName": "Steinburg",
+    "beerName": "Steinburg Clásica Lata"
+  },
+  "8480000805515": {
+    "brandName": "Steinburg",
+    "beerName": "Steinburg Clásica Litrona"
+  },
+  "8586001762908": {
+    "brandName": "Kozel",
+    "beerName": "Kozel Nealko 0,0% Lata"
+  },
+  "8593868004713": {
+    "brandName": "Miller",
+    "beerName": "Miller Genuine Draft Botellín"
+  },
+  "8594403110111": {
+    "brandName": "Budweiser Budvar",
+    "beerName": "Budweiser Budvar Original Botellín"
+  },
+  "8594403110166": {
+    "brandName": "Budweiser Budvar",
+    "beerName": "Budweiser Budvar Original Botellín"
+  },
+  "8594403707618": {
+    "brandName": "Budweiser Budvar",
+    "beerName": "Budweiser Budvar Original Lata"
+  },
+  "8594403707670": {
+    "brandName": "Budweiser Budvar",
+    "beerName": "Budweiser Budvar Original Botellín"
+  },
+  "8594403709841": {
+    "brandName": "Budweiser Budvar",
+    "beerName": "Budweiser Budvar Original Lata"
+  },
+  "8594404005829": {
+    "brandName": "Pilsner Urquell",
+    "beerName": "Pilsner Urquell Original Botellín"
   },
   "8594404010816": {
     "brandName": "Pilsner Urquell",
-    "beerName": "Pilsner Urquell Original Lata"
+    "beerName": "Pilsner Urquell Original Botellín"
   },
   "8594404014623": {
     "brandName": "Pilsner Urquell",
@@ -3700,21 +4388,17 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Peroni",
     "beerName": "Peroni Nastro Azzurro 0,0 Botellín"
   },
+  "8594404025070": {
+    "brandName": "Kozel",
+    "beerName": "Kozel Nealko 0,0% Lata"
+  },
   "8594404110110": {
     "brandName": "Pilsner Urquell",
     "beerName": "Pilsner Urquell Original Botellín"
   },
-  "8594404115115": {
-    "brandName": "Pilsner Urquell",
-    "beerName": "Pilsner Urquell Original Lata"
-  },
   "8606105157513": {
     "brandName": "Amstel",
     "beerName": "Amstel Original Lata"
-  },
-  "8622942054570": {
-    "brandName": "Super Bock",
-    "beerName": "Super Bock 0,0% Sem Álcool Botellín"
   },
   "8712000011079": {
     "brandName": "Heineken",
@@ -3735,10 +4419,6 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   "8712000020309": {
     "brandName": "Heineken",
     "beerName": "Heineken Original Botellín"
-  },
-  "8712000020569": {
-    "brandName": "Amstel",
-    "beerName": "Amstel Original Botellín"
   },
   "8712000022662": {
     "brandName": "Heineken",
@@ -3776,10 +4456,6 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Desperados",
     "beerName": "Desperados Red Botellín"
   },
-  "8712000036072": {
-    "brandName": "Desperados",
-    "beerName": "Desperados Lime Botellín"
-  },
   "8712000038175": {
     "brandName": "Desperados",
     "beerName": "Desperados Original Lata"
@@ -3814,7 +4490,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "8712000050092": {
     "brandName": "Heineken",
-    "beerName": "Heineken 0,0 Botellín"
+    "beerName": "Heineken 0,0 Lata"
   },
   "8712000050139": {
     "brandName": "Heineken",
@@ -3838,19 +4514,11 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "8712000051976": {
     "brandName": "Desperados",
-    "beerName": "Desperados Mojito Lata"
+    "beerName": "Desperados Mojito Botellín"
   },
   "8712000052034": {
     "brandName": "Heineken",
     "beerName": "Heineken 0,0 Lata"
-  },
-  "8712000052317": {
-    "brandName": "Heineken",
-    "beerName": "Heineken Litrona"
-  },
-  "8712000052508": {
-    "brandName": "Heineken",
-    "beerName": "Heineken Litrona"
   },
   "8712000052706": {
     "brandName": "Heineken",
@@ -3858,7 +4526,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "8712000055349": {
     "brandName": "Heineken",
-    "beerName": "Heineken Original Lata"
+    "beerName": "Heineken 0,0 Lata"
   },
   "8712000055530": {
     "brandName": "Desperados",
@@ -3866,11 +4534,27 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "8712000055745": {
     "brandName": "Desperados",
-    "beerName": "Desperados Original Lata"
+    "beerName": "Desperados Lime Botellín"
   },
   "8712000056049": {
     "brandName": "Heineken",
     "beerName": "Heineken 0,0 Botellín"
+  },
+  "8712000056148": {
+    "brandName": "Sol",
+    "beerName": "Sol Original Botellín"
+  },
+  "8712000056698": {
+    "brandName": "Affligem",
+    "beerName": "Affligem Blonde Botellín"
+  },
+  "8712000056797": {
+    "brandName": "Desperados",
+    "beerName": "Desperados Lime Lata"
+  },
+  "8712000056988": {
+    "brandName": "Affligem",
+    "beerName": "Affligem Blanche Botellín"
   },
   "8712000057114": {
     "brandName": "Amstel",
@@ -3938,7 +4622,7 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
   },
   "8712000059156": {
     "brandName": "Desperados",
-    "beerName": "Desperados Original Botellín"
+    "beerName": "Desperados Original Lata"
   },
   "8712000059293": {
     "brandName": "Desperados",
@@ -4024,9 +4708,21 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Heineken",
     "beerName": "Heineken Original Lata"
   },
+  "8716700018772": {
+    "brandName": "Grolsch",
+    "beerName": "Grolsch Premium Pilsner Lata"
+  },
+  "8716700018802": {
+    "brandName": "Grolsch",
+    "beerName": "Grolsch Premium Pilsner Lata"
+  },
+  "8716700019380": {
+    "brandName": "Grolsch",
+    "beerName": "Grolsch Premium Pilsner Botellín"
+  },
   "8718969637459": {
     "brandName": "BrewDog",
-    "beerName": "BrewDog Punk IPA Lata"
+    "beerName": "BrewDog Punk AF 0,5 Lata"
   },
   "8801027884961": {
     "brandName": "Guinness",
@@ -4036,29 +4732,29 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Heineken",
     "beerName": "Heineken Original Lata"
   },
-  "8888017620051": {
-    "brandName": "Guinness",
-    "beerName": "Guinness Foreign Extra Stout Botellín"
+  "8850999000565": {
+    "brandName": "Singha",
+    "beerName": "Singha Original Lager Botellín"
   },
-  "8908000596276": {
-    "brandName": "Budweiser",
-    "beerName": "Budweiser Original Litrona"
+  "8850999111001": {
+    "brandName": "Singha",
+    "beerName": "Singha Original Lager Botellín"
   },
-  "8936061260096": {
-    "brandName": "Sapporo",
-    "beerName": "Sapporo Premium Beer Lata"
+  "8850999112114": {
+    "brandName": "Singha",
+    "beerName": "Singha Original Lager Botellín"
+  },
+  "8888017211013": {
+    "brandName": "Tiger",
+    "beerName": "Tiger Original Lager Lata"
+  },
+  "8934822102333": {
+    "brandName": "Tiger",
+    "beerName": "Tiger Original Lager Botellín"
   },
   "8936061260218": {
     "brandName": "Sapporo",
     "beerName": "Sapporo Premium Beer Lata"
-  },
-  "8992756035332": {
-    "brandName": "San Miguel",
-    "beerName": "San Miguel Especial Lata"
-  },
-  "8992756333520": {
-    "brandName": "San Miguel",
-    "beerName": "San Miguel Especial Litrona"
   },
   "9310441003005": {
     "brandName": "Sapporo",
@@ -4072,12 +4768,16 @@ export const EXTRA_BARCODE_TO_BEER_NAME: Record<string, { brandName: string; bee
     "brandName": "Asahi",
     "beerName": "Asahi Super Dry Botellín"
   },
-  "9417198007659": {
-    "brandName": "Estrella Galicia",
-    "beerName": "Estrella Galicia 0,0 Botellín"
+  "9414339619702": {
+    "brandName": "Beck's",
+    "beerName": "Beck's Original Pils Botellín"
   },
   "9421030100057": {
     "brandName": "Carlsberg",
-    "beerName": "Carlsberg Danish Pilsner Lata"
+    "beerName": "Carlsberg Elephant Strong Lata"
+  },
+  "9556027010047": {
+    "brandName": "Tiger",
+    "beerName": "Tiger Original Lager Lata"
   }
 };

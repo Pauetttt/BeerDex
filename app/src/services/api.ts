@@ -67,7 +67,23 @@ export class ApiError extends Error {
   }
 }
 
-let refreshInFlight: Promise<string | null> | null = null;
+export function isNetworkOrServerError(err: unknown): boolean {
+  if (err instanceof ApiError) {
+    return err.status === 0 || err.status >= 500 || Boolean(err.data?.networkError);
+  }
+  return err instanceof Error;
+}
+
+const DEFAULT_REQUEST_TIMEOUT_MS = 12_000;
+const AI_REQUEST_TIMEOUT_MS = 25_000;
+const REFRESH_TIMEOUT_MS = 10_000;
+
+type RefreshOutcome =
+  | { status: 'ok'; accessToken: string }
+  | { status: 'invalid' }
+  | { status: 'network_error' };
+
+let refreshInFlight: Promise<RefreshOutcome> | null = null;
 let authSessionEpoch = 0;
 let onUnauthorizedCallback: (() => void) | null = null;
 
@@ -80,7 +96,34 @@ export function setOnUnauthorizedHandler(cb: (() => void) | null): void {
   onUnauthorizedCallback = cb;
 }
 
-async function performRefresh(): Promise<string | null> {
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  timeoutMs: number
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } catch (err) {
+    const isAbort =
+      (err instanceof Error && err.name === 'AbortError') ||
+      (typeof err === 'object' && err !== null && 'name' in err && (err as { name?: unknown }).name === 'AbortError');
+    if (isAbort) {
+      throw new ApiError(0, 'Tiempo de espera agotado al conectar con el servidor.', {
+        networkError: true,
+        timeout: true,
+      });
+    }
+    throw new ApiError(0, 'No se pudo conectar con el servidor. Comprueba tu conexión.', {
+      networkError: true,
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function performRefresh(): Promise<RefreshOutcome> {
   const epoch = authSessionEpoch;
   const { refreshToken } = await getTokens();
   if (!refreshToken) {
@@ -88,37 +131,44 @@ async function performRefresh(): Promise<string | null> {
       await clearTokens();
       onUnauthorizedCallback?.();
     }
-    return null;
+    return { status: 'invalid' };
   }
 
   try {
-    const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refreshToken }),
-    });
+    const res = await fetchWithTimeout(
+      `${API_BASE_URL}/auth/refresh`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+      },
+      REFRESH_TIMEOUT_MS
+    );
     if (epoch !== authSessionEpoch) {
-      return null;
+      return { status: 'invalid' };
     }
-    if (!res.ok) {
+    if (res.status === 401 || res.status === 403) {
       if (epoch === authSessionEpoch) {
         await clearTokens();
         onUnauthorizedCallback?.();
       }
-      return null;
+      return { status: 'invalid' };
+    }
+    if (!res.ok) {
+      return { status: 'network_error' };
     }
     const data = (await res.json()) as { accessToken: string; refreshToken: string };
     if (epoch !== authSessionEpoch) {
-      return null;
+      return { status: 'invalid' };
     }
     await setTokens(data.accessToken, data.refreshToken);
-    return data.accessToken;
+    return { status: 'ok', accessToken: data.accessToken };
   } catch {
-    return null;
+    return { status: 'network_error' };
   }
 }
 
-async function refreshAccessToken(): Promise<string | null> {
+async function refreshAccessToken(): Promise<RefreshOutcome> {
   if (!refreshInFlight) {
     refreshInFlight = performRefresh().finally(() => {
       refreshInFlight = null;
@@ -134,9 +184,16 @@ async function request<T>(
     body?: unknown;
     auth?: boolean;
     retryOn401?: boolean;
+    timeoutMs?: number;
   } = {}
 ): Promise<T> {
-  const { method = 'GET', body, auth = true, retryOn401 = true } = options;
+  const {
+    method = 'GET',
+    body,
+    auth = true,
+    retryOn401 = true,
+    timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
+  } = options;
 
   const headers: Record<string, string> = {};
   const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
@@ -152,16 +209,25 @@ async function request<T>(
     }
   }
 
-  const res = await fetch(`${API_BASE_URL}${path}`, {
-    method,
-    headers,
-    body: isFormData ? (body as FormData) : body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  const res = await fetchWithTimeout(
+    `${API_BASE_URL}${path}`,
+    {
+      method,
+      headers,
+      body: isFormData ? (body as FormData) : body !== undefined ? JSON.stringify(body) : undefined,
+    },
+    timeoutMs
+  );
 
   if (res.status === 401 && auth && retryOn401) {
-    const nextToken = await refreshAccessToken();
-    if (nextToken) {
-      return request<T>(path, { method, body, auth, retryOn401: false });
+    const refreshOutcome = await refreshAccessToken();
+    if (refreshOutcome.status === 'ok') {
+      return request<T>(path, { method, body, auth, retryOn401: false, timeoutMs });
+    }
+    if (refreshOutcome.status === 'network_error') {
+      throw new ApiError(0, 'No se pudo renovar la sesión por un problema de red.', {
+        networkError: true,
+      });
     }
   }
 
@@ -275,6 +341,7 @@ export const beerdexApi = {
     return request<BarcodeLookupResponse>('/beers/verify-scan', {
       method: 'POST',
       body: payload,
+      timeoutMs: AI_REQUEST_TIMEOUT_MS,
     });
   },
   registerBeer(payload: {
@@ -295,6 +362,7 @@ export const beerdexApi = {
           scannedViaPack: Boolean(payload.scannedViaPack),
           scanVerificationToken: payload.scanVerificationToken,
         },
+        timeoutMs: AI_REQUEST_TIMEOUT_MS,
       });
     }
 
@@ -316,6 +384,7 @@ export const beerdexApi = {
     return request<RegisterBeerResponse>('/beers/register', {
       method: 'POST',
       body: formData,
+      timeoutMs: AI_REQUEST_TIMEOUT_MS,
     });
   },
   recordFlip(beerId: number) {
@@ -494,11 +563,17 @@ export const tabernasApi = {
   },
   scan(
     tabernaId: string,
-    payload: { code?: string; beerId?: number; frameBase64?: string }
+    payload: {
+      code?: string;
+      beerId?: number;
+      frameBase64?: string;
+      scanVerificationToken?: string;
+    }
   ) {
     return request<TabernaScanResponse>(`/tabernas/${tabernaId}/scan`, {
       method: 'POST',
       body: payload,
+      timeoutMs: AI_REQUEST_TIMEOUT_MS,
     });
   },
   getRanking(scope: 'global' | 'monthly' = 'global') {

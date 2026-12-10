@@ -119,8 +119,8 @@ function playScanBeep(): void {
 
 function captureFullFrameBase64(
   src: HTMLVideoElement | HTMLImageElement,
-  maxDim = 768,
-  quality = 0.78
+  maxDim = 448,
+  quality = 0.55
 ): string | undefined {
   try {
     const srcW = src instanceof HTMLVideoElement ? src.videoWidth : src.naturalWidth || src.width;
@@ -542,7 +542,7 @@ export function WebBarcodeScanner({
 
       // Capturar el fotograma completo ANTES de cerrar el stream de la cámara
       const capturedFrameBase64 = videoRef.current
-        ? captureFullFrameBase64(videoRef.current, 768, 0.78)
+        ? captureFullFrameBase64(videoRef.current, 448, 0.55)
         : undefined;
 
       playScanBeep();
@@ -743,7 +743,7 @@ export function WebBarcodeScanner({
           for (const h of hits) {
             const raw = h.rawValue?.trim();
             if (raw && EAN_REGEX.test(raw)) {
-              const capturedFrameBase64 = captureFullFrameBase64(img, 768, 0.78);
+              const capturedFrameBase64 = captureFullFrameBase64(img, 448, 0.55);
               playScanBeep();
               scannedRef.current = true;
               releaseActiveStream();
@@ -791,7 +791,7 @@ export function WebBarcodeScanner({
         drawRegionToCanvas(canvas, ctx, img, r.sx, r.sy, r.sw, r.sh, r.maxW, r.rotate90);
         const found = tryDecodeCanvas(canvas, reader, zxingMod);
         if (found) {
-          const capturedFrameBase64 = captureFullFrameBase64(img, 768, 0.78);
+          const capturedFrameBase64 = captureFullFrameBase64(img, 448, 0.55);
           playScanBeep();
           scannedRef.current = true;
           releaseActiveStream();

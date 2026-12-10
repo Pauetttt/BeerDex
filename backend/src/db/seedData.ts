@@ -60,7 +60,7 @@ export interface BrandSeedInput {
   beers: BeerSeedItem[];
 }
 
-export const TOTAL_SEEDED_BEERS = 473;
+export const TOTAL_SEEDED_BEERS = 675;
 
 export const BRANDS_SEED: BrandSeedInput[] = [
   {
@@ -71,28 +71,22 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Estrella Galicia Especial Botellín",
         "format": "botellin",
-        "barcode": "8412598000089",
+        "barcode": "8412598005831",
         "extraBarcodes": [
           "8412598004018",
-          "8412598000515",
           "8412598004056",
           "8412598001772",
           "8412598004032",
-          "8412598007903",
           "8412598800146",
-          "8412598005404",
           "8412598008030",
           "8412598006111",
           "8412598004650",
-          "15879716",
           "8412598023170",
           "8412598001765",
           "8412598001758",
-          "8412598005831",
           "8412598021312",
           "8412598001819",
-          "8412598004025",
-          "8412598000096"
+          "8412598004025"
         ],
         "shortHistory": "Nacida en A Coruña en 1906, esta lager dorada madura durante semanas con lúpulo Nugget gallego para ofrecer un amargor equilibrado y limpio.",
         "style": "Lager",
@@ -106,7 +100,11 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "extraBarcodes": [
           "8412598001024",
           "8412598000775",
-          "8412598000072"
+          "8412598000072",
+          "8412598000089",
+          "8412598000515",
+          "8412598007903",
+          "8412598000096"
         ],
         "shortHistory": "La misma receta coruñesa de malta Pilsen y lúpulos aromáticos en lata de 33 cl, protegida de la luz para conservar intacta su frescura lupulada.",
         "style": "Lager",
@@ -130,8 +128,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "botellin",
         "barcode": "8412598001659",
         "extraBarcodes": [
-          "8412598001666",
-          "9417198007659"
+          "8412598001666"
         ],
         "shortHistory": "Versión en botellín de vidrio de la sin alcohol coruñesa, con malta Pilsen gallega y lúpulo Nugget que mantienen intacto su frescor cervecero.",
         "style": "0,0%",
@@ -164,7 +161,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Estrella Galicia 0,0 Negra Botellín",
         "format": "botellin",
         "barcode": "8412598005398",
-        "extraBarcodes": [],
+        "extraBarcodes": [
+          "8412598005404"
+        ],
         "shortHistory": "Cerveza negra sin alcohol nacida en A Coruña con cuatro maltas tostadas y torrefactas que despliegan aromas intensos a café, cacao y avellana.",
         "style": "0,0%",
         "abv": "0.00",
@@ -175,7 +174,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "botellin",
         "barcode": "8412598002304",
         "extraBarcodes": [
-          "8412598007316"
+          "8412598007316",
+          "8412598007309"
         ],
         "shortHistory": "Receta original de Estrella Galicia tratada con enzimas naturales para eliminar el gluten conservando todo su sabor dorado y amargor gallego.",
         "style": "Lager",
@@ -185,7 +185,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Estrella Galicia Sin Gluten Lata",
         "format": "lata",
-        "barcode": "8412598007309",
+        "barcode": "8412598008801",
         "extraBarcodes": [],
         "shortHistory": "Lata de 33 cl con el sello de la espiga barrada, ofreciendo a los celíacos el carácter auténtico de la lager especial de Hijos de Rivera.",
         "style": "Lager",
@@ -195,7 +195,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "La Estrella de Galicia Receta Original Botellín",
         "format": "botellin",
-        "barcode": "8412598005848",
+        "barcode": "8412598003875",
         "extraBarcodes": [
           "8412598005855"
         ],
@@ -205,8 +205,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "country": "España"
       },
       {
-        "name": "Shandy Estrella Galicia Limón Lata",
-        "format": "lata",
+        "name": "Shandy Estrella Galicia Limón Botellín",
+        "format": "botellin",
         "barcode": "8412598001956",
         "extraBarcodes": [],
         "shortHistory": "Refrescante combinación de Estrella Galicia Especial con un toque cítrico de limón natural, ligera en alcohol y muy chispeante en el paladar.",
@@ -229,8 +229,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
           "8411327131063",
           "8411327001656",
           "8411327121019",
-          "09095726",
-          "8411327004046"
+          "8411327004046",
+          "8411327131124"
         ],
         "shortHistory": "Lanzada en 1969, esta lager madrileña de espuma cremosa combina lúpulos aromáticos y levadura propia para lograr un sabor suave y refrescante.",
         "style": "Lager",
@@ -252,24 +252,11 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "country": "España"
       },
       {
-        "name": "Mahou Cinco Estrellas Litrona",
-        "format": "litrona",
-        "barcode": "8411327131124",
-        "extraBarcodes": [],
-        "shortHistory": "Botella de un litro de Mahou Cinco Estrellas para compartir el sabor intenso y dorado de la receta madrileña de 1969 en cualquier reunión.",
-        "style": "Lager",
-        "abv": "5.50",
-        "country": "España"
-      },
-      {
         "name": "Mahou Clásica Botellín",
         "format": "botellin",
-        "barcode": "8411327031066",
+        "barcode": "8411327031240",
         "extraBarcodes": [
-          "8411327032018",
-          "8411327052016",
-          "8411327031240",
-          "8411327022125",
+          "8411327031066",
           "8411327100076"
         ],
         "shortHistory": "El sabor original de Mahou desde 1890 en botellín verde, una lager dorada, suave y muy equilibrada que forma parte de la historia de Madrid.",
@@ -282,7 +269,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "lata",
         "barcode": "8411327022019",
         "extraBarcodes": [
-          "6418311052016"
+          "8411327032018",
+          "8411327052016",
+          "8411327022125"
         ],
         "shortHistory": "La clásica lata verde madrileña de trago fácil y refrescante, con aroma frutal sutil y burbuja viva perfecta para el aperitivo de cada día.",
         "style": "Lager",
@@ -303,9 +292,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Mahou Cinco Estrellas Session IPA Botellín",
         "format": "botellin",
         "barcode": "8411327004480",
-        "extraBarcodes": [
-          "8411327008235"
-        ],
+        "extraBarcodes": [],
         "shortHistory": "Creada junto a los fundadores de Founders Brewing, esta Session IPA une el alma de Mahou con lúpulos americanos cítricos, resinosos y frescos.",
         "style": "IPA",
         "abv": "4.50",
@@ -315,7 +302,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Mahou Cinco Estrellas Session IPA Lata",
         "format": "lata",
         "barcode": "8411327004503",
-        "extraBarcodes": [],
+        "extraBarcodes": [
+          "8411327008235"
+        ],
         "shortHistory": "Versión en lata de la Session IPA de Mahou, con dry hopping de lúpulos aromáticos que regalan notas a pino, pomelo y fruta tropical muy bebible.",
         "style": "IPA",
         "abv": "4.50",
@@ -400,11 +389,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "lata",
         "barcode": "8411327002745",
         "extraBarcodes": [
-          "8411327002721",
           "8411327012263",
-          "8411327007771",
-          "8411547210487",
-          "3458327002745"
+          "8411327007276"
         ],
         "shortHistory": "Mezcla de maltas caramelo y tostadas sin alcohol que mantiene matices dulces de cereal y un amargor sutil perfecto para cualquier hora del día.",
         "style": "0,0%",
@@ -414,8 +400,11 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Mahou 0,0 Tostada Botellín",
         "format": "botellin",
-        "barcode": "8411327004428",
-        "extraBarcodes": [],
+        "barcode": "8411327002721",
+        "extraBarcodes": [
+          "8411327004428",
+          "8411327007771"
+        ],
         "shortHistory": "La 0,0 Tostada líder en España en botellín de vidrio, con aroma complejo a malta tostada, notas herbales de lúpulo y cuerpo sorprendente.",
         "style": "0,0%",
         "abv": "0.00",
@@ -429,7 +418,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
           "8411327002639",
           "8411327001717",
           "8411327013758",
-          "8411327007276"
+          "8411327732017"
         ],
         "shortHistory": "La histórica cerveza rubia sin alcohol de Mahou en lata azul, ligera, dorada y refrescante con todo el sabor tradicional a cereal malteado.",
         "style": "0,0%",
@@ -439,7 +428,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Mahou Sin (La Sin) Botellín",
         "format": "botellin",
-        "barcode": "8411327732017",
+        "barcode": "8411327011181",
         "extraBarcodes": [
           "8411327731065",
           "8411327011037"
@@ -473,9 +462,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Mahou Rosé Lata",
         "format": "lata",
         "barcode": "8411327010436",
-        "extraBarcodes": [
-          "91405852"
-        ],
+        "extraBarcodes": [],
         "shortHistory": "Lager rosada y afrutada con infusión de frutos rojos como frambuesa y cereza, de burbuja chispeante, dulzor suave y acabado muy refrescante.",
         "style": "Lager",
         "abv": "4.80",
@@ -513,8 +500,6 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "lata",
         "barcode": "8413681301236",
         "extraBarcodes": [
-          "8413681300482",
-          "8413681241112",
           "8413681306408"
         ],
         "shortHistory": "Elaborada en Granada con agua de Sierra Nevada y lúpulo Saaz, esta lager suave ofrece notas herbáceas ligeras y un frescor muy agradable en boca.",
@@ -530,20 +515,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
           "8413681305678",
           "8413681305500",
           "8413681306392",
-          "8413681307733",
-          "8413681300864"
+          "8413681307733"
         ],
         "shortHistory": "La clásica rubia de Granada en botellín de vidrio, de color dorado brillante y sabor equilibrado entre malta suave y notas florales de lúpulo.",
-        "style": "Lager",
-        "abv": "5.40",
-        "country": "España"
-      },
-      {
-        "name": "Alhambra Especial Litrona",
-        "format": "litrona",
-        "barcode": "8413681110227",
-        "extraBarcodes": [],
-        "shortHistory": "Formato de un litro de Alhambra Especial para compartir el carácter dorado y pausado de las terrazas granadinas al pie de Sierra Nevada.",
         "style": "Lager",
         "abv": "5.40",
         "country": "España"
@@ -552,7 +526,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Alhambra Tradicional Litrona",
         "format": "litrona",
         "barcode": "8413681010152",
-        "extraBarcodes": [],
+        "extraBarcodes": [
+          "8413681110227"
+        ],
         "shortHistory": "Herencia granadina desde 1925 en formato litrona clásica, con cuerpo medio, burbuja fina y un equilibrio dorado entre malta pálida y amargor suave.",
         "style": "Lager",
         "abv": "4.60",
@@ -573,10 +549,11 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Alhambra Reserva 1925 Botellín",
         "format": "botellin",
-        "barcode": "8413681308655",
+        "barcode": "8413681300864",
         "extraBarcodes": [
           "8413681021820",
-          "8413681010473"
+          "8413681010473",
+          "8413681300482"
         ],
         "shortHistory": "Inspirada en los orígenes de 1925 y vestida con su célebre vidrio verde grabado, destaca por su lenta fermentación y sus notas florales intensas.",
         "style": "Lager",
@@ -587,7 +564,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Alhambra Reserva 1925 Lata",
         "format": "lata",
         "barcode": "8413681308631",
-        "extraBarcodes": [],
+        "extraBarcodes": [
+          "8413681308655"
+        ],
         "shortHistory": "La emblemática receta granadina de fermentación lenta en lata verde mate, conservando sus matices a flor de azahar y caramelo dorado en cada trago.",
         "style": "Lager",
         "abv": "6.40",
@@ -671,7 +650,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Alhambra Numerada Amontillado Botellín",
         "format": "botellin",
-        "barcode": "8413681316650",
+        "barcode": "8413681306842",
         "extraBarcodes": [],
         "shortHistory": "Cerveza de guarda criada en botas de vino amontillado del Marco de Jerez, con aromas elegantes a avellana, roble viejo y caramelo salino.",
         "style": "Tostada",
@@ -714,10 +693,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "La Virgen IPA Botellín",
         "format": "botellin",
-        "barcode": "8437019189006",
+        "barcode": "8414606911899",
         "extraBarcodes": [
-          "8437019189280",
-          "8414606911899"
+          "8437019189280"
         ],
         "shortHistory": "Clásica IPA de corte americano elaborada en Madrid sin filtrar, con amargor firme resinoso y equilibrio de malta pálida para amantes del lúpulo.",
         "style": "IPA",
@@ -741,7 +719,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
           "8410793023858",
           "8410793283931",
           "8410793522436",
-          "8410793523143"
+          "8410793523143",
+          "8410793282934"
         ],
         "shortHistory": "Elaborada en Barcelona desde 1876 con malta de cebada, arroz y lúpulo, esta lager mediterránea resulta brillante, fresca y muy fácil de beber.",
         "style": "Lager",
@@ -754,9 +733,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "barcode": "8410793546135",
         "extraBarcodes": [
           "8410793026125",
-          "8410793246134",
+          "8410793026132",
           "8410793286130",
-          "8410793606136"
+          "8410793026439"
         ],
         "shortHistory": "La cerveza clásica de Barcelona en lata roja de 33 cl, con burbuja vivaz y aroma limpio a cereal blanco perfecta para acompañar tardes de terraza.",
         "style": "Lager",
@@ -767,7 +746,11 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Free Damm 0,0 Lata",
         "format": "lata",
         "barcode": "8410793066138",
-        "extraBarcodes": [],
+        "extraBarcodes": [
+          "8410793067739",
+          "8410793066435",
+          "8410793246134"
+        ],
         "shortHistory": "Cerveza mediterránea 0,0 % elaborada mediante destilación al vacío para conservar los aromas naturales de la malta y el frescor del lúpulo.",
         "style": "0,0%",
         "abv": "0.00",
@@ -776,8 +759,11 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Free Damm 0,0 Botellín",
         "format": "botellin",
-        "barcode": "8410793063847",
-        "extraBarcodes": [],
+        "barcode": "8410793061942",
+        "extraBarcodes": [
+          "8410793063847",
+          "8410793063137"
+        ],
         "shortHistory": "Versión en botellín de vidrio de Free Damm 0,0 %, limpia, dorada y refrescante con todas las notas florales y de cereal recién malteado.",
         "style": "0,0%",
         "abv": "0.00",
@@ -786,8 +772,10 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Free Damm Tostada 0,0 Botellín",
         "format": "botellin",
-        "barcode": "8410793673848",
-        "extraBarcodes": [],
+        "barcode": "8410793671943",
+        "extraBarcodes": [
+          "8410793673848"
+        ],
         "shortHistory": "Cerveza tostada 0,0 % de Damm elaborada con maltas torrefactas que aportan aromas a café suave, cacao y caramelo sin nada de alcohol.",
         "style": "0,0%",
         "abv": "0.00",
@@ -837,7 +825,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Inedit Damm Trigo y Especias Botellín",
         "format": "botellin",
         "barcode": "8410793331939",
-        "extraBarcodes": [],
+        "extraBarcodes": [
+          "8410793333834"
+        ],
         "shortHistory": "Creada por Ferran Adrià y los maestros de Damm con cebada, trigo, piel de naranja, cilantro y regaliz para la alta gastronomía mediterránea.",
         "style": "Trigo",
         "abv": "4.80",
@@ -847,7 +837,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Daura Damm Sin Gluten Botellín",
         "format": "botellin",
         "barcode": "8410793262936",
-        "extraBarcodes": [],
+        "extraBarcodes": [
+          "8410793263841"
+        ],
         "shortHistory": "La cerveza sin gluten más premiada del mundo, elaborada en Barcelona con malta de cebada manteniendo todo el sabor de una lager mediterránea.",
         "style": "Lager",
         "abv": "5.40",
@@ -908,8 +900,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "lata",
         "barcode": "8410793016133",
         "extraBarcodes": [
-          "8410793013842",
-          "7410794016126"
+          "8410793016126"
         ],
         "shortHistory": "Mítica Pilsen catalana nacida en los años treinta como cerveza de mesa para compartir, de sabor muy suave, dorado y ligeramente lupulado.",
         "style": "Lager",
@@ -929,9 +920,10 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Damm Lemon Clara Mediterránea Botellín",
         "format": "botellin",
-        "barcode": "8410793153845",
+        "barcode": "8410793151940",
         "extraBarcodes": [
-          "8410793153135"
+          "8410793153135",
+          "8410793153845"
         ],
         "shortHistory": "Clara mediterránea en botellín elaborada con Estrella Damm y zumo de limones y limas del Mediterráneo para una frescura cítrica equilibrada.",
         "style": "Lager",
@@ -956,11 +948,10 @@ export const BRANDS_SEED: BrandSeedInput[] = [
           "8410655000553",
           "8410655000584",
           "8410655000393",
-          "8410655627316",
           "5010153771677",
-          "01414107",
-          "8410655000874",
-          "8410655006388"
+          "8410655006388",
+          "5014379029758",
+          "5014379030020"
         ],
         "shortHistory": "Lager dorada nacida en 1957 con equilibrio entre malta tostada ligera y lúpulos aromáticos, ofreciendo un trago suave y un final refrescante.",
         "style": "Lager",
@@ -975,13 +966,13 @@ export const BRANDS_SEED: BrandSeedInput[] = [
           "8410655000430",
           "8410655007019",
           "8410655001147",
-          "5014379029758",
-          "5014379030020",
           "5014379029864",
-          "5014379012866",
           "5014379029833",
           "8410655001772",
-          "8992756035332"
+          "8410655000874",
+          "5010153771615",
+          "8410655001789",
+          "5010153771622"
         ],
         "shortHistory": "Formato lata de la icónica San Miguel Especial, de color oro brillante, espuma blanca consistente y notas suaves a cereal y fruta blanca.",
         "style": "Lager",
@@ -994,7 +985,6 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "barcode": "8410655007163",
         "extraBarcodes": [
           "8410655002502",
-          "8992756333520",
           "5010153773671"
         ],
         "shortHistory": "La botella de un litro más viajera de las barras españolas, con el equilibrio clásico de San Miguel entre dulzor de malta y amargor sutil.",
@@ -1007,10 +997,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "lata",
         "barcode": "8410655006142",
         "extraBarcodes": [
-          "8410655071287",
-          "8410655011221",
-          "5010153871148",
-          "5010153771615"
+          "8410655123719"
         ],
         "shortHistory": "Pionera en España desde 2001 entre las cervezas sin alcohol, mantiene un perfil limpio a cebada malteada y lúpulo herbal sin nada de etanol.",
         "style": "0,0%",
@@ -1023,7 +1010,11 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "barcode": "8410655009006",
         "extraBarcodes": [
           "8410655006173",
-          "8410655100284"
+          "8410655100284",
+          "8410655002229",
+          "8410655011221",
+          "5010153871148",
+          "8410655002083"
         ],
         "shortHistory": "Botellín de vidrio de San Miguel 0,0 %, con aromas suaves a malta pálida, notas florales y un paso por boca fresco y muy equilibrado.",
         "style": "0,0%",
@@ -1044,7 +1035,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "San Miguel 0,0 Tostada Botellín",
         "format": "botellin",
         "barcode": "8410655008337",
-        "extraBarcodes": [],
+        "extraBarcodes": [
+          "8410655008344"
+        ],
         "shortHistory": "Formato botellín de la 0,0 Tostada de San Miguel, combinando el carácter de las maltas torrefactas con un amargor suave sin graduación.",
         "style": "0,0%",
         "abv": "0.00",
@@ -1083,8 +1076,11 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "San Miguel Magna Botellín",
         "format": "botellin",
-        "barcode": "8410655007088",
-        "extraBarcodes": [],
+        "barcode": "8410655007064",
+        "extraBarcodes": [
+          "8410655008238",
+          "8410655007088"
+        ],
         "shortHistory": "Golden Lager lupulada en tres tiempos con un toque extra de intensidad aromática, pensada para disfrutar despacio de su sabor tostado y herbal.",
         "style": "Lager",
         "abv": "5.70",
@@ -1094,7 +1090,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "San Miguel Magna Lata",
         "format": "lata",
         "barcode": "8410655007101",
-        "extraBarcodes": [],
+        "extraBarcodes": [
+          "8410655007125"
+        ],
         "shortHistory": "Versión en lata de Magna de San Miguel, una Golden Lager contemporánea con lupulado tardío que realza sus notas herbales y de malta dorada.",
         "style": "Lager",
         "abv": "5.70",
@@ -1113,10 +1111,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "San Miguel Radler Limón Lata",
         "format": "lata",
-        "barcode": "8410655006432",
-        "extraBarcodes": [
-          "8410655006890"
-        ],
+        "barcode": "8410655006890",
+        "extraBarcodes": [],
         "shortHistory": "Combinación de San Miguel Especial con zumo natural de limón, logrando una radler luminosa, cítrica y muy refrescante para cualquier momento.",
         "style": "Lager",
         "abv": "2.60",
@@ -1126,7 +1122,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "San Miguel Radler Limón 0,0 Lata",
         "format": "lata",
         "barcode": "8410655003486",
-        "extraBarcodes": [],
+        "extraBarcodes": [
+          "8410655006432"
+        ],
         "shortHistory": "Toda la frescura del zumo natural de limón unido a San Miguel 0,0 %, una alternativa cítrica y chispeante con cero por ciento de alcohol.",
         "style": "0,0%",
         "abv": "0.00",
@@ -1136,9 +1134,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "San Miguel Especial Sin Gluten Botellín",
         "format": "botellin",
         "barcode": "8410655002410",
-        "extraBarcodes": [
-          "8410655001789"
-        ],
+        "extraBarcodes": [],
         "shortHistory": "La receta clásica de San Miguel Especial adaptada para personas celíacas, manteniendo intactos su brillo dorado, espuma y sabor equilibrado.",
         "style": "Lager",
         "abv": "5.40",
@@ -1147,10 +1143,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "San Miguel Eco Bio Botellín",
         "format": "botellin",
-        "barcode": "8410655001215",
-        "extraBarcodes": [
-          "8410655002083"
-        ],
+        "barcode": "8410655627316",
+        "extraBarcodes": [],
         "shortHistory": "Elaborada con maltas y lúpulos procedentes de agricultura ecológica certificada, ofreciendo una lager fresca, limpia y respetuosa.",
         "style": "Lager",
         "abv": "5.40",
@@ -1160,7 +1154,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "San Miguel Fresca Botellín",
         "format": "botellin",
         "barcode": "8410655001932",
-        "extraBarcodes": [],
+        "extraBarcodes": [
+          "8410655006517"
+        ],
         "shortHistory": "Lager estival en botella transparente pensada para beber muy fría con una rodaja de lima, de trago suave, cítrico y sumamente ligero.",
         "style": "Lager",
         "abv": "4.40",
@@ -1178,13 +1174,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "botellin",
         "barcode": "8411090010046",
         "extraBarcodes": [
-          "8420417193812",
-          "8411090006018",
-          "08633965",
-          "59595847",
           "8411090106251",
-          "8411090019100",
-          "8411090110005"
+          "8411090024241"
         ],
         "shortHistory": "Pilsen sevillana desde 1904 ligera y chispeante, elaborada para servirse bajo cero con un amargor amable y refrescante frente al calor andaluz.",
         "style": "Lager",
@@ -1194,11 +1185,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Cruzcampo Pilsen Lata",
         "format": "lata",
-        "barcode": "8411090010107",
+        "barcode": "8411090101331",
         "extraBarcodes": [
-          "8411090710021",
-          "8411090171327",
-          "8411090101331"
+          "8411090171327"
         ],
         "shortHistory": "El sabor clásico sevillano en lata de 33 cl, con burbuja fina, notas sutiles a manzana verde y un paso ligero ideal para el aperitivo diario.",
         "style": "Lager",
@@ -1210,7 +1199,11 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "litrona",
         "barcode": "8411090032000",
         "extraBarcodes": [
-          "8411090030105"
+          "8411090030105",
+          "8411090010107",
+          "8411090006018",
+          "8411090032024",
+          "8411090032017"
         ],
         "shortHistory": "La clásica litrona de Cruzcampo Pilsen presente en toda Andalucía, ligera, rubia y muy refrescante cuando se sirve a temperatura glacial.",
         "style": "Lager",
@@ -1221,7 +1214,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Cruzcampo Especial Lata",
         "format": "lata",
         "barcode": "8411090112009",
-        "extraBarcodes": [],
+        "extraBarcodes": [
+          "8411090014525"
+        ],
         "shortHistory": "Receta Especial de Cruzcampo elaborada con el sol de Andalucía, combinando malta caramelizada ligera y mayor cuerpo sin perder su frescura.",
         "style": "Lager",
         "abv": "5.60",
@@ -1230,10 +1225,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Cruzcampo Especial Botellín",
         "format": "botellin",
-        "barcode": "8411090014525",
+        "barcode": "8411090110005",
         "extraBarcodes": [
-          "8411090120004",
-          "8411090014518"
+          "8411090120004"
         ],
         "shortHistory": "Botellín de Cruzcampo Especial con lúpulo Perle y levadura seleccionada en Sevilla, logrando un color dorado cálido y sabor muy equilibrado.",
         "style": "Lager",
@@ -1283,7 +1277,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Cruzcampo Andalusian IPA Botellín",
         "format": "botellin",
-        "barcode": "8411090019131",
+        "barcode": "8411090019100",
         "extraBarcodes": [],
         "shortHistory": "IPA elaborada en la microcervecería sevillana La Fábrica con lúpulos cítricos y aroma a naranja andaluza que suaviza su amargor lupulado.",
         "style": "IPA",
@@ -1293,7 +1287,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Cruzcampo IPA Lata",
         "format": "lata",
-        "barcode": "8411090017113",
+        "barcode": "8411090019131",
         "extraBarcodes": [],
         "shortHistory": "Versión en lata de la IPA de Cruzcampo con lúpulos aromáticos americanos que aportan frescor cítrico, notas de mango y un amargor accesible.",
         "style": "IPA",
@@ -1313,8 +1307,10 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Cruzcampo Tremenda Lata",
         "format": "lata",
-        "barcode": "8411090024241",
-        "extraBarcodes": [],
+        "barcode": "8411090710007",
+        "extraBarcodes": [
+          "8411090710021"
+        ],
         "shortHistory": "Lager ligera con la mitad de alcohol pero todo el carácter cervecero de Cruzcampo, utilizando levadura propia y lúpulos aromáticos seleccionados.",
         "style": "Lager",
         "abv": "2.40",
@@ -1333,7 +1329,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Cruzcampo Radler Limón Lata",
         "format": "lata",
-        "barcode": "8411090419054",
+        "barcode": "8411090614350",
         "extraBarcodes": [],
         "shortHistory": "Cruzcampo mezclada con zumo natural de limón andaluz, ofreciendo una bebida refrescante, cítrica y ligera perfecta para combatir el calor.",
         "style": "Lager",
@@ -1352,7 +1348,10 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "botellin",
         "barcode": "8410700003461",
         "extraBarcodes": [
-          "84107114"
+          "84107114",
+          "8410700001023",
+          "8410700001269",
+          "8410700001573"
         ],
         "shortHistory": "Elaborada en Zaragoza desde 1900 con lúpulo recién molido, destaca por su color dorado intenso y un equilibrio redondo entre malta y amargor.",
         "style": "Lager",
@@ -1362,9 +1361,12 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Ámbar Especial Lata",
         "format": "lata",
-        "barcode": "8410700001023",
+        "barcode": "8410700001535",
         "extraBarcodes": [
-          "84107015"
+          "84107015",
+          "8410700003454",
+          "8410700001627",
+          "8410700002648"
         ],
         "shortHistory": "La lager aragonesa de referencia en lata, conservando intactos los aceites esenciales de su lúpulo recién molido para un aroma fresco y vivo.",
         "style": "Lager",
@@ -1398,8 +1400,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "botellin",
         "barcode": "8410700002273",
         "extraBarcodes": [
-          "84107091",
-          "00005760"
+          "84107091"
         ],
         "shortHistory": "Tres maltas y doble periodo de fermentación en Zaragoza dan vida a esta cerveza tostada robusta con notas a pan torrado, caramelo y fruta seca.",
         "style": "Tostada",
@@ -1450,7 +1451,10 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Ámbar Triple Zero Tostada 0,0 Botellín",
         "format": "botellin",
         "barcode": "8410700006219",
-        "extraBarcodes": [],
+        "extraBarcodes": [
+          "8410700006202",
+          "8410700006226"
+        ],
         "shortHistory": "Cerveza tostada Triple Zero de Ámbar sin alcohol ni azúcares, rica en matices de malta caramelizada y pan tostado con total ligereza.",
         "style": "0,0%",
         "abv": "0.00",
@@ -1505,7 +1509,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "botellin",
         "barcode": "8410700002426",
         "extraBarcodes": [
-          "84107312"
+          "84107312",
+          "8410700005939"
         ],
         "shortHistory": "Lanzada en 2008 como pionera mundial para celíacos, mantiene intacto el perfil dorado y lupulado de Ámbar Especial libre de gluten.",
         "style": "Lager",
@@ -1515,7 +1520,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Ámbar Radler Limón Lata",
         "format": "lata",
-        "barcode": "8410700003799",
+        "barcode": "8410700003829",
         "extraBarcodes": [],
         "shortHistory": "Ámbar Especial combinada con zumo natural de limón mediterráneo, refrescante, ligera y con un equilibrio cítrico muy natural en boca.",
         "style": "Lager",
@@ -1526,9 +1531,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Ámbar Morena Tostada Lata",
         "format": "lata",
         "barcode": "8410700008282",
-        "extraBarcodes": [
-          "8410700005915"
-        ],
+        "extraBarcodes": [],
         "shortHistory": "Lager tostada elaborada en Zaragoza con maltas secadas a fuego lento durante veinticuatro horas, de color ámbar intenso y sabor muy redondo.",
         "style": "Tostada",
         "abv": "5.50",
@@ -1556,9 +1559,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
           "8712000900205",
           "8712000030599",
           "78935495",
-          "81120703",
           "3119780259007",
-          "3830001714692"
+          "5998818171096"
         ],
         "shortHistory": "Pilsener neerlandesa elaborada desde 1873 únicamente con agua, cebada malteada, lúpulo y su levadura tipo A de notas ligeramente afrutadas.",
         "style": "Lager",
@@ -1583,13 +1585,11 @@ export const BRANDS_SEED: BrandSeedInput[] = [
           "3119780259700",
           "8850571930334",
           "5035766062752",
-          "5998818171096",
           "8712000011413",
           "3119780268825",
           "3119780015030",
           "3119780259625",
           "8712000031312",
-          "8712000055349",
           "8712000058852",
           "8712000058869",
           "8712000058937",
@@ -1597,7 +1597,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
           "8712000059064",
           "8712000060343",
           "8712000061159",
-          "87120103"
+          "87120103",
+          "81120703",
+          "3830001714692"
         ],
         "shortHistory": "La emblemática lata verde de Ámsterdam que protege la cerveza de la luz para mantener constante su frescor herbal y su espuma blanca fina.",
         "style": "Lager",
@@ -1615,7 +1617,6 @@ export const BRANDS_SEED: BrandSeedInput[] = [
           "8712000050139",
           "8712000050023",
           "8712000050078",
-          "8712000050092",
           "8712000051273",
           "8712000056049"
         ],
@@ -1638,7 +1639,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
           "8712000059897",
           "8712000050702",
           "8712000058678",
-          "8712000059804"
+          "8712000059804",
+          "8712000055349",
+          "8712000050092"
         ],
         "shortHistory": "Formato lata azul de la 0,0 neerlandesa, pensada para disfrutar de una lager ligera, limpia y malteada en cualquier momento sin alcohol.",
         "style": "0,0%",
@@ -1675,11 +1678,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "litrona",
         "barcode": "3119780015306",
         "extraBarcodes": [
-          "3119780260614",
           "3119780268788",
           "8712000022662",
-          "8712000052317",
-          "8712000052508",
           "8712000030810",
           "7793147573126"
         ],
@@ -1715,13 +1715,18 @@ export const BRANDS_SEED: BrandSeedInput[] = [
           "5000213015506",
           "5000213026205",
           "5000213021774",
-          "5000213029671",
-          "0083820725520",
-          "0083820181012",
           "4751017241998",
           "5000213009437",
-          "5000213026038",
-          "5000213027738"
+          "5000213027738",
+          "5000213002339",
+          "5000213014905",
+          "5000213029626",
+          "5000213030707",
+          "5000213014912",
+          "5000213027455",
+          "5000213029596",
+          "5000213010785",
+          "5000213000700"
         ],
         "shortHistory": "La célebre Irish Dry Stout de Dublín con cápsula de nitrógeno en lata que recrea su cascada cremosa y notas suaves a café tostado y malta.",
         "style": "Negra",
@@ -1731,18 +1736,10 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Guinness Draught Botellín",
         "format": "botellin",
-        "barcode": "5000213004807",
+        "barcode": "5000213004609",
         "extraBarcodes": [
-          "5000213023525",
-          "5000213016114",
-          "7503028270187",
-          "5000213002339",
-          "5000213014905",
-          "5000213015438",
-          "5000213015452",
-          "5000213029626",
-          "5000213030707",
-          "5000213016107"
+          "5000213004807",
+          "0083820181012"
         ],
         "shortHistory": "Formato en vidrio oscuro de la clásica irlandesa nacida en 1759, equilibrando la cebada tostada amarga con una textura ligera y cremosa.",
         "style": "Negra",
@@ -1754,13 +1751,17 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "botellin",
         "barcode": "5000213014165",
         "extraBarcodes": [
-          "5000213014912",
           "5000196000537",
           "5000210014168",
           "0083820123937",
-          "5000213012017",
-          "5000213027455",
-          "5000213028612"
+          "5000213016114",
+          "7503028270187",
+          "5000213015438",
+          "5000213015452",
+          "5000213016107",
+          "5000213024782",
+          "4053400211428",
+          "5000213018958"
         ],
         "shortHistory": "Descendiente directa de la receta dublinesa de 1821, carbonatada de forma tradicional con mayor cuerpo, intensidad lupulada y notas a regaliz.",
         "style": "Negra",
@@ -1770,10 +1771,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Guinness Original Extra Stout Lata",
         "format": "lata",
-        "barcode": "5000213024782",
-        "extraBarcodes": [
-          "5000213029596"
-        ],
+        "barcode": "5000213027875",
+        "extraBarcodes": [],
         "shortHistory": "La receta tradicional de Guinness Original en lata sin nitrógeno, de burbuja viva, amargor torrefacto firme y carácter clásico irlandés.",
         "style": "Negra",
         "abv": "5.00",
@@ -1782,9 +1781,11 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Guinness Foreign Extra Stout Botellín",
         "format": "botellin",
-        "barcode": "4053400211428",
+        "barcode": "5000213008232",
         "extraBarcodes": [
-          "8888017620051"
+          "5000213012017",
+          "5000213012611",
+          "0083820125559"
         ],
         "shortHistory": "Elaborada originalmente para largos viajes marítimos desde Dublín, ofrece mayor graduación, amargor profundo y toques a cacao amargo y pasas.",
         "style": "Negra",
@@ -1794,11 +1795,11 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Guinness 0,0 Lata",
         "format": "lata",
-        "barcode": "5000213024959",
+        "barcode": "5000213024829",
         "extraBarcodes": [
+          "5000213024959",
           "5000213027714",
           "8801027884961",
-          "6034000106701",
           "4751017242827",
           "4742024130603",
           "5000213027356",
@@ -1818,13 +1819,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "botellin",
         "barcode": "4053400206714",
         "extraBarcodes": [
-          "7798339251523",
-          "5000213008232",
-          "5000213011942",
-          "5000213012611",
-          "5000213018958",
-          "5000213020708",
-          "5000213010785"
+          "5000213020708"
         ],
         "shortHistory": "Lager dorada creada en la cervecería experimental Open Gate de Dublín con cebada irlandesa y lúpulos Galaxy y Mosaic de aroma afrutado.",
         "style": "Lager",
@@ -1836,7 +1831,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "lata",
         "barcode": "5000213021934",
         "extraBarcodes": [
-          "5000213000700"
+          "5000213023525",
+          "7798339251523",
+          "5000213020753"
         ],
         "shortHistory": "Formato lata de Hop House 13 Lager de Guinness, doblemente lupulada con notas frescas de albaricoque, melocotón y malta irlandesa.",
         "style": "Lager",
@@ -1868,10 +1865,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Guinness Special Export Stout Botellín",
         "format": "botellin",
-        "barcode": "5410218005523",
-        "extraBarcodes": [
-          "54004207"
-        ],
+        "barcode": "54004207",
+        "extraBarcodes": [],
         "shortHistory": "Encargada en 1912 por John Martin para Bélgica desde Dublín, una stout de ocho grados densa, cálida y repleta de café tostado y regaliz.",
         "style": "Negra",
         "abv": "8.00",
@@ -1915,12 +1910,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
           "4066600641995",
           "4066600298113",
           "4066600060741",
-          "4066600207405",
-          "4066600292531",
           "4066600641964",
           "4066600811985",
-          "06663964",
-          "16834552",
           "4066600299905",
           "4066600011989"
         ],
@@ -1935,7 +1926,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "barcode": "4066600201922",
         "extraBarcodes": [
           "4066600392811",
-          "4066600601920"
+          "4066600601920",
+          "4066600292531"
         ],
         "shortHistory": "La reina bávara del trigo en formato lata de medio litro o 33 cl, refrescante y sedosa con abundante espuma blanca y matices frutales suaves.",
         "style": "Trigo",
@@ -1947,8 +1939,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "botellin",
         "barcode": "4066600941972",
         "extraBarcodes": [
-          "4066600641971",
-          "59494287"
+          "4066600641971"
         ],
         "shortHistory": "Trigo oscuro elaborado en Múnich con gran proporción de malta tostada, ofreciendo cuerpo cremoso y sabores suaves a cacao, avellana y caramelo.",
         "style": "Negra",
@@ -1975,8 +1966,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
           "4066600641100",
           "4066600601333",
           "4066600011026",
-          "4066600611028",
-          "4066600010050"
+          "4066600611028"
         ],
         "shortHistory": "Clásica Helles de Múnich dorada y cristalina bajo la Ley de Pureza de 1516, suave en boca con protagonismo de la malta pálida bávara.",
         "style": "Lager",
@@ -1988,7 +1978,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "lata",
         "barcode": "4066600211815",
         "extraBarcodes": [
-          "4066600301110"
+          "4066600301110",
+          "4066600010050"
         ],
         "shortHistory": "La lager rubia más popular de Múnich en lata, limpia, floral y perfectamente equilibrada entre dulzor de malta y lúpulo Hallertau.",
         "style": "Lager",
@@ -2020,9 +2011,10 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Paulaner Oktoberfest Bier Litrona",
         "format": "litrona",
-        "barcode": "0080157175240",
+        "barcode": "4066600610663",
         "extraBarcodes": [
-          "4066600610663"
+          "0080157175240",
+          "4066600510666"
         ],
         "shortHistory": "El mítico formato de un litro del Oktoberfest de Múnich, lleno de cuerpo dorado y malta festiva bávara al más puro estilo de las carpas.",
         "style": "Lager",
@@ -2046,7 +2038,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "extraBarcodes": [
           "4066600641919",
           "4066600145257",
-          "4066600345916"
+          "4066600345916",
+          "4066600941910"
         ],
         "shortHistory": "Botellín de trigo bávaro sin alcohol elaborado en Múnich, rico en vitaminas y con todo el carácter turbio y frutal de una Hefe-Weißbier.",
         "style": "0,0%",
@@ -2058,7 +2051,6 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "botellin",
         "barcode": "4066600231011",
         "extraBarcodes": [
-          "4066600301011",
           "4066600641018",
           "4066600601050"
         ],
@@ -2086,8 +2078,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Paulaner Natur-Radler Limón Botellín",
         "format": "botellin",
-        "barcode": "4066600145196",
+        "barcode": "4066600245193",
         "extraBarcodes": [
+          "4066600145196",
           "4066600241195"
         ],
         "shortHistory": "Mezcla tradicional bávara de Münchner Hell con zumo natural de limón sin conservantes, con turbidez cítrica y solo dos coma cinco grados.",
@@ -2100,13 +2093,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "botellin",
         "barcode": "4066600198291",
         "extraBarcodes": [
-          "4066600198598",
-          "4066600203308",
-          "4066600203711",
-          "4066600341123",
-          "4066600603405",
-          "4066600941910",
-          "10666074"
+          "4066600198598"
         ],
         "shortHistory": "Especialidad de bodega muniquesa sin filtrar de color ámbar natural, cremosa y con notas de pan recién horneado, caramelo y lúpulo.",
         "style": "Tostada",
@@ -2126,13 +2113,11 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "barcode": "5410228142218",
         "extraBarcodes": [
           "5410228233077",
-          "5410228222583",
           "5410228280538",
           "5410228142089",
           "5410228208358",
           "5014379023152",
           "5410228203582",
-          "5410228303947",
           "5410228237501",
           "5410228254065",
           "5410228145554",
@@ -2147,14 +2132,15 @@ export const BRANDS_SEED: BrandSeedInput[] = [
           "5410228225768",
           "5410228225348",
           "5410228215530",
-          "5410228243267",
           "5410228166665",
-          "5410228222590",
           "5410228280712",
           "5410228230762",
-          "5410228304531",
-          "5410228304579",
-          "5410228091448"
+          "5410228091448",
+          "5410228171065",
+          "5410228218067",
+          "5014379030884",
+          "5410228258537",
+          "5410228258698"
         ],
         "shortHistory": "Icónica cerveza belga de abadía dorada con notas cálidas a vainilla, clavo y miel suave, redondeadas por un final ligeramente seco y especiado.",
         "style": "Lager",
@@ -2169,9 +2155,12 @@ export const BRANDS_SEED: BrandSeedInput[] = [
           "5410228222941",
           "5410228224020",
           "5410228174073",
-          "5410228171065",
-          "5410228218067",
-          "5410228310419"
+          "5410228310419",
+          "5410228222583",
+          "5410228303947",
+          "5410228222590",
+          "5410228304531",
+          "5410228304579"
         ],
         "shortHistory": "Formato práctico de la tradicional abadía de Dinant que preserva el bouquet especiado y afrutado de esta cerveza dorada de alta fermentación.",
         "style": "Lager",
@@ -2187,7 +2176,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
           "5410228146162",
           "5410228142119",
           "5410228321873",
-          "5410228245377"
+          "5410228245377",
+          "5410228142164"
         ],
         "shortHistory": "Abadía belga oscura de color caoba profundo elaborada con maltas tostadas que aportan recuerdos a caramelo quemado, café suave y manzana asada.",
         "style": "Negra",
@@ -2198,7 +2188,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Leffe Brune Lata",
         "format": "lata",
         "barcode": "5410228201236",
-        "extraBarcodes": [],
+        "extraBarcodes": [
+          "5410228222262"
+        ],
         "shortHistory": "La clásica Leffe Brune de abadía en lata, conservando su espuma densa color crema y sus notas cálidas de malta torrefacta y toffee.",
         "style": "Negra",
         "abv": "6.50",
@@ -2211,8 +2203,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "extraBarcodes": [
           "5410228147213",
           "5410228244028",
-          "5410228129684",
-          "5410228300366"
+          "5410228129684"
         ],
         "shortHistory": "Abadía belga rubia con segunda fermentación en botella, compleja y robusta con notas de cilantro, piel de naranja y ocho coma cinco grados.",
         "style": "Tostada",
@@ -2232,8 +2223,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
           "5410228233626",
           "5410228209447",
           "5410228202608",
-          "5410228254263",
-          "5410228195832"
+          "5410228195832",
+          "5410228230441"
         ],
         "shortHistory": "Receta belga afrutada de intenso tono rubí que combina la base clásica de abadía con zumo natural de frutos rojos y un toque floral a saúco.",
         "style": "Tostada",
@@ -2253,22 +2244,10 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Leffe Rituel 9 Botellín",
         "format": "botellin",
-        "barcode": "5410228191568",
+        "barcode": "5410228188537",
         "extraBarcodes": [
+          "5410228191568",
           "5410228191551",
-          "5014379030884",
-          "5410228143567",
-          "5410228217602",
-          "5410228238058",
-          "5410228243847",
-          "5410228243946",
-          "5410228256649",
-          "5410228258537",
-          "5410228269342",
-          "5410228142164",
-          "5410228217312",
-          "5410228242000",
-          "5410228258698",
           "5410228197089"
         ],
         "shortHistory": "Cerveza belga de alta graduación con nueve grados, aroma complejo a grano especiado, fruta escarchada y un amargor cálido muy persistente.",
@@ -2280,10 +2259,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Leffe Rituel 9 Lata",
         "format": "lata",
         "barcode": "5410228308386",
-        "extraBarcodes": [
-          "5410228222262",
-          "5410228258384"
-        ],
+        "extraBarcodes": [],
         "shortHistory": "La potente Leffe Rituel de nueve grados en formato lata dorada, de color cobre intenso y largo posgusto especiado de alta fermentación.",
         "style": "Tostada",
         "abv": "9.00",
@@ -2293,7 +2269,11 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Leffe Ambrée Botellín",
         "format": "botellin",
         "barcode": "5410228242079",
-        "extraBarcodes": [],
+        "extraBarcodes": [
+          "5410228256649",
+          "5410228242000",
+          "5410228254263"
+        ],
         "shortHistory": "Cerveza belga de abadía color ámbar cobrizo con aromas a malta tostada, piel de naranja confitada y especias dulces muy gastronómicas.",
         "style": "Tostada",
         "abv": "6.60",
@@ -2302,9 +2282,11 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Leffe Royale Whitbread Golding Botellín",
         "format": "botellin",
-        "barcode": "5410228188537",
+        "barcode": "5410228206668",
         "extraBarcodes": [
-          "5410228319566"
+          "5410228243267",
+          "5410228217831",
+          "5410228217862"
         ],
         "shortHistory": "Elaborada con tres variedades de lúpulo encabezadas por el Whitbread Golding, aporta notas cítricas a limón y resina sobre base de abadía belga.",
         "style": "IPA",
@@ -2343,9 +2325,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Leffe Brune 0,0 Botellín",
         "format": "botellin",
         "barcode": "5410228275381",
-        "extraBarcodes": [
-          "5410228367505"
-        ],
+        "extraBarcodes": [],
         "shortHistory": "Versión 0,0 % de la Leffe Brune oscura, conservando sus aromas de malta torrefacta, caramelo y café suave sin graduación alcohólica.",
         "style": "0,0%",
         "abv": "0.00",
@@ -2355,10 +2335,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Leffe Ruby 0,0 Botellín",
         "format": "botellin",
         "barcode": "5410228281955",
-        "extraBarcodes": [
-          "5410228230441",
-          "5410228282327"
-        ],
+        "extraBarcodes": [],
         "shortHistory": "Toda la frescura de los frutos rojos y especias de abadía de Leffe Ruby en versión 0,0 % sin alcohol, ligera, afrutada y de color rubí.",
         "style": "0,0%",
         "abv": "0.00",
@@ -2367,8 +2344,10 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Leffe Nectar Miel Botellín",
         "format": "botellin",
-        "barcode": "5410228292357",
-        "extraBarcodes": [],
+        "barcode": "5410228210849",
+        "extraBarcodes": [
+          "5410228292357"
+        ],
         "shortHistory": "Especialidad de abadía belga aromatizada con miel de flores silvestres, desplegando notas florales dulces y una textura redonda y dorada.",
         "style": "Lager",
         "abv": "5.50",
@@ -2392,18 +2371,11 @@ export const BRANDS_SEED: BrandSeedInput[] = [
           "5056025440487",
           "5056025453838",
           "5060154911183",
-          "4260649360279",
           "4260649360507",
           "4260649360552",
-          "5014379017663",
           "5056025412866",
-          "5056025435568",
-          "5056025462083",
           "5056025462113",
-          "5056025462120",
-          "5056025478275",
-          "8718969637459",
-          "4260649360255"
+          "5056025462120"
         ],
         "shortHistory": "Buque insignia escocés nacido en 2007 con lúpulos del Nuevo Mundo que estallan en notas de pomelo, piña y lichi sobre un amargor seco final.",
         "style": "IPA",
@@ -2416,7 +2388,11 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "barcode": "5060154910216",
         "extraBarcodes": [
           "5056025440494",
-          "5060154910018"
+          "5060154910018",
+          "4260649360279",
+          "5056025435568",
+          "5056025462083",
+          "4260649360255"
         ],
         "shortHistory": "La mítica IPA rebelde de Aberdeenshire en botella, combinando maltas doradas ligeras con una explosión tropical y resinosa de seis lúpulos.",
         "style": "IPA",
@@ -2461,9 +2437,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "BrewDog Hazy Jane Botellín",
         "format": "botellin",
         "barcode": "5056025434578",
-        "extraBarcodes": [
-          "5056025456570"
-        ],
+        "extraBarcodes": [],
         "shortHistory": "La New England IPA jugosa de BrewDog en botella, sin filtrar para conservar su textura cremosa y su explosión tropical de piña y mango.",
         "style": "IPA",
         "abv": "5.00",
@@ -2476,7 +2450,6 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "extraBarcodes": [
           "4260649360033",
           "5056025412194",
-          "5056025440272",
           "5056025453272"
         ],
         "shortHistory": "Pilsner artesanal escocesa de corte alemán elaborada con lúpulos Saphir y Select que aportan toques cítricos y florales muy refrescantes.",
@@ -2488,9 +2461,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "BrewDog Lost Lager Botellín",
         "format": "botellin",
         "barcode": "5056025412170",
-        "extraBarcodes": [
-          "5056025412163"
-        ],
+        "extraBarcodes": [],
         "shortHistory": "Botellín de Lost Lager de BrewDog, una Pilsner sostenible elaborada con energía eólica, pan excedente y lúpulo bávaro fresco y crujiente.",
         "style": "Lager",
         "abv": "4.50",
@@ -2500,9 +2471,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "BrewDog Black Heart Lata",
         "format": "lata",
         "barcode": "5056025471368",
-        "extraBarcodes": [
-          "5039303007954"
-        ],
+        "extraBarcodes": [],
         "shortHistory": "Dry Stout escocesa con nitrógeno de espuma densa y aterciopelada que envuelve el paladar con notas a chocolate negro, café expreso y cacao.",
         "style": "Negra",
         "abv": "4.10",
@@ -2511,10 +2480,11 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "BrewDog Punk AF 0,5 Lata",
         "format": "lata",
-        "barcode": "5056025434530",
+        "barcode": "5056025421387",
         "extraBarcodes": [
           "5056025421370",
-          "5056025421387"
+          "8718969637459",
+          "4260473893028"
         ],
         "shortHistory": "Versión sin alcohol de la Punk IPA con ocho lúpulos en dry hopping que conservan intactos los aromas a fruta tropical, pino y hierba fresca.",
         "style": "0,0%",
@@ -2525,7 +2495,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "BrewDog Hazy AF Sin Alcohol Lata",
         "format": "lata",
         "barcode": "4260473891581",
-        "extraBarcodes": [],
+        "extraBarcodes": [
+          "5056025434240"
+        ],
         "shortHistory": "New England IPA sin alcohol de BrewDog elaborada con avena, trigo y lúpulos jugosos que brindan todo el carácter frutal de Hazy Jane.",
         "style": "0,0%",
         "abv": "0.00",
@@ -2536,8 +2508,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "lata",
         "barcode": "5056025475861",
         "extraBarcodes": [
-          "5056025477551",
-          "5056025481176"
+          "5056025477551"
         ],
         "shortHistory": "Session IPA escocesa presidida por el águila de BrewDog, muy fácil de beber con notas refrescantes de cítricos, melocotón y pino suave.",
         "style": "IPA",
@@ -2549,7 +2520,6 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "lata",
         "barcode": "5056025412903",
         "extraBarcodes": [
-          "5060154911794",
           "5060154914689"
         ],
         "shortHistory": "Session Pale Ale californiana cargada de lúpulos Simcoe, Citra y Mosaic que ofrecen enorme aroma a pomelo y flor con baja graduación.",
@@ -2577,8 +2547,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Corona Extra Botellín",
         "format": "botellin",
-        "barcode": "7501064191299",
+        "barcode": "8411327013376",
         "extraBarcodes": [
+          "7501064191299",
           "75041670",
           "75032814",
           "08066145",
@@ -2590,30 +2561,20 @@ export const BRANDS_SEED: BrandSeedInput[] = [
           "7501064191329",
           "0080660956084",
           "0080660956053",
-          "5014379025422",
           "7501064191527",
           "7501064191503",
           "5410228235927",
-          "7501064192081",
-          "0062067382338",
           "0062067382444",
-          "4100130011788",
-          "5507464196454",
-          "5014379012507",
-          "7501064196690",
           "5014379014440",
           "7503038290809",
           "7501064191572",
-          "0033544000830",
-          "0033544950401",
-          "0080660954080",
-          "7501064103100",
           "7501064193040",
           "7501064195129",
           "7501064196454",
           "7503038290816",
-          "8411327013376",
-          "5014379014457"
+          "5014379014457",
+          "0080660956411",
+          "0080660956800"
         ],
         "shortHistory": "Lager mexicana dorada elaborada desde 1925 en botella transparente, suave y ligera con notas dulces de maíz y cebada ideal para servir con lima.",
         "style": "Lager",
@@ -2626,15 +2587,19 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "barcode": "8411327013345",
         "extraBarcodes": [
           "5410228277743",
-          "0080660956411",
           "0080660956855",
           "0080660956435",
           "7891991305846",
-          "0080660956800",
           "5014379023503",
-          "0033544950463",
           "4100130010224",
-          "5014379025439"
+          "5014379025439",
+          "5014379025422",
+          "7501064192081",
+          "0062067382338",
+          "4100130011788",
+          "5014379012507",
+          "7501064196690",
+          "0033544000830"
         ],
         "shortHistory": "El sabor refrescante mexicano en lata blanca y azul, con carbonatación viva y un cuerpo ligero pensado para días soleados y comida picante.",
         "style": "Lager",
@@ -2648,7 +2613,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "extraBarcodes": [
           "5410228291886",
           "5410228292876",
-          "5410228313861"
+          "5410228313861",
+          "5410228313854"
         ],
         "shortHistory": "Alternativa sin alcohol que reproduce la suavidad y frescura veraniega de la receta mexicana original con solo ingredientes naturales.",
         "style": "0,0%",
@@ -2658,9 +2624,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Corona Cero Lata",
         "format": "lata",
-        "barcode": "5410228313854",
+        "barcode": "5410228324881",
         "extraBarcodes": [
-          "5410228324881",
           "5410228327264",
           "5410228332817"
         ],
@@ -2682,8 +2647,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Corona Light Botellín",
         "format": "botellin",
-        "barcode": "7070292933723",
+        "barcode": "7501064196126",
         "extraBarcodes": [
+          "7070292933723",
           "0080660956756",
           "08066242",
           "08496247",
@@ -2721,7 +2687,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "extraBarcodes": [
           "7501064196485",
           "75030889",
-          "5410228242307"
+          "5410228242307",
+          "0080660954080",
+          "7501064103100"
         ],
         "shortHistory": "El formato pequeño de veintiún centilitros con el que Corona se hizo famosa en España, manteniendo su frescor dorado para beber bien fría.",
         "style": "Lager",
@@ -2738,40 +2706,31 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Peroni Nastro Azzurro Botellín",
         "format": "botellin",
-        "barcode": "8008440512024",
+        "barcode": "8008440210456",
         "extraBarcodes": [
+          "8008440512024",
           "8008440012661",
           "8008440512093",
           "8008440212511",
-          "8008440414014",
           "8008440212498",
           "8008440212771",
           "8008440212726",
-          "0181954001012",
           "5000016870456",
           "80066583",
           "8008440522016",
           "8008440512543",
           "8008440012012",
-          "8008440010117",
           "8008440022004",
-          "8008440049575",
-          "8008440112965",
-          "8008440122087",
-          "8008440210456",
-          "8008440210586",
-          "8008440212825",
-          "8008440219480",
-          "8008440249012",
-          "8008440249036",
-          "8008440249227",
-          "8008440249425",
-          "8008440510044",
           "8008440512420",
-          "8008440522931",
-          "8008440549204",
           "9320000180467",
-          "8008440000026"
+          "8008440212115",
+          "8008440222008",
+          "8008440212214",
+          "8008440212412",
+          "8008440212481",
+          "8008440212702",
+          "8008440222015",
+          "8008440522009"
         ],
         "shortHistory": "Lager italiana premium elaborada desde 1963 con maíz nostrano de Lombardía para lograr un sabor seco, crujiente y delicadamente cítrico.",
         "style": "Lager",
@@ -2785,11 +2744,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "extraBarcodes": [
           "8008440412423",
           "8008440512468",
-          "8008440212115",
-          "8008440049186",
           "8008440122230",
-          "8008440410016",
-          "8008440410214"
+          "0181954001012"
         ],
         "shortHistory": "Elegante lata italiana de la Nastro Azzurro con aroma sutil a lúpulo Saaz y notas refrescantes a cáscara de limón ideal para aperitivos.",
         "style": "Lager",
@@ -2801,13 +2757,12 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "botellin",
         "barcode": "8008440212542",
         "extraBarcodes": [
-          "8008440412164",
           "8008440514004",
           "8008440512499",
-          "8008440512604",
           "0181954001067",
           "8594404023304",
-          "8008440214065"
+          "8008440214065",
+          "8008440212825"
         ],
         "shortHistory": "Versión sin alcohol elaborada en Italia manteniendo el mismo maíz nostrano y lúpulos aromáticos para ofrecer un acabado seco y refinado.",
         "style": "0,0%",
@@ -2818,7 +2773,10 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Peroni Nastro Azzurro 0,0 Lata",
         "format": "lata",
         "barcode": "8008440412355",
-        "extraBarcodes": [],
+        "extraBarcodes": [
+          "8008440414014",
+          "8008440412164"
+        ],
         "shortHistory": "Formato lata de Peroni Nastro Azzurro 0,0 %, conservando intacto el carácter crujiente y cítrico de la receta romana con cero alcohol.",
         "style": "0,0%",
         "abv": "0.00",
@@ -2852,9 +2810,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Peroni Gran Riserva Puro Malto Botellín",
         "format": "botellin",
         "barcode": "8008440019066",
-        "extraBarcodes": [
-          "8008440219886"
-        ],
+        "extraBarcodes": [],
         "shortHistory": "Premium Lager elaborada en Roma con malta cien por cien italiana dorada, destacando por su aroma a miel suave, especias y lúpulo aromático.",
         "style": "Lager",
         "abv": "5.20",
@@ -2866,16 +2822,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "barcode": "8008440120908",
         "extraBarcodes": [
           "80067900",
-          "8008440212214",
-          "8008440212375",
-          "8008440212412",
-          "8008440212467",
-          "8008440212481",
-          "8008440212702",
-          "8008440222015",
-          "8008440246066",
-          "8008440249371",
-          "8008440522009"
+          "8008440010117",
+          "8008440710482"
         ],
         "shortHistory": "Receta clásica italiana nacida en 1846 en formato familiar de gran tamaño, con amargor moderado y gran frescura para acompañar pizzas y pasta.",
         "style": "Lager",
@@ -2885,9 +2833,12 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Peroni Original Etiqueta Roja Botellín",
         "format": "botellin",
-        "barcode": "8008440222008",
+        "barcode": "8008440210920",
         "extraBarcodes": [
-          "8008440510013"
+          "8008440510013",
+          "8008440510044",
+          "80067955",
+          "8008440210098"
         ],
         "shortHistory": "La cerveza cotidiana más querida de Italia desde 1846 con su etiqueta roja clásica, suave, dorada y de amargor muy ligero y refrescante.",
         "style": "Lager",
@@ -2897,8 +2848,11 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Peroni Original Etiqueta Roja Lata",
         "format": "lata",
-        "barcode": "8008440510129",
-        "extraBarcodes": [],
+        "barcode": "8008440410214",
+        "extraBarcodes": [
+          "8008440510129",
+          "8008440410016"
+        ],
         "shortHistory": "Formato lata de la tradicional Peroni italiana de 1846, perfecta para enfriar rápido y acompañar una pizza recién horneada con amigos.",
         "style": "Lager",
         "abv": "4.70",
@@ -2917,10 +2871,13 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Peroni Senza Glutine Sin Gluten Botellín",
         "format": "botellin",
-        "barcode": "8008440212450",
+        "barcode": "8008440010308",
         "extraBarcodes": [
+          "8008440212450",
           "8008440212313",
-          "8008440510303"
+          "8008440510303",
+          "8008440212467",
+          "8008440522931"
         ],
         "shortHistory": "La receta clásica de Peroni garantizada por la asociación italiana de celíacos, conservando su redondez de malta italiana sin gluten.",
         "style": "Lager",
@@ -2948,7 +2905,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "El Águila Dorada Botellín",
         "format": "botellin",
         "barcode": "8410590101148",
-        "extraBarcodes": [],
+        "extraBarcodes": [
+          "8411090101355"
+        ],
         "shortHistory": "Inspirada en los métodos tradicionales de 1900 en Madrid, combina malta caramelizada y lúpulo Lemondrop en una lager dorada muy fácil de beber.",
         "style": "Lager",
         "abv": "5.50",
@@ -2960,7 +2919,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "barcode": "8411090115093",
         "extraBarcodes": [
           "8411090174120",
-          "8410590111178"
+          "8410590111178",
+          "8410590110010"
         ],
         "shortHistory": "La lager dorada madrileña El Águila en formato lata, con reflejos ambarinos, espuma consistente y delicadas notas cítricas de lúpulo Lemondrop.",
         "style": "Lager",
@@ -2973,8 +2933,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "barcode": "8410590111017",
         "extraBarcodes": [
           "8410590111086",
-          "8411090115161",
-          "0945454695610"
+          "8411090115161"
         ],
         "shortHistory": "Cerveza turbia inspirada en recetas de 1900 que conserva sus levaduras en suspensión; gírala suavemente antes de abrir para despertar aromas.",
         "style": "Lager",
@@ -3008,7 +2967,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "El Águila Sin Filtrar 0,0 Lata",
         "format": "lata",
         "barcode": "8411090310207",
-        "extraBarcodes": [],
+        "extraBarcodes": [
+          "8410590310007"
+        ],
         "shortHistory": "Lata de El Águila Sin Filtrar 0,0 %, manteniendo el cuerpo turbio característico, espuma densa y frescor cítrico con cero grados alcohólicos.",
         "style": "0,0%",
         "abv": "0.00",
@@ -3045,7 +3006,10 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Turia Märzen Botellín",
         "format": "botellin",
         "barcode": "8413194091945",
-        "extraBarcodes": [],
+        "extraBarcodes": [
+          "8413194091846",
+          "8413194094342"
+        ],
         "shortHistory": "Tostada valenciana nacida en 1935 y elaborada con malta tostada a fuego suave, logrando un color ámbar cobrizo con notas cítricas y gran redondez.",
         "style": "Tostada",
         "abv": "5.40",
@@ -3055,7 +3019,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Turia Märzen Lata",
         "format": "lata",
         "barcode": "8413194096131",
-        "extraBarcodes": [],
+        "extraBarcodes": [
+          "8413194098531"
+        ],
         "shortHistory": "La cerveza tostada de València en formato lata de 33 cl, equilibrando sabores a cereal caramelizado, frescor cítrico y un amargor amable en boca.",
         "style": "Tostada",
         "abv": "5.40",
@@ -3091,8 +3057,11 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Estrella de Levante Clásica Botellín",
         "format": "botellin",
-        "barcode": "8413194000244",
-        "extraBarcodes": [],
+        "barcode": "8413194122946",
+        "extraBarcodes": [
+          "8413194000244",
+          "8413194123240"
+        ],
         "shortHistory": "Pilsner murciana nacida en 1963 en Espinardo con arroz y cebada del entorno, ofreciendo un color dorado brillante, frescor limpio y amargor elegante.",
         "style": "Lager",
         "abv": "4.80",
@@ -3102,7 +3071,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Estrella de Levante Clásica Lata",
         "format": "lata",
         "barcode": "8413194006338",
-        "extraBarcodes": [],
+        "extraBarcodes": [
+          "8413194126128"
+        ],
         "shortHistory": "La clásica rubia murciana en lata de 33 cl, muy refrescante con notas herbales suaves y una burbuja viva pensada para el clima mediterráneo.",
         "style": "Lager",
         "abv": "4.80",
@@ -3132,9 +3103,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Estrella de Levante 0,0 Lata",
         "format": "lata",
         "barcode": "8413194106137",
-        "extraBarcodes": [
-          "5414493706137"
-        ],
+        "extraBarcodes": [],
         "shortHistory": "Versión sin alcohol en lata de la murciana Estrella de Levante, ligera, brillante y de trago refrescante ideal para comidas y días calurosos.",
         "style": "0,0%",
         "abv": "0.00",
@@ -3143,8 +3112,11 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Estrella de Levante Punta Este Botellín",
         "format": "botellin",
-        "barcode": "8413194143842",
-        "extraBarcodes": [],
+        "barcode": "8413194142944",
+        "extraBarcodes": [
+          "8413194141947",
+          "8413194143842"
+        ],
         "shortHistory": "Tostada murciana inspirada en la receta Märzen con maltas de la propia maltería de Murcia, desplegando notas a caramelo tostado y cuerpo intenso.",
         "style": "Tostada",
         "abv": "5.40",
@@ -3153,8 +3125,10 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Estrella de Levante Punta Este Lata",
         "format": "lata",
-        "barcode": "8413194146232",
-        "extraBarcodes": [],
+        "barcode": "8413194146133",
+        "extraBarcodes": [
+          "8413194146232"
+        ],
         "shortHistory": "Lata de Punta Este Tostada elaborada en Murcia, con color cobrizo cálido, espuma cremosa y equilibrio armónico entre cereal tostado y amargor.",
         "style": "Tostada",
         "abv": "5.40",
@@ -3174,9 +3148,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Estrella de Levante 0,0 Tostada Lata",
         "format": "lata",
         "barcode": "8413194676135",
-        "extraBarcodes": [
-          "8413194676432"
-        ],
+        "extraBarcodes": [],
         "shortHistory": "Lata de la variedad tostada 0,0 % de Espinardo con maltas caramelizadas que evocan aromas suaves a cereal tostado y pan horneado sin alcohol.",
         "style": "0,0%",
         "abv": "0.00",
@@ -3202,8 +3174,11 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Victoria Málaga Clásica Botellín",
         "format": "botellin",
-        "barcode": "8410793223845",
-        "extraBarcodes": [],
+        "barcode": "8410793222947",
+        "extraBarcodes": [
+          "8410793223845",
+          "8410793223852"
+        ],
         "shortHistory": "Malagueña y exquisita desde 1928, esta lager dorada de maduración lenta ofrece burbuja fina, amargor suave y un equilibrio limpio muy refrescante.",
         "style": "Lager",
         "abv": "4.80",
@@ -3215,7 +3190,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "barcode": "8410793226136",
         "extraBarcodes": [
           "8410793226433",
-          "8410793226334"
+          "8410793226334",
+          "8410793226129"
         ],
         "shortHistory": "Formato lata de la cerveza histórica de Málaga nacida en 1928, lista para disfrutar bien fría con su sabor equilibrado a cereal y amargor sutil.",
         "style": "Lager",
@@ -3227,9 +3203,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "litrona",
         "barcode": "8410793223111",
         "extraBarcodes": [
-          "0070234445809",
-          "5410228282587",
-          "8000483152007"
+          "8410793223166"
         ],
         "shortHistory": "Botella de un litro de la emblemática rubia de Málaga para brindar en compañía, conservando su frescura dorada y sus doce días de guarda tradicional.",
         "style": "Lager",
@@ -3263,7 +3237,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Victoria Marengo Negra Botellín",
         "format": "botellin",
-        "barcode": "8410793646132",
+        "barcode": "8410793641939",
         "extraBarcodes": [],
         "shortHistory": "Cerveza negra estilo Stout homenaje a los pescadores de El Perchel en Málaga, con cinco maltas que aportan notas a cacao, café suave y toffee.",
         "style": "Negra",
@@ -3320,11 +3294,12 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Amstel Original Botellín",
         "format": "botellin",
-        "barcode": "8410569005637",
+        "barcode": "8712000020569",
         "extraBarcodes": [
+          "8410569005637",
           "84105905",
-          "8712000020569",
-          "8712000014605"
+          "8712000014605",
+          "8410569020012"
         ],
         "shortHistory": "Receta nacida en 1870 junto al río Amstel elaborada 100 % con malta de cebada, logrando un equilibrio clásico entre notas herbales y cuerpo dorado.",
         "style": "Lager",
@@ -3334,8 +3309,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Amstel Original Lata",
         "format": "lata",
-        "barcode": "8410569077467",
+        "barcode": "8410569005651",
         "extraBarcodes": [
+          "8410569077467",
           "8410569000649",
           "8410569015698",
           "8712000059125",
@@ -3345,7 +3321,6 @@ export const BRANDS_SEED: BrandSeedInput[] = [
           "87120332",
           "8712000057114",
           "5035766061199",
-          "8410569005651",
           "8712000061548",
           "8712000061647",
           "8410569005125",
@@ -3363,8 +3338,6 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "litrona",
         "barcode": "8410569005521",
         "extraBarcodes": [
-          "8410569020012",
-          "8410569037553",
           "84151087"
         ],
         "shortHistory": "Botella familiar de un litro de Amstel Original 100 % malta, ideal para mesas compartidas por su trago suave, dorado y bien equilibrado.",
@@ -3386,9 +3359,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Amstel Oro Tostada Lata",
         "format": "lata",
         "barcode": "8410569110119",
-        "extraBarcodes": [
-          "8410569120026"
-        ],
+        "extraBarcodes": [],
         "shortHistory": "Elaborada mediante un proceso exclusivo de tostado de malta en tres tiempos que aporta color oro viejo, aromas tostados y sabor intenso y cremoso.",
         "style": "Tostada",
         "abv": "6.20",
@@ -3398,7 +3369,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Amstel Oro Tostada Botellín",
         "format": "botellin",
         "barcode": "8410569110133",
-        "extraBarcodes": [],
+        "extraBarcodes": [
+          "8410569120026"
+        ],
         "shortHistory": "Versión en botellín de Amstel Oro con tres golpes de tostado en malta, equilibrando dulzor acaramelado con notas cálidas de grano torrefacto.",
         "style": "Tostada",
         "abv": "6.20",
@@ -3409,8 +3382,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "lata",
         "barcode": "8410569310014",
         "extraBarcodes": [
-          "13226060",
-          "8410569320037"
+          "13226060"
         ],
         "shortHistory": "Todo el carácter de la malta tostada en tres tiempos de Amstel Oro ahora en formato 0,0 %, con cuerpo sedoso, notas de café y cero alcohol.",
         "style": "0,0%",
@@ -3432,7 +3404,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "botellin",
         "barcode": "8712000052348",
         "extraBarcodes": [
-          "8712000057817"
+          "8712000057817",
+          "8410569327128"
         ],
         "shortHistory": "Botellín de Amstel 0,0 % sin alcohol, brillante y aromático con notas sutiles de cereal tostado y amargor limpio para cualquier momento del día.",
         "style": "0,0%",
@@ -3466,7 +3439,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "litrona",
         "barcode": "8410569037577",
         "extraBarcodes": [
-          "84105691"
+          "84105691",
+          "8410569037553"
         ],
         "shortHistory": "Botella de un litro de la popular Amstel Clásica española, ligera, refrescante y pensada para compartir en mesas y reuniones cotidianas.",
         "style": "Lager",
@@ -3477,7 +3451,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Amstel Oro 0,0 Tostada Botellín",
         "format": "botellin",
         "barcode": "8410569320020",
-        "extraBarcodes": [],
+        "extraBarcodes": [
+          "8410569320037"
+        ],
         "shortHistory": "Botellín de Amstel Oro 0,0 % elaborado con malta tostada en tres tiempos para lograr cuerpo cremoso y aroma tostado sin gota de alcohol.",
         "style": "0,0%",
         "abv": "0.00",
@@ -3486,8 +3462,10 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Amstel Radler Limón Botellín",
         "format": "botellin",
-        "barcode": "8410569620014",
-        "extraBarcodes": [],
+        "barcode": "8410569620007",
+        "extraBarcodes": [
+          "8410569620014"
+        ],
         "shortHistory": "Botellín de Amstel Radler que une cerveza rubia y zumo natural de limón para brindar frescor inmediato con baja graduación de 2,0 % vol.",
         "style": "Lager",
         "abv": "2.00",
@@ -3518,7 +3496,6 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "botellin",
         "barcode": "8712000026776",
         "extraBarcodes": [
-          "07289440",
           "8712000026783"
         ],
         "shortHistory": "Versión ligera internacional de Amstel de cuerpo ágil, amargor sutil y menor aporte calórico elaborada con cebada seleccionada de primavera.",
@@ -3536,10 +3513,10 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Dorada Pilsen Botellín",
         "format": "botellin",
-        "barcode": "8414161001028",
+        "barcode": "8414161000045",
         "extraBarcodes": [
-          "84153128",
-          "84198532"
+          "8414161001059",
+          "84153128"
         ],
         "shortHistory": "La rubia histórica de Tenerife desde 1939, una Pilsen luminosa y ligera con equilibrio perfecto entre malta suave y amargor isleño muy refrescante.",
         "style": "Lager",
@@ -3549,10 +3526,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Dorada Pilsen Lata",
         "format": "lata",
-        "barcode": "8414161001059",
+        "barcode": "8414161001028",
         "extraBarcodes": [
-          "7401000701288",
-          "8410793026132",
           "8414161001103"
         ],
         "shortHistory": "Versión en lata de Dorada Pilsen canaria, dorada y burbujeante para disfrutar bien fría frente al Atlántico en cualquier época del año.",
@@ -3566,7 +3541,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "barcode": "8414161001141",
         "extraBarcodes": [
           "8414161001073",
-          "8414161500286"
+          "8414161500286",
+          "84198532"
         ],
         "shortHistory": "Lager especial tinerfeña de maduración prolongada con sabor intenso, notas florales de lúpulo y un color ámbar dorado premiado con medallas.",
         "style": "Lager",
@@ -3577,7 +3553,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Dorada Especial Roja Botellín",
         "format": "botellin",
         "barcode": "8414161000038",
-        "extraBarcodes": [],
+        "extraBarcodes": [
+          "8414161001448"
+        ],
         "shortHistory": "Variedad especial canaria de tonalidad cobriza intensa y maltas caramelizadas que brindan notas cálidas a cereal tostado y amargor muy redondo.",
         "style": "Tostada",
         "abv": "5.50",
@@ -3656,8 +3634,10 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Dorada Sin 0,0 Botellín",
         "format": "botellin",
-        "barcode": "8414161001042",
-        "extraBarcodes": [],
+        "barcode": "8414161010082",
+        "extraBarcodes": [
+          "8414161001042"
+        ],
         "shortHistory": "Botellín de Dorada Sin 0,0 % tinerfeña que conserva el frescor atlántico y el sabor maltoso tradicional completamente libre de alcohol.",
         "style": "0,0%",
         "abv": "0.00",
@@ -3693,11 +3673,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Tropical Pilsen Botellín",
         "format": "botellin",
-        "barcode": "8410590011379",
+        "barcode": "8410590011416",
         "extraBarcodes": [
-          "84152657",
-          "8410590011416",
-          "8411327013567"
+          "84152657"
         ],
         "shortHistory": "La cerveza de Gran Canaria desde 1924, lager Pilsen ligera y cristalina con suave aroma floral y un punto amargo refrescante para climas cálidos.",
         "style": "Lager",
@@ -3719,10 +3697,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Tropical Limón Botellín",
         "format": "botellin",
-        "barcode": "8410590200131",
+        "barcode": "8410590504727",
         "extraBarcodes": [
           "8410590200087",
-          "8410590504727",
           "8410590200094"
         ],
         "shortHistory": "La cerveza Tropical grancanaria combinada con zumo natural de limón, ofreciendo una bebida cítrica, ligera y llena de frescura veraniega.",
@@ -3734,7 +3711,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Tropical Limón Lata",
         "format": "lata",
         "barcode": "8410590200117",
-        "extraBarcodes": [],
+        "extraBarcodes": [
+          "8410590200131"
+        ],
         "shortHistory": "Versión en lata de Tropical Limón con el equilibrio justo entre malta suave y limón mediterráneo-atlántico para refrescar cualquier tarde.",
         "style": "Lager",
         "abv": "2.00",
@@ -3763,8 +3742,10 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Tropical 0,0 Sin Alcohol Botellín",
         "format": "botellin",
-        "barcode": "8410590015476",
-        "extraBarcodes": [],
+        "barcode": "8410590015469",
+        "extraBarcodes": [
+          "8410590015476"
+        ],
         "shortHistory": "Botellín de Tropical 0,0 % elaborada en Las Palmas, conservando el paso suave, dorado limpio y frescura isleña sin presencia alcohólica.",
         "style": "0,0%",
         "abv": "0.00",
@@ -3806,7 +3787,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "barcode": "8410700005328",
         "extraBarcodes": [
           "8410700005335",
-          "8410700008367"
+          "8410700008367",
+          "8410700005342"
         ],
         "shortHistory": "Lager especial barcelonesa 100 % malta nacida tras dos años de pruebas, combinando dos maltas y equilibrio amable entre dulzor y amargor limpio.",
         "style": "Lager",
@@ -3816,7 +3798,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Moritz Epidor Tostada Botellín",
         "format": "botellin",
-        "barcode": "8410700003591",
+        "barcode": "84107282",
         "extraBarcodes": [],
         "shortHistory": "Receta histórica de Moritz con 7,2 % vol., elaborada con malta caramelo para desplegar un color ámbar oscuro y sabores intensos y licorosos.",
         "style": "Tostada",
@@ -3879,7 +3861,10 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Moritz 7 Lata",
         "format": "lata",
         "barcode": "8410700005359",
-        "extraBarcodes": [],
+        "extraBarcodes": [
+          "8410700007100",
+          "8410700005366"
+        ],
         "shortHistory": "Versión en lata de Moritz 7 100 % malta de Barcelona, combinando dos maltas en un cuerpo dorado amable y amargor limpio para cualquier plan.",
         "style": "Lager",
         "abv": "5.50",
@@ -3889,7 +3874,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Moritz Epidor Tostada Lata",
         "format": "lata",
         "barcode": "8410700003577",
-        "extraBarcodes": [],
+        "extraBarcodes": [
+          "8410700003591"
+        ],
         "shortHistory": "Lata de la histórica receta barcelonesa Epidor con 7,2 % vol., destacando su color ámbar intenso y notas cálidas de caramelo tostado.",
         "style": "Tostada",
         "abv": "7.20",
@@ -3989,9 +3976,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "La Salve Lager Auténtica Botellín",
         "format": "botellin",
-        "barcode": "8414606746880",
+        "barcode": "8436598200072",
         "extraBarcodes": [
-          "8436598200072"
+          "8436598200058"
         ],
         "shortHistory": "Elaborada en Bilbao con cebada alavesa y lúpulo noble, esta lager 100 % malta luce color dorado brillante con aromas herbales y fruta blanca.",
         "style": "Lager",
@@ -4001,7 +3988,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "La Salve Lager Auténtica Lata",
         "format": "lata",
-        "barcode": "8436598200058",
+        "barcode": "8414606746880",
         "extraBarcodes": [],
         "shortHistory": "La rubia auténtica de Bilbao en formato lata de 33 cl, manteniendo la frescura sin conservantes ni azúcares añadidos de la ría vizcaína.",
         "style": "Lager",
@@ -4022,9 +4009,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "La Salve Lucía Roja Botellín",
         "format": "botellin",
         "barcode": "8436598200010",
-        "extraBarcodes": [
-          "8436598200027"
-        ],
+        "extraBarcodes": [],
         "shortHistory": "Homenaje a Lucía Yarza, primera mujer al frente de la fábrica en 1916; una cerveza tostada ambarina con notas suaves a malta dulce y caramelo.",
         "style": "Tostada",
         "abv": "5.20",
@@ -4054,7 +4039,6 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "lata",
         "barcode": "8411090019346",
         "extraBarcodes": [
-          "8411090019384",
           "8437010749032"
         ],
         "shortHistory": "Formato lata de la cerveza jiennense de 6 % vol., conservando sus reflejos ambarinos profundos y su aroma cítrico tropical gracias al lúpulo Citra.",
@@ -4092,8 +4076,10 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "La Sagra Doble Malta Botellín",
         "format": "botellin",
-        "barcode": "8437019693596",
-        "extraBarcodes": [],
+        "barcode": "8437019693916",
+        "extraBarcodes": [
+          "8437019693596"
+        ],
         "shortHistory": "Cerveza castellana de doble malta y color oro cobrizo intenso con aroma tostado a caramelo, pan artesanal y cuerpo equilibrado de 6,4 % vol.",
         "style": "Tostada",
         "abv": "6.40",
@@ -4154,9 +4140,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "La Sagra 0,0 Sin Alcohol Botellín",
         "format": "botellin",
-        "barcode": "8437025695171",
+        "barcode": "8437019693381",
         "extraBarcodes": [
-          "8437019693381"
+          "8437025695171"
         ],
         "shortHistory": "Alternativa sin alcohol elaborada en Toledo para conservar aromas maltosos limpios y amargor ligero sin presencia alcohólica.",
         "style": "0,0%",
@@ -4226,7 +4212,6 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "barcode": "8410793031945",
         "extraBarcodes": [
           "8410793032935",
-          "8410793037336",
           "8410793000958",
           "8410793033840",
           "8410793033123"
@@ -4242,7 +4227,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "barcode": "8410793036131",
         "extraBarcodes": [
           "8410793036230",
-          "8410793036124"
+          "8410793036124",
+          "8410793037336"
         ],
         "shortHistory": "La potente Märzenbier barcelonesa de doble malta en formato lata, ideal para paladares que buscan sabor intenso, espuma persistente y gran cuerpo.",
         "style": "Tostada",
@@ -4271,11 +4257,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "botellin",
         "barcode": "8412598004964",
         "extraBarcodes": [
-          "8412598033117",
           "8412598005060",
           "8412598000966",
           "8412598005121",
-          "8441277034213",
           "8412598004766"
         ],
         "shortHistory": "Homenaje al año de fundación de Hijos de Rivera, combina maltas tostadas y lúpulos Perle y Nugget en una cerveza ámbar intensa de largo posgusto.",
@@ -4287,7 +4271,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "1906 Reserva Especial Lata",
         "format": "lata",
         "barcode": "8412598004933",
-        "extraBarcodes": [],
+        "extraBarcodes": [
+          "8412598033117"
+        ],
         "shortHistory": "La célebre Helles Bock gallega de 1906 en lata dorada, con aromas cálidos a malta caramelizada, notas florales y espuma cremosa persistente.",
         "style": "Tostada",
         "abv": "6.50",
@@ -4299,8 +4285,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "barcode": "8412598001437",
         "extraBarcodes": [
           "8412598005015",
-          "8412598004896",
-          "8412598006050"
+          "8412598006050",
+          "8412598004872",
+          "8412598005879"
         ],
         "shortHistory": "Recuperación de la mítica receta La Colorada, una Doppelbock intensa con tonos rubíes, aroma tostado profundo y un final licoroso equilibrado.",
         "style": "Tostada",
@@ -4310,7 +4297,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "1906 Red Vintage Lata",
         "format": "lata",
-        "barcode": "8412598004872",
+        "barcode": "8412598004896",
         "extraBarcodes": [],
         "shortHistory": "La potente Doppelbock gallega La Colorada en formato lata, con ocho grados de carácter maltoso, notas a caramelo tostado y amargor elegante.",
         "style": "Tostada",
@@ -4322,7 +4309,6 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "botellin",
         "barcode": "8412598001628",
         "extraBarcodes": [
-          "8412598005879",
           "8412598006036"
         ],
         "shortHistory": "Cerveza negra estilo Dunkel elaborada con cuatro maltas torrefactas y lúpulos nobles que aportan notas de café recién molido, cacao y regaliz.",
@@ -4352,14 +4338,12 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Budweiser Original Botellín",
         "format": "botellin",
-        "barcode": "0018200001819",
+        "barcode": "5014379003130",
         "extraBarcodes": [
           "5014379002973",
           "5014379004601",
           "5014379109597",
-          "5410228268666",
           "5014379004519",
-          "5014379020458",
           "5014379007237",
           "5010017109615",
           "5014379008630",
@@ -4377,7 +4361,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Budweiser Original Lata",
         "format": "lata",
-        "barcode": "5014379003130",
+        "barcode": "5014379003161",
         "extraBarcodes": [
           "5014379013740",
           "01801828",
@@ -4386,16 +4370,18 @@ export const BRANDS_SEED: BrandSeedInput[] = [
           "5010017116378",
           "01821220",
           "5014379004465",
-          "10170134",
           "0018200000164",
           "0018200001635",
           "0018200110474",
           "01801624",
-          "5014379003161",
           "5014379004502",
           "5014379013979",
           "5014379015591",
-          "7792798004652"
+          "7792798004652",
+          "0018200001819",
+          "5410228268666",
+          "5014379020458",
+          "0018200250002"
         ],
         "shortHistory": "La icónica lata roja americana conocida como The King of Beers, ligera y crujiente con notas limpias de malta dulce y final muy seco.",
         "style": "Lager",
@@ -4405,9 +4391,10 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Budweiser Zero 0,0 Lata",
         "format": "lata",
-        "barcode": "0018200200380",
+        "barcode": "5410228278368",
         "extraBarcodes": [
-          "0312379524958"
+          "0018200200380",
+          "0018200258619"
         ],
         "shortHistory": "Alternativa americana sin alcohol y sin azúcar añadida que reproduce la frescura ligera y el acabado limpio de la Budweiser clásica.",
         "style": "0,0%",
@@ -4417,9 +4404,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Budweiser Zero 0,0 Botellín",
         "format": "botellin",
-        "barcode": "5410228337577",
+        "barcode": "7891991298445",
         "extraBarcodes": [
-          "7891991298445"
+          "5410228337577"
         ],
         "shortHistory": "Versión sin alcohol en botellín de vidrio pensada para disfrutar el clásico perfil lager norteamericano con cero gramos de azúcar y cero alcohol.",
         "style": "0,0%",
@@ -4429,13 +4416,16 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Bud Light Lata",
         "format": "lata",
-        "barcode": "0018200530470",
+        "barcode": "5014379026009",
         "extraBarcodes": [
-          "0018200008337",
+          "0018200530470",
           "0018200530302",
           "0018200531682",
-          "5014379028508",
-          "5014379030549"
+          "5014379030549",
+          "0018200250019",
+          "0018200532184",
+          "0018200533150",
+          "01853821"
         ],
         "shortHistory": "Lanzada en 1982 como la light lager más vendida de Estados Unidos, caracterizada por su extrema ligereza, suavidad y baja carga calórica.",
         "style": "Lager",
@@ -4445,10 +4435,10 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Budweiser Select Botellín",
         "format": "botellin",
-        "barcode": "0018200030437",
+        "barcode": "0018200004063",
         "extraBarcodes": [
           "01840623",
-          "01840128"
+          "0018200079863"
         ],
         "shortHistory": "Lager norteamericana de perfil estilizado y fermentación prolongada con menos hidratos de carbono y un trago limpio de amargor delicado.",
         "style": "Lager",
@@ -4460,9 +4450,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "litrona",
         "barcode": "8902246000597",
         "extraBarcodes": [
-          "0018200250002",
-          "5014379004533",
-          "8908000596276"
+          "5014379004533"
         ],
         "shortHistory": "Botella de gran formato de la clásica lager norteamericana madurada en madera de haya, ideal para compartir su trago nítido y crujiente.",
         "style": "Lager",
@@ -4472,15 +4460,13 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Bud Light Botellín",
         "format": "botellin",
-        "barcode": "0018200250019",
+        "barcode": "5014379026405",
         "extraBarcodes": [
-          "0018200532184",
-          "0018200533150",
-          "01853821",
           "0018200007699",
           "5014379005370",
           "01845628",
-          "01840827"
+          "0018200008337",
+          "5014379028508"
         ],
         "shortHistory": "Botellín de la célebre light lager estadounidense con malta de cebada, arroz y menor contenido calórico para un paso suave y refrescante.",
         "style": "Lager",
@@ -4490,14 +4476,10 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Bud Light Lime Lata",
         "format": "lata",
-        "barcode": "0018200962943",
+        "barcode": "0018200250095",
         "extraBarcodes": [
-          "0018200149900",
-          "0018200001789",
-          "0018200002236",
-          "0018200250095",
-          "0018200969348",
-          "0062067422638"
+          "0018200962943",
+          "0018200002236"
         ],
         "shortHistory": "Versión cítrica de Bud Light con un toque natural de lima verde que realza su ligereza brillante para tardes cálidas de verano.",
         "style": "Lager",
@@ -4554,13 +4536,13 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "extraBarcodes": [
           "5410228141235",
           "5410228147916",
-          "0786150000250",
           "5410228264323",
           "5410228264743",
           "5410228170440",
           "5410228147855",
           "0786150000052",
-          "7501064199141"
+          "7501064199141",
+          "3800052304111"
         ],
         "shortHistory": "Pilsner belga elaborada en Lovaina con lúpulo checo Saaz y cebada malteada, brindando un equilibrio clásico entre aroma floral y amargor seco.",
         "style": "Lager",
@@ -4579,13 +4561,15 @@ export const BRANDS_SEED: BrandSeedInput[] = [
           "5998817521953",
           "5410228283317",
           "3850131486009",
-          "3800052304111",
           "0018200261237",
           "5410228260516",
           "5410228280156",
           "0786150000236",
           "5410228217695",
-          "5410228104520"
+          "5410228104520",
+          "0786150000250",
+          "0018200261244",
+          "5014379012866"
         ],
         "shortHistory": "La clásica pilsner belga en lata blanca con ribetes dorados, conservando la frescura herbácea del lúpulo Saaz y una espuma firme y elegante.",
         "style": "Lager",
@@ -4617,8 +4601,11 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Stella Artois Unfiltered Botellín",
         "format": "botellin",
-        "barcode": "5014379017687",
-        "extraBarcodes": [],
+        "barcode": "5014379017076",
+        "extraBarcodes": [
+          "5014379017687",
+          "5014379017106"
+        ],
         "shortHistory": "Lager belga sin filtrar de aspecto dorado naturalmente turbio, más jugosa y aromática con notas de manzana verde y cereal fresco de malta.",
         "style": "Lager",
         "abv": "5.00",
@@ -4641,7 +4628,6 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "litrona",
         "barcode": "5410228143376",
         "extraBarcodes": [
-          "0018200261244",
           "0786150000571",
           "5014379012958",
           "7792798014378"
@@ -4654,7 +4640,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Stella Artois Unfiltered Lata",
         "format": "lata",
-        "barcode": "5014379017106",
+        "barcode": "5014379021806",
         "extraBarcodes": [],
         "shortHistory": "Formato lata de Stella Artois sin filtrar, conservando turbidez natural, notas frescas de cereal y aroma floral más expresivo.",
         "style": "Lager",
@@ -4701,7 +4687,6 @@ export const BRANDS_SEED: BrandSeedInput[] = [
           "3080216041148",
           "3080216027104",
           "3080216055084",
-          "5010153791194",
           "5740600514143",
           "8411327221016",
           "8410793002129",
@@ -4721,19 +4706,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
           "5740600020637",
           "3080216004983",
           "3080216053660",
-          "5010153771622",
-          "5010153870899",
           "5601164164703",
           "5601164164741",
-          "5740600510350",
-          "7310070000361",
-          "7310070003010",
-          "7310070003577",
-          "8007950015018",
-          "8007950015025",
-          "9421030100057",
           "3080216053677",
-          "3080216055909",
           "42278047"
         ],
         "shortHistory": "La icónica lata verde danesa con corona real, conservando intacto su paso ligero, malta Pilsen y aroma fresco a lúpulo europeo.",
@@ -4746,7 +4721,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "lata",
         "barcode": "3080216055893",
         "extraBarcodes": [
-          "5900014005280"
+          "5900014005280",
+          "3080216055909"
         ],
         "shortHistory": "Versión sin alcohol de la pilsner de Copenhague con aroma fresco a cereal, flores blancas y un acabado seco que mantiene su chispa cervecera.",
         "style": "0,0%",
@@ -4772,7 +4748,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "botellin",
         "barcode": "5740600400507",
         "extraBarcodes": [
-          "3080216047072"
+          "3080216047072",
+          "5740600510008"
         ],
         "shortHistory": "Lanzada en 1959 inspirada en la célebre Puerta de los Elefantes de Copenhague, lager fuerte de 7,2 % con dulzor maltoso y cálido final.",
         "style": "Tostada",
@@ -4796,7 +4773,6 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "botellin",
         "barcode": "3080216055053",
         "extraBarcodes": [
-          "5740700987182",
           "3080216054094"
         ],
         "shortHistory": "Recreada con la histórica levadura original de 1883 descubierta en el laboratorio Carlsberg, ofreciendo tono ambarino suave y notas a caramelo.",
@@ -4844,7 +4820,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "barcode": "5740600371807",
         "extraBarcodes": [
           "5740600400415",
-          "5740600510008"
+          "5740600510350",
+          "9421030100057"
         ],
         "shortHistory": "Lata de la potente cerveza danesa Elephant de 7,2 % vol., conservando sus notas cálidas de manzana madura, caramelo y carácter robusto.",
         "style": "Tostada",
@@ -4855,7 +4832,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Carlsberg Special Brew Lata",
         "format": "lata",
         "barcode": "5010153766277",
-        "extraBarcodes": [],
+        "extraBarcodes": [
+          "5010153870899"
+        ],
         "shortHistory": "Creada en 1950 en honor a Winston Churchill, esta strong lager de 7,5 % destaca por su cuerpo pleno, notas de coñac suave y malta dulce.",
         "style": "Tostada",
         "abv": "7.50",
@@ -4876,7 +4855,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
           "4072700001249",
           "4072100001726",
           "4100130003868",
-          "4072700001126"
+          "4072700001126",
+          "4072700006152"
         ],
         "shortHistory": "Cerveza de trigo muniquesa turbia sin filtrar desde 1363, famosa por su corona espumosa abundante y aromas sedosos a plátano maduro y clavo.",
         "style": "Trigo",
@@ -4959,7 +4939,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Franziskaner Alkoholfrei Holunder 0,0 Botellín",
         "format": "botellin",
-        "barcode": "4072700001485",
+        "barcode": "4072700001065",
         "extraBarcodes": [],
         "shortHistory": "Especialidad bávara 0,0 % que mezcla la suavidad cremosa del trigo con notas florales y ácidas de flor de saúco natural de Baviera.",
         "style": "0,0%",
@@ -4995,18 +4975,6 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "style": "Trigo",
         "abv": "2.50",
         "country": "Alemania"
-      },
-      {
-        "name": "Franziskaner Oktoberfestbier Botellín",
-        "format": "botellin",
-        "barcode": "4072700001089",
-        "extraBarcodes": [
-          "4072700006152"
-        ],
-        "shortHistory": "Edición estacional bávara elaborada para el Oktoberfest de Múnich, de tonalidad ambarina dorada, malta rica y cuerpo equilibrado festivo.",
-        "style": "Tostada",
-        "abv": "5.50",
-        "country": "Alemania"
       }
     ]
   },
@@ -5020,20 +4988,17 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "botellin",
         "barcode": "3155930006015",
         "extraBarcodes": [
-          "3155930005964",
           "3119780257546",
           "3119780268382",
           "3119780268405",
-          "8411090070057",
           "8712000060671",
           "3420652887977",
           "3119780250110",
           "8712000039837",
           "3155930001324",
-          "3119780251889",
-          "8712000059156",
           "8712000061425",
-          "8712000060596"
+          "8712000060596",
+          "3119783018373"
         ],
         "shortHistory": "Creada en Francia en 1995 uniendo una lager dorada con aroma de tequila mexicano y notas cítricas picantes para lograr un sabor inconfundible.",
         "style": "Lager",
@@ -5045,8 +5010,6 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "lata",
         "barcode": "3155930001355",
         "extraBarcodes": [
-          "8712000055745",
-          "3119783018373",
           "3155930234609",
           "5035766064190",
           "8712000038175",
@@ -5056,7 +5019,11 @@ export const BRANDS_SEED: BrandSeedInput[] = [
           "8411090617214",
           "8712000059293",
           "8712000059415",
-          "8712000060275"
+          "8712000060275",
+          "3155930005964",
+          "8411090070057",
+          "3119780251889",
+          "8712000059156"
         ],
         "shortHistory": "Formato lata de la mítica cerveza con toque de tequila nacida en Alsacia, lista para enfriar rápido con su perfil dulce, cítrico y rebelde.",
         "style": "Lager",
@@ -5081,12 +5048,12 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "botellin",
         "barcode": "8712000050382",
         "extraBarcodes": [
-          "8411090670004",
           "8712000061098",
           "8712000061135",
           "3119780264261",
           "3119780264285",
-          "8712000061081"
+          "8712000061081",
+          "8712000051976"
         ],
         "shortHistory": "Refrescante edición de Desperados inspirada en el cóctel cubano combinando aroma de tequila con lima ácida y hojas frescas de hierbabuena.",
         "style": "Lager",
@@ -5096,11 +5063,12 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Desperados Lime Botellín",
         "format": "botellin",
-        "barcode": "8712000056797",
+        "barcode": "3119783007636",
         "extraBarcodes": [
-          "8712000036072",
           "3119780256068",
-          "8712000060633"
+          "8712000060633",
+          "8712000055745",
+          "8411090610109"
         ],
         "shortHistory": "Cerveza dorada aromatizada con tequila, lima y notas suaves de flor de cactus logrando un perfil más ácido, ligero y refrescante con 3 % vol.",
         "style": "Lager",
@@ -5110,14 +5078,13 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Desperados Red Botellín",
         "format": "botellin",
-        "barcode": "3119780248186",
+        "barcode": "3119783007513",
         "extraBarcodes": [
           "8712000035884",
           "5901559952503",
           "3119780256136",
           "3119780261635",
-          "3119780256150",
-          "5054637339779"
+          "3119780256150"
         ],
         "shortHistory": "Mezcla vibrante de tonalidad rojiza que combina cerveza Desperados con aroma de tequila, guaraná amazónico y cachaza brasileña en boca.",
         "style": "Tostada",
@@ -5142,7 +5109,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "barcode": "3119783021502",
         "extraBarcodes": [
           "8712000060640",
-          "3119780273904"
+          "3119780273904",
+          "5900699104971"
         ],
         "shortHistory": "Versión sin alcohol que conserva la frescura del limón verde y los matices aromáticos del tequila y especias con cero graduación alcohólica.",
         "style": "0,0%",
@@ -5152,8 +5120,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Desperados Black Botellín",
         "format": "botellin",
-        "barcode": "3119780260560",
+        "barcode": "3119783012548",
         "extraBarcodes": [
+          "3119780260560",
           "4823077614989"
         ],
         "shortHistory": "Edición nocturna elaborada con tequila añejado que despliega aromas tostados intensos y un trago cálido de carácter oscuro y licoroso.",
@@ -5164,10 +5133,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Desperados Tropical Botellín",
         "format": "botellin",
-        "barcode": "0113196730061",
-        "extraBarcodes": [
-          "3119789830061"
-        ],
+        "barcode": "3119789830061",
+        "extraBarcodes": [],
         "shortHistory": "Combinación exótica de cerveza dorada con aroma de tequila, fruta de la pasión y lima para disfrutar sabores dulces y veraniegos al instante.",
         "style": "Lager",
         "abv": "5.00",
@@ -5178,9 +5145,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "lata",
         "barcode": "3119780264308",
         "extraBarcodes": [
-          "8712000051976",
           "8712000055530",
-          "5410263929201"
+          "5410263929201",
+          "8411090670004"
         ],
         "shortHistory": "Formato lata de Desperados Mojito con aroma de tequila, zumo de lima verde y menta fresca listo para enfriar rápido en fiestas.",
         "style": "Lager",
@@ -5191,7 +5158,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Desperados Lime Lata",
         "format": "lata",
         "barcode": "3119780259489",
-        "extraBarcodes": [],
+        "extraBarcodes": [
+          "8712000056797"
+        ],
         "shortHistory": "Lata de la variedad Lime con aroma a tequila, lima ácida y toque de cactus que brinda una bebida fresca más ligera de 3,0 % vol.",
         "style": "Lager",
         "abv": "3.00",
@@ -5200,8 +5169,11 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Desperados Red Lata",
         "format": "lata",
-        "barcode": "5410263931518",
-        "extraBarcodes": [],
+        "barcode": "5410263931471",
+        "extraBarcodes": [
+          "3119780248186",
+          "5410263931518"
+        ],
         "shortHistory": "Versión en lata de Desperados Red con guaraná amazónico y aroma de cachaza y tequila, ofreciendo energía frutal de color rubí brillante.",
         "style": "Tostada",
         "abv": "5.90",
@@ -5210,8 +5182,10 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Desperados Virgin 0,0 Lata",
         "format": "lata",
-        "barcode": "5900699104971",
-        "extraBarcodes": [],
+        "barcode": "5410263929386",
+        "extraBarcodes": [
+          "5410263930276"
+        ],
         "shortHistory": "Lata sin alcohol de Desperados Virgin 0,0 % manteniendo el frescor cítrico de limón verde y el toque especiado clásico sin alcohol.",
         "style": "0,0%",
         "abv": "0.00",
@@ -5251,7 +5225,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Desperados Virgin Fresh Berry 0,0 Botellín",
         "format": "botellin",
         "barcode": "3119789828938",
-        "extraBarcodes": [],
+        "extraBarcodes": [
+          "3119789828921"
+        ],
         "shortHistory": "Versión sin alcohol 0,0 % de Desperados enriquecida con frutos rojos frescos y toque cítrico dulce pensada para disfrutar sin límites.",
         "style": "0,0%",
         "abv": "0.00",
@@ -5352,7 +5328,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "barcode": "0815184010253",
         "extraBarcodes": [
           "0608782527328",
-          "4399112426003"
+          "5412186003495"
         ],
         "shortHistory": "Botella cerámica grande de 75 cl de la fuerte cerveza frutal belga con guinda ácida y saúco de ocho grados y aroma intenso a almendra.",
         "style": "Tostada",
@@ -5429,7 +5405,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "extraBarcodes": [
           "8594404014623",
           "8594404110110",
-          "0072311130011"
+          "0072311130011",
+          "8594404005829",
+          "8594404010816"
         ],
         "shortHistory": "La primera Pilsner dorada de la historia creada en Plzeň en 1842 con lúpulo floral Saaz y triple decocción que aporta caramelo y amargor noble.",
         "style": "Lager",
@@ -5439,11 +5417,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Pilsner Urquell Original Lata",
         "format": "lata",
-        "barcode": "8594404005829",
-        "extraBarcodes": [
-          "8594404115115",
-          "8594404010816"
-        ],
+        "barcode": "8594404115115",
+        "extraBarcodes": [],
         "shortHistory": "Formato lata de la icónica Pilsner checa de Bohemia, protegiendo de la luz su perfume inconfundible a lúpulo Saaz y su espuma densa de barril.",
         "style": "Lager",
         "abv": "4.40",
@@ -5459,10 +5434,11 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Modelo Especial Botellín",
         "format": "botellin",
-        "barcode": "0080660957579",
+        "barcode": "7501064196331",
         "extraBarcodes": [
+          "0080660957579",
           "75031602",
-          "7501064108242"
+          "0080660957760"
         ],
         "shortHistory": "Pilsner mexicana nacida en 1925 con botella icónica coronada de papel dorado, ofreciendo sabor rico a malta dulce con toque herbal equilibrado.",
         "style": "Lager",
@@ -5472,10 +5448,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Modelo Especial Lata",
         "format": "lata",
-        "barcode": "0080660957159",
+        "barcode": "7501064112546",
         "extraBarcodes": [
-          "0080660957760",
-          "7501064112546",
+          "0080660957159",
           "0080660957555",
           "0033544002100",
           "7463172803177"
@@ -5488,9 +5463,12 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Negra Modelo Botellín",
         "format": "botellin",
-        "barcode": "6539670490803",
+        "barcode": "0080660957852",
         "extraBarcodes": [
-          "08066349"
+          "08066349",
+          "75031589",
+          "75027285",
+          "0080660957876"
         ],
         "shortHistory": "Cerveza mexicana estilo Munich Dunkel lanzada en 1925 y conocida como la crema de la cerveza por sus notas sedosas a caramelo y malta oscura.",
         "style": "Negra",
@@ -5560,7 +5538,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "barcode": "7501064198519",
         "extraBarcodes": [
           "0080660957777",
-          "7772622220038"
+          "0033544950906"
         ],
         "shortHistory": "Presentación caguama familiar de gran tamaño de Modelo Especial nacida en México, conservando su frescor dorado y espuma cremosa clásica.",
         "style": "Lager",
@@ -5602,19 +5580,16 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "barcode": "8008440246004",
         "extraBarcodes": [
           "8008440549426",
-          "8008440346001",
           "8008440249203",
           "0309002006585",
-          "8329662018904",
-          "4514603322118",
-          "4514603343717",
-          "4514603345117",
-          "4514603434019",
-          "4901340064645",
-          "4901340079144",
           "5060006410000",
           "5060006410017",
-          "9329982021058"
+          "9329982021058",
+          "8008440049575",
+          "8008440249227",
+          "8008440249425",
+          "8008440549204",
+          "8008440149121"
         ],
         "shortHistory": "Revolucionó Japón en 1987 inaugurando el estilo Karakuchi: fermentación atenuada con arroz para un trago chispeante, cristalino y de final seco.",
         "style": "Lager",
@@ -5627,16 +5602,12 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "barcode": "4901004006714",
         "extraBarcodes": [
           "4901004006813",
-          "8008440149121",
           "4901004006820",
-          "4514603252712",
-          "4901004006677",
           "4901004037404",
-          "4904230052326",
-          "4904230062875",
-          "4904230067375",
           "5060006410024",
-          "8008440449108"
+          "8008440449108",
+          "8008440049186",
+          "8008440346001"
         ],
         "shortHistory": "Lata plateada japonesa de Asahi Super Dry con gasificación viva y paso ultra seco diseñado para limpiar el paladar entre bocados de sushi.",
         "style": "Lager",
@@ -5649,7 +5620,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "barcode": "0038766302700",
         "extraBarcodes": [
           "5060006410208",
-          "4514603431810"
+          "8008440246066",
+          "8008440249371"
         ],
         "shortHistory": "Formato grande de botella japonesa pensado para compartir en izakayas la legendaria lager Karakuchi de fermentación limpia y seca.",
         "style": "Lager",
@@ -5661,7 +5633,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "botellin",
         "barcode": "8008440244000",
         "extraBarcodes": [
-          "8008440144003"
+          "8008440144003",
+          "8008440242723"
         ],
         "shortHistory": "Versión sin alcohol japonesa que conserva fielmente el perfil Karakuchi nítido y crujiente de Super Dry sin rastro de dulzor residual.",
         "style": "0,0%",
@@ -5701,7 +5674,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Asahi Super Dry 0,0% Lata",
         "format": "lata",
-        "barcode": "8008440242723",
+        "barcode": "8008440444004",
         "extraBarcodes": [
           "0038766000002"
         ],
@@ -5723,7 +5696,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Asahi Style Free Lata",
         "format": "lata",
-        "barcode": "4901004027184",
+        "barcode": "4901004039040",
         "extraBarcodes": [],
         "shortHistory": "Variante ligera japonesa reducida en carbohidratos con frescor crujiente, espuma consistente y suavidad pensada para consumo cotidiano.",
         "style": "Lager",
@@ -5743,7 +5716,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Clear Asahi Lata",
         "format": "lata",
-        "barcode": "4901004039798",
+        "barcode": "4901004008190",
         "extraBarcodes": [],
         "shortHistory": "Popular cerveza japonesa cotidiana de la casa Asahi elaborada con malta tostada aromática para lograr suavidad ligera y sin retrogusto.",
         "style": "Lager",
@@ -5763,8 +5736,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "barcode": "5011046008368",
         "extraBarcodes": [
           "0087975003502",
-          "0087975033509",
-          "9310441003005"
+          "9310441003005",
+          "0056910600007"
         ],
         "shortHistory": "La cerveza japonesa más antigua nacida en Hokkaido en 1876, combinando cebada, arroz y lúpulos selectos en una lager limpia y equilibrada.",
         "style": "Lager",
@@ -5774,26 +5747,11 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Sapporo Premium Beer Lata",
         "format": "lata",
-        "barcode": "4901880861421",
+        "barcode": "8936061260096",
         "extraBarcodes": [
           "0056910605002",
-          "8936061260096",
           "8936061260218",
-          "0056910600007",
-          "0087975726500",
-          "4582409175191",
-          "4582409187910",
-          "4589850828232",
-          "4589850828447",
-          "4589850829833",
-          "4901880200985",
-          "4901880207182",
-          "4901880208226",
-          "4901880209049",
-          "4901880833794",
-          "4902471018583",
-          "4902471100660",
-          "5473242080706"
+          "0087975033509"
         ],
         "shortHistory": "Lata japonesa adornada con la estrella dorada de los pioneros de Hokkaido, ofreciendo cuerpo suave y frescor limpio para acompañar comida asiática.",
         "style": "Lager",
@@ -5805,7 +5763,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "litrona",
         "barcode": "0087975026501",
         "extraBarcodes": [
-          "4901880110666"
+          "4901880833794"
         ],
         "shortHistory": "Famosa lata metálica gigante de acero cepillado de seiscientos cincuenta mililitros, todo un icono visual del diseño cervecero japonés.",
         "style": "Lager",
@@ -5891,8 +5849,11 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Sapporo Kuro Label Draft Botellín",
         "format": "botellin",
-        "barcode": "4901880851385",
-        "extraBarcodes": [],
+        "barcode": "4901880110741",
+        "extraBarcodes": [
+          "4901880110673",
+          "4901880110666"
+        ],
         "shortHistory": "Conocida en Japón como Etiqueta Negra, mantiene desde 1977 el equilibrio perfecto entre malta fresca de cebada y carbonatación cremosa.",
         "style": "Lager",
         "abv": "5.00",
@@ -5908,8 +5869,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Super Bock Original Botellín",
         "format": "botellin",
-        "barcode": "5601164112308",
+        "barcode": "5601164114418",
         "extraBarcodes": [
+          "5601164112308",
           "56090710",
           "56090727",
           "56002621",
@@ -5929,7 +5891,6 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "lata",
         "barcode": "5601164113701",
         "extraBarcodes": [
-          "5425025122035",
           "5601164114708"
         ],
         "shortHistory": "La lager insignia portuguesa en formato lata roja y dorada, manteniendo intacto su sabor intenso a malta ligera y final refrescante.",
@@ -6008,9 +5969,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "barcode": "5601164204102",
         "extraBarcodes": [
           "56045567",
-          "8622942054570",
           "5601164204232",
-          "5601164867420"
+          "5601164867420",
+          "5601164204133"
         ],
         "shortHistory": "Versión sin alcohol de Oporto elaborada mediante extracción delicada para preservar aromas a malta pálida y amargor suave con cero alcohol.",
         "style": "0,0%",
@@ -6025,7 +5986,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
           "56018448",
           "5601164852471",
           "5601164824478",
-          "56096316"
+          "56096316",
+          "56018837",
+          "56075557"
         ],
         "shortHistory": "Cerveza negra sin alcohol elaborada con maltas tostadas en Portugal, ofreciendo notas aromáticas a chocolate amargo y café con cero graduación.",
         "style": "0,0%",
@@ -6078,7 +6041,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Super Bock 0,0% Sem Álcool Lata",
         "format": "lata",
-        "barcode": "5601164204133",
+        "barcode": "5601164905580",
         "extraBarcodes": [],
         "shortHistory": "Lata sin alcohol de la lager líder de Oporto, manteniendo la suavidad dorada de sus maltas pálidas sin nada de contenido alcohólico.",
         "style": "0,0%",
@@ -6098,16 +6061,6 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "country": "Portugal"
       },
       {
-        "name": "Super Bock Coruja American Amber Botellín",
-        "format": "botellin",
-        "barcode": "5601164834460",
-        "extraBarcodes": [],
-        "shortHistory": "Cerveza ambarina artesanal de la línea Coruja de Oporto con lúpulo Cascade en frío que armoniza caramelo tostado y cítricos elegantes.",
-        "style": "Tostada",
-        "abv": "5.30",
-        "country": "Portugal"
-      },
-      {
         "name": "Super Bock Selecção 1927 Bengal Amber IPA Botellín",
         "format": "botellin",
         "barcode": "5601164874480",
@@ -6121,10 +6074,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Super Bock Selecção 1927 Munich Dunkel Botellín",
         "format": "botellin",
         "barcode": "5601164154483",
-        "extraBarcodes": [
-          "56018837",
-          "56075557"
-        ],
+        "extraBarcodes": [],
         "shortHistory": "Lager oscura portuguesa estilo muniqués dentro de la colección 1927, con aromas complejos a pan tostado, chocolate y melaza de caña.",
         "style": "Negra",
         "abv": "6.00",
@@ -6152,19 +6102,17 @@ export const BRANDS_SEED: BrandSeedInput[] = [
       {
         "name": "Sagres Branca Original Botellín",
         "format": "botellin",
-        "barcode": "5601146000302",
+        "barcode": "5601146003013",
         "extraBarcodes": [
           "5601146003006",
-          "5601146001224",
           "5601146103010",
-          "16011465",
           "5601146003020",
           "5601146570027",
           "5601146700066",
           "5601146703463",
           "5601146703401",
-          "5601146003013",
-          "5601146713509"
+          "5601146713509",
+          "5601146707003"
         ],
         "shortHistory": "Lanzada en Lisboa en 1940 con ingredientes 100 % naturales, esta lager dorada portuguesa resulta seca, chispeante y de refrescante amargor.",
         "style": "Lager",
@@ -6176,7 +6124,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "lata",
         "barcode": "5601146000319",
         "extraBarcodes": [
-          "5601146707003"
+          "5601146000302"
         ],
         "shortHistory": "Formato lata de la histórica Sagres Branca lisboeta en 33 cl y 50 cl, manteniendo su frescor limpio y sabor clásico de taberna portuguesa.",
         "style": "Lager",
@@ -6198,7 +6146,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "format": "botellin",
         "barcode": "5601146001415",
         "extraBarcodes": [
-          "5601146000906"
+          "5601146000906",
+          "5601146001224"
         ],
         "shortHistory": "Cerveza negra portuguesa de baja fermentación elaborada con malta tostada caramelo y cebada torrefacta, con aroma dulce a café suave y regaliz.",
         "style": "Negra",
@@ -6234,9 +6183,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Sagres 0,0% Sem Álcool Botellín",
         "format": "botellin",
         "barcode": "5601146010103",
-        "extraBarcodes": [
-          "5601146310104"
-        ],
+        "extraBarcodes": [],
         "shortHistory": "Versión sin alcohol de Sagres Branca con sabor limpio a cereal pálido y amargor equilibrado para brindar en cualquier ocasión con cero grados.",
         "style": "0,0%",
         "abv": "0.00",
@@ -6270,7 +6217,9 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "name": "Sagres 0,0% Sem Álcool Lata",
         "format": "lata",
         "barcode": "5601146010219",
-        "extraBarcodes": [],
+        "extraBarcodes": [
+          "5601146310104"
+        ],
         "shortHistory": "Formato lata de la cerveza portuguesa sin alcohol Sagres 0,0 %, ligera y refrescante para disfrutar cualquier aperitivo sin graduación.",
         "style": "0,0%",
         "abv": "0.00",
@@ -6307,6 +6256,2775 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "country": "Portugal"
       }
     ]
+  },
+  {
+    "name": "Buckler",
+    "logoUrl": "brand://buckler",
+    "history": "Nacida en 1988 como la apuesta pionera en cervezas sin alcohol de estilo europeo, muy presente en las barras y supermercados de España.",
+    "beers": [
+      {
+        "name": "Buckler 0,0 Clásica Botellín",
+        "format": "botellin",
+        "barcode": "8413041325315",
+        "extraBarcodes": [],
+        "shortHistory": "Rubia sin alcohol elaborada con malta de cebada y lúpulo suave, de cuerpo ligero, espuma blanca persistente y trago limpio muy refrescante.",
+        "style": "0,0%",
+        "abv": "0.00",
+        "country": "España"
+      },
+      {
+        "name": "Buckler 0,0 Clásica Lata",
+        "format": "lata",
+        "barcode": "8413041318768",
+        "extraBarcodes": [
+          "8413041319000"
+        ],
+        "shortHistory": "Formato en lata de 33 cl de Buckler 0,0 %, conservando su aroma suave a cereal dorado y amargor moderado para disfrutar bien fría.",
+        "style": "0,0%",
+        "abv": "0.00",
+        "country": "España"
+      },
+      {
+        "name": "Buckler 0,0 Blanca Lata",
+        "format": "lata",
+        "barcode": "8413041317341",
+        "extraBarcodes": [],
+        "shortHistory": "Especialidad de trigo sin alcohol con matices cítricos y especiados, turbia al servicio y muy ligera para tomar a cualquier hora del día.",
+        "style": "0,0%",
+        "abv": "0.00",
+        "country": "España"
+      },
+      {
+        "name": "Buckler 0,0 Radler Limón Lata",
+        "format": "lata",
+        "barcode": "8413041318447",
+        "extraBarcodes": [
+          "8413041317440"
+        ],
+        "shortHistory": "Combinación sin alcohol de cerveza Buckler 0,0 % y zumo natural de limón, ofreciendo acidez cítrica refrescante y burbuja muy chispeante.",
+        "style": "0,0%",
+        "abv": "0.00",
+        "country": "España"
+      }
+    ]
+  },
+  {
+    "name": "Rosa Blanca",
+    "logoUrl": "brand://rosa-blanca",
+    "history": "Histórica marca mallorquina fundada en Palma en 1927, recuperada como hoppy lager mediterránea de aromas cítricos y carácter isleño.",
+    "beers": [
+      {
+        "name": "Rosa Blanca Hoppy Lager Botellín",
+        "format": "botellin",
+        "barcode": "8410793601940",
+        "extraBarcodes": [
+          "8410793601933",
+          "8410793603845"
+        ],
+        "shortHistory": "Lager balear inspirada en la receta original de 1927 con lúpulo Citra aromático que aporta notas cítricas, florales y un amargor refrescante.",
+        "style": "Lager",
+        "abv": "4.80",
+        "country": "España"
+      }
+    ]
+  },
+  {
+    "name": "18/70",
+    "logoUrl": "brand://18-70",
+    "history": "Cerveza de espíritu donostiarra inspirada en la tradición cervecera vasca de finales del XIX, muy presente en barras del norte y supermercados.",
+    "beers": [
+      {
+        "name": "18/70 La Rubia Botellín",
+        "format": "botellin",
+        "barcode": "8413462110019",
+        "extraBarcodes": [
+          "8413462120001"
+        ],
+        "shortHistory": "Lager especial de estilo donostiarra elaborada con malta y lúpulo en equilibrio, de espuma cremosa, cuerpo medio y amargor limpio en barra.",
+        "style": "Lager",
+        "abv": "6.20",
+        "country": "España"
+      },
+      {
+        "name": "18/70 La Rubia Lata",
+        "format": "lata",
+        "barcode": "8413462110033",
+        "extraBarcodes": [],
+        "shortHistory": "Versión en lata de 18/70 La Rubia con su intensidad dorada de 6,2° y aroma franco a cereal malteado pensada para compartir bien fría.",
+        "style": "Lager",
+        "abv": "6.20",
+        "country": "España"
+      }
+    ]
+  },
+  {
+    "name": "DouGall's",
+    "logoUrl": "brand://dougalls",
+    "history": "Pionera del movimiento craft español desde Liérganes (Cantabria) en 2006, célebre por sus ales lupuladas y su agua pura cántabra.",
+    "beers": [
+      {
+        "name": "DouGall's Raquera Pilsen Botellín",
+        "format": "botellin",
+        "barcode": "8437012473034",
+        "extraBarcodes": [],
+        "shortHistory": "Pilsen artesanal cántabra elaborada en Liérganes con maltas claras y lúpulos nobles alemanes que le aportan un carácter seco y floral limpio.",
+        "style": "Lager",
+        "abv": "5.00",
+        "country": "España"
+      },
+      {
+        "name": "DouGall's Happy Otter Pale Ale Botellín",
+        "format": "botellin",
+        "barcode": "8437012473157",
+        "extraBarcodes": [],
+        "shortHistory": "Pale Ale dorada y muy bebible elaborada en Cantabria con lúpulos americanos cítricos y caramelo ligero que equilibran cada sorbo artesanal.",
+        "style": "Tostada",
+        "abv": "5.60",
+        "country": "España"
+      },
+      {
+        "name": "DouGall's IPA 4 Botellín",
+        "format": "botellin",
+        "barcode": "8437012473133",
+        "extraBarcodes": [],
+        "shortHistory": "India Pale Ale artesanal cántabra cargada de lúpulos cítricos y resinosos, con perfil limpio de malta pálida y amargor directo y fragante.",
+        "style": "IPA",
+        "abv": "6.00",
+        "country": "España"
+      },
+      {
+        "name": "DouGall's IPA 9 Botellín",
+        "format": "botellin",
+        "barcode": "8437012473119",
+        "extraBarcodes": [],
+        "shortHistory": "IPA expresiva de Liérganes con intenso dry hopping de lúpulos tropicales, notas de mango y pomelo y una textura sedosa en boca.",
+        "style": "IPA",
+        "abv": "6.80",
+        "country": "España"
+      },
+      {
+        "name": "DouGall's Doble IPA Botellín",
+        "format": "botellin",
+        "barcode": "8437012473058",
+        "extraBarcodes": [],
+        "shortHistory": "Doble IPA potente elaborada en Cantabria de 8,0°, combinando generosas dosis de lúpulo resinoso y cítrico sobre una sólida base de malta.",
+        "style": "IPA",
+        "abv": "8.00",
+        "country": "España"
+      }
+    ]
+  },
+  {
+    "name": "Arriaca",
+    "logoUrl": "brand://arriaca",
+    "history": "Cervecería artesanal fundada en Guadalajara en 2014, primera craft española en apostar por la lata para proteger al máximo el aroma del lúpulo.",
+    "beers": [
+      {
+        "name": "Arriaca Rubia Lata",
+        "format": "lata",
+        "barcode": "8437014238402",
+        "extraBarcodes": [],
+        "shortHistory": "Cerveza artesanal rubia de Guadalajara en lata, equilibrada entre malta suave y notas herbales finas pensada para beber muy fresca a diario.",
+        "style": "Lager",
+        "abv": "4.60",
+        "country": "España"
+      },
+      {
+        "name": "Arriaca IPA Lata",
+        "format": "lata",
+        "barcode": "8437014238426",
+        "extraBarcodes": [],
+        "shortHistory": "India Pale Ale premiada internacionalmente y envasada en lata en Guadalajara, con aromas intensos a fruta tropical, pino y amargor firme.",
+        "style": "IPA",
+        "abv": "6.90",
+        "country": "España"
+      },
+      {
+        "name": "Arriaca Session IPA Verde Lata",
+        "format": "lata",
+        "barcode": "8437014238464",
+        "extraBarcodes": [
+          "8437014238853"
+        ],
+        "shortHistory": "Session IPA ligera y muy aromática en lata alcarreña, repleta de lúpulos cítricos y florales con graduación moderada y final refrescante.",
+        "style": "IPA",
+        "abv": "4.30",
+        "country": "España"
+      },
+      {
+        "name": "Arriaca Imperial Red IPA Lata",
+        "format": "lata",
+        "barcode": "8437014238471",
+        "extraBarcodes": [],
+        "shortHistory": "Red IPA de alta graduación elaborada en Guadalajara que une maltas tostadas cobrizas con una explosión de lúpulos resinosos y acaramelados.",
+        "style": "IPA",
+        "abv": "8.50",
+        "country": "España"
+      }
+    ]
+  },
+  {
+    "name": "La Cibeles",
+    "logoUrl": "brand://la-cibeles",
+    "history": "Microcervecería madrileña nacida en 2010 en Leganés de la mano de David Castro, pionera craft con agua de Madrid y maltas seleccionadas.",
+    "beers": [
+      {
+        "name": "La Cibeles Rubia Botellín",
+        "format": "botellin",
+        "barcode": "8437011763013",
+        "extraBarcodes": [],
+        "shortHistory": "Pale Ale artesanal elaborada con agua pura de Madrid, de tono dorado brillante, aromas cítricos suaves y un paso limpio y muy equilibrado.",
+        "style": "Lager",
+        "abv": "4.50",
+        "country": "España"
+      },
+      {
+        "name": "La Cibeles Castaña Tostada Botellín",
+        "format": "botellin",
+        "barcode": "8437011763020",
+        "extraBarcodes": [],
+        "shortHistory": "Cerveza artesanal madrileña de color ámbar castaño con maltas tostadas que aportan notas de caramelo, fruto seco y un amargor muy suave.",
+        "style": "Tostada",
+        "abv": "5.50",
+        "country": "España"
+      },
+      {
+        "name": "La Cibeles Trigo Botellín",
+        "format": "botellin",
+        "barcode": "8437011763051",
+        "extraBarcodes": [],
+        "shortHistory": "Cerveza de trigo elaborada en Madrid sin filtrar, con turbidez natural, espuma densa y matices refrescantes de naranja, plátano y clavo.",
+        "style": "Trigo",
+        "abv": "4.80",
+        "country": "España"
+      }
+    ]
+  },
+  {
+    "name": "Tyris",
+    "logoUrl": "brand://tyris",
+    "history": "Cerveza artesanal valenciana nacida en 2009 junto al cauce del Turia, referente mediterráneo por sus recetas urbanas sin aditivos ni prisas.",
+    "beers": [
+      {
+        "name": "Tyris Original Botellín",
+        "format": "botellin",
+        "barcode": "8436571780010",
+        "extraBarcodes": [],
+        "shortHistory": "La primera receta artesanal valenciana de Tyris, una rubia mediterránea sin filtrar con notas florales suaves y cuerpo maltoso muy agradable.",
+        "style": "Lager",
+        "abv": "5.30",
+        "country": "España"
+      },
+      {
+        "name": "Tyris IPA Botellín",
+        "format": "botellin",
+        "barcode": "8436571780034",
+        "extraBarcodes": [],
+        "shortHistory": "India Pale Ale elaborada en Valencia con lúpulos americanos aromáticos, equilibrando frescor cítrico, resina suave y un amargor persistente.",
+        "style": "IPA",
+        "abv": "6.00",
+        "country": "España"
+      },
+      {
+        "name": "Tyris Amor Amargo Botellín",
+        "format": "botellin",
+        "barcode": "8436571780041",
+        "extraBarcodes": [],
+        "shortHistory": "Amber Ale tostada valenciana con maltas caramelo y lúpulos aromáticos que combinan dulzor de toffee ligero con un final seco muy agradable.",
+        "style": "Tostada",
+        "abv": "5.50",
+        "country": "España"
+      },
+      {
+        "name": "Tyris Paquita Brown Botellín",
+        "format": "botellin",
+        "barcode": "8436571780058",
+        "extraBarcodes": [],
+        "shortHistory": "Brown Ale artesanal de Valencia de tono pardo cálido, rica en notas de galleta tostada, cacao suave, avellana y un paso sedoso por boca.",
+        "style": "Tostada",
+        "abv": "5.50",
+        "country": "España"
+      },
+      {
+        "name": "Tyris Au Yeah! IPA Botellín",
+        "format": "botellin",
+        "barcode": "8436571780294",
+        "extraBarcodes": [],
+        "shortHistory": "IPA valenciana de perfil moderno en botellín con abundante dry hopping tropical, aromas de mango y maracuyá y textura cremosa en el paladar.",
+        "style": "IPA",
+        "abv": "6.50",
+        "country": "España"
+      }
+    ]
+  },
+  {
+    "name": "Grimbergen",
+    "logoUrl": "brand://grimbergen",
+    "history": "Cerveza de abadía belga vinculada al monasterio premonstratense de Grimbergen (1128), simbolizada por el ave fénix y levaduras especiadas.",
+    "beers": [
+      {
+        "name": "Grimbergen Blonde Botellín",
+        "format": "botellin",
+        "barcode": "3080216049632",
+        "extraBarcodes": [
+          "3080216050621"
+        ],
+        "shortHistory": "Rubia de abadía belga con espuma densa y aromas frutales a piña, pera y clavo, combinando dulzor de malta con un final cálido y especiado.",
+        "style": "Lager",
+        "abv": "6.70",
+        "country": "Bélgica"
+      },
+      {
+        "name": "Grimbergen Blonde Lata",
+        "format": "lata",
+        "barcode": "3080210008116",
+        "extraBarcodes": [],
+        "shortHistory": "Formato lata de 50 cl de la abadía belga Grimbergen Blonde, preservando su perfil dorado frutal y el toque especiado de su levadura única.",
+        "style": "Lager",
+        "abv": "6.70",
+        "country": "Bélgica"
+      },
+      {
+        "name": "Grimbergen Double-Ambrée Botellín",
+        "format": "botellin",
+        "barcode": "3080216049618",
+        "extraBarcodes": [
+          "3080216034645"
+        ],
+        "shortHistory": "Cerveza de abadía doble fermentación de intenso color caoba, rica en caramelo tostado, ciruelas pasas y notas agridulces muy envolventes.",
+        "style": "Tostada",
+        "abv": "6.50",
+        "country": "Bélgica"
+      },
+      {
+        "name": "Grimbergen Blanche Botellín",
+        "format": "botellin",
+        "barcode": "3080216049625",
+        "extraBarcodes": [],
+        "shortHistory": "Blanca belga de trigo con piel de naranja, cilantro y bergamota que despliega un perfil turbio cremoso, cítrico y refrescante en copa.",
+        "style": "Trigo",
+        "abv": "6.00",
+        "country": "Bélgica"
+      },
+      {
+        "name": "Grimbergen Triple d'Abbaye Botellín",
+        "format": "botellin",
+        "barcode": "3080216049601",
+        "extraBarcodes": [],
+        "shortHistory": "Triple de abadía belga de 8,0° con segunda fermentación y complejo equilibrio entre miel, fruta madura de hueso, especias y amargor sutil.",
+        "style": "Tostada",
+        "abv": "8.00",
+        "country": "Bélgica"
+      },
+      {
+        "name": "Grimbergen Rouge Botellín",
+        "format": "botellin",
+        "barcode": "3080216056593",
+        "extraBarcodes": [
+          "3080216056630"
+        ],
+        "shortHistory": "Cerveza belga de color rubí profundo aromatizada con frutos rojos como fresa, arándano y baya de saúco sobre una base de abadía suave.",
+        "style": "Tostada",
+        "abv": "5.50",
+        "country": "Bélgica"
+      },
+      {
+        "name": "Grimbergen Blonde 0,0% Botellín",
+        "format": "botellin",
+        "barcode": "3080216056036",
+        "extraBarcodes": [
+          "3080216056043"
+        ],
+        "shortHistory": "Versión 0,0 % de la abadía de Grimbergen, manteniendo las notas características de fruta blanca, especias suaves y cuerpo maltoso sin alcohol.",
+        "style": "0,0%",
+        "abv": "0.00",
+        "country": "Bélgica"
+      }
+    ]
+  },
+  {
+    "name": "Hoegaarden",
+    "logoUrl": "brand://hoegaarden",
+    "history": "El referente mundial del estilo Witbier desde 1445 en Brabante (Bélgica), elaborada con trigo sin maltear, cilantro y piel de naranja curaçao.",
+    "beers": [
+      {
+        "name": "Hoegaarden Witbier Original Botellín",
+        "format": "botellin",
+        "barcode": "5410228141884",
+        "extraBarcodes": [
+          "5410228141785",
+          "5410228223740",
+          "5410228223764",
+          "5410228148210"
+        ],
+        "shortHistory": "Auténtica cerveza blanca belga de trigo sin filtrar aromatizada con piel de naranja seca y semillas de cilantro, cremosa y muy refrescante.",
+        "style": "Trigo",
+        "abv": "4.90",
+        "country": "Bélgica"
+      },
+      {
+        "name": "Hoegaarden Witbier Original Lata",
+        "format": "lata",
+        "barcode": "5410228169604",
+        "extraBarcodes": [],
+        "shortHistory": "La clásica blanca belga de trigo Hoegaarden en lata de 50 cl, con su característico color pálido turbio y toque cítrico especiado al servir.",
+        "style": "Trigo",
+        "abv": "4.90",
+        "country": "Bélgica"
+      },
+      {
+        "name": "Hoegaarden Rosée Botellín",
+        "format": "botellin",
+        "barcode": "5410228193340",
+        "extraBarcodes": [
+          "5410228206101"
+        ],
+        "shortHistory": "Variante rosada de la Witbier belga infusionada con frambuesas naturales, ligera en alcohol, afrutada y de espuma rosácea muy aromática.",
+        "style": "Trigo",
+        "abv": "3.00",
+        "country": "Bélgica"
+      },
+      {
+        "name": "Hoegaarden Rosée 0,0% Lata",
+        "format": "lata",
+        "barcode": "5410228243564",
+        "extraBarcodes": [],
+        "shortHistory": "Cerveza blanca de trigo y frambuesa sin alcohol de Hoegaarden, combinando frescor frutal dulce con las notas suaves del trigo belga.",
+        "style": "0,0%",
+        "abv": "0.00",
+        "country": "Bélgica"
+      }
+    ]
+  },
+  {
+    "name": "Chimay",
+    "logoUrl": "brand://chimay",
+    "history": "Elaborada desde 1862 por los monjes trapenses de la Abadía de Notre-Dame de Scourmont en Bélgica, con auténtica refermentación en botella.",
+    "beers": [
+      {
+        "name": "Chimay Bleue Botellín",
+        "format": "botellin",
+        "barcode": "5410908000036",
+        "extraBarcodes": [
+          "5410908000074"
+        ],
+        "shortHistory": "Trapense oscura de 9,0° nacida en 1948 como cerveza de Navidad, con complejos aromas a caramelo quemado, ciruela pasa, cacao y levadura belga.",
+        "style": "Negra",
+        "abv": "9.00",
+        "country": "Bélgica"
+      },
+      {
+        "name": "Chimay Rouge Botellín",
+        "format": "botellin",
+        "barcode": "5410908000012",
+        "extraBarcodes": [
+          "5410908000043"
+        ],
+        "shortHistory": "La receta trapense más antigua de Chimay (1862), de color cobrizo cálido y notas afrutadas a albaricoque maduro, caramelo y pan tostado.",
+        "style": "Tostada",
+        "abv": "7.00",
+        "country": "Bélgica"
+      },
+      {
+        "name": "Chimay Triple Blanche Botellín",
+        "format": "botellin",
+        "barcode": "5410908000029",
+        "extraBarcodes": [],
+        "shortHistory": "Tripel trapense dorada de 8,0° con abundante carga de lúpulo aromático, notas a uva moscatel, manzana verde, especias y un final seco.",
+        "style": "Lager",
+        "abv": "8.00",
+        "country": "Bélgica"
+      },
+      {
+        "name": "Chimay Dorée Botellín",
+        "format": "botellin",
+        "barcode": "5410908000128",
+        "extraBarcodes": [],
+        "shortHistory": "Durante décadas reservada solo para los monjes de Scourmont, esta rubia trapense de 4,8° combina frescura cítrica, cilantro y trago fácil.",
+        "style": "Lager",
+        "abv": "4.80",
+        "country": "Bélgica"
+      },
+      {
+        "name": "Chimay 150 Blonde Botellín",
+        "format": "botellin",
+        "barcode": "5410908100118",
+        "extraBarcodes": [],
+        "shortHistory": "Edición especial fuerte y luminosa de 10,0° creada para el 150.º aniversario de la abadía, perfumada con bergamota, lima y clavo dulce.",
+        "style": "Lager",
+        "abv": "10.00",
+        "country": "Bélgica"
+      }
+    ]
+  },
+  {
+    "name": "Duvel",
+    "logoUrl": "brand://duvel",
+    "history": "Icónica Belgian Strong Golden Ale de la cervecería Moortgat en Breendonk (1871), refermentada en botella durante noventa días.",
+    "beers": [
+      {
+        "name": "Duvel Original Botellín",
+        "format": "botellin",
+        "barcode": "5411681014005",
+        "extraBarcodes": [
+          "5411681402635",
+          "5411681014531",
+          "0859996000750"
+        ],
+        "shortHistory": "Belgian Golden Strong Ale legendaria de 8,5° con espuma monumental, efervescencia sedosa y notas de pera, pimienta blanca y lúpulo Saaz.",
+        "style": "Lager",
+        "abv": "8.50",
+        "country": "Bélgica"
+      },
+      {
+        "name": "Duvel 6,66 Botellín",
+        "format": "botellin",
+        "barcode": "5411681408002",
+        "extraBarcodes": [],
+        "shortHistory": "Elaborada para el 150.º aniversario de Duvel con seis variedades de lúpulo noble y aromático, más suave que la clásica y de corte cítrico.",
+        "style": "Lager",
+        "abv": "6.66",
+        "country": "Bélgica"
+      },
+      {
+        "name": "Duvel Tripel Hop Citra Botellín",
+        "format": "botellin",
+        "barcode": "5411681401164",
+        "extraBarcodes": [
+          "5411681405186"
+        ],
+        "shortHistory": "Versión con triple lúpulo y dry hopping de Citra que potencia aromas a pomelo y fruta tropical sobre la intensa base de 9,5° de Duvel.",
+        "style": "IPA",
+        "abv": "9.50",
+        "country": "Bélgica"
+      }
+    ]
+  },
+  {
+    "name": "La Chouffe",
+    "logoUrl": "brand://la-chouffe",
+    "history": "Nacida en 1982 en el valle de las Ardenas (Bélgica) con su célebre gnomo Marcel, destacando por cervezas vivas sin filtrar con levadura propia.",
+    "beers": [
+      {
+        "name": "La Chouffe Blonde Botellín",
+        "format": "botellin",
+        "barcode": "5410769100081",
+        "extraBarcodes": [
+          "5410769133683",
+          "5410769100098"
+        ],
+        "shortHistory": "Rubia fuerte de las Ardenas sin filtrar (8,0°) con un característico toque de cilantro, cítricos dulces y amargor suave muy reconocible.",
+        "style": "Lager",
+        "abv": "8.00",
+        "country": "Bélgica"
+      },
+      {
+        "name": "La Chouffe Blonde Lata",
+        "format": "lata",
+        "barcode": "5410769800172",
+        "extraBarcodes": [
+          "5410769802022"
+        ],
+        "shortHistory": "El icónico gnomo de las Ardenas en lata de 50 cl, manteniendo todo el carácter frutal, especiado y dorado de La Chouffe Blonde de 8,0°.",
+        "style": "Lager",
+        "abv": "8.00",
+        "country": "Bélgica"
+      },
+      {
+        "name": "Mc Chouffe Negra Botellín",
+        "format": "botellin",
+        "barcode": "5410769200088",
+        "extraBarcodes": [],
+        "shortHistory": "Belgian Dark Strong Ale de 8,0° elaborada en Achouffe, con notas profundas de regaliz, caramelo oscuro, pasas y levadura aromática belga.",
+        "style": "Negra",
+        "abv": "8.00",
+        "country": "Bélgica"
+      },
+      {
+        "name": "Cherry Chouffe Botellín",
+        "format": "botellin",
+        "barcode": "5410769800097",
+        "extraBarcodes": [
+          "5410769800554"
+        ],
+        "shortHistory": "Cerveza fuerte belga de color rubí elaborada con zumo de cerezas ácidas sobre base Mc Chouffe, uniendo dulzor frutal y calidez de 8,0°.",
+        "style": "Tostada",
+        "abv": "8.00",
+        "country": "Bélgica"
+      },
+      {
+        "name": "La Chouffe 0,0% Botellín",
+        "format": "botellin",
+        "barcode": "5410769804248",
+        "extraBarcodes": [
+          "5410769804255",
+          "5410769802138"
+        ],
+        "shortHistory": "Alternativa sin alcohol de la cervecería de Achouffe que conserva sus aromas afrutados y el toque especiado a cilantro con trago ligero.",
+        "style": "0,0%",
+        "abv": "0.00",
+        "country": "Bélgica"
+      }
+    ]
+  },
+  {
+    "name": "Erdinger",
+    "logoUrl": "brand://erdinger",
+    "history": "Fundada en Erding (Baviera) en 1886, es la mayor cervecería privada de trigo de Alemania, fiel a la tradicional fermentación en botella.",
+    "beers": [
+      {
+        "name": "Erdinger Weißbier Botellín",
+        "format": "botellin",
+        "barcode": "4002103248248",
+        "extraBarcodes": [
+          "4002103000105",
+          "4002103257370",
+          "4002103248682",
+          "4002103265016"
+        ],
+        "shortHistory": "Clásica Weißbier bávara refermentada en botella al estilo champán, con espuma sedosa y aromas finos de plátano maduro, levadura y trigo.",
+        "style": "Trigo",
+        "abv": "5.30",
+        "country": "Alemania"
+      },
+      {
+        "name": "Erdinger Weißbier Dunkel Botellín",
+        "format": "botellin",
+        "barcode": "4002103000037",
+        "extraBarcodes": [
+          "4002103248262"
+        ],
+        "shortHistory": "Cerveza de trigo oscura de Baviera elaborada con maltas tostadas selectas que regalan matices de nuez, pan negro, caramelo y cacao suave.",
+        "style": "Negra",
+        "abv": "5.30",
+        "country": "Alemania"
+      }
+    ]
+  },
+  {
+    "name": "Weihenstephaner",
+    "logoUrl": "brand://weihenstephaner",
+    "history": "Reconocida como la cervecería activa más antigua del mundo (1040) en Freising, Baviera, referente mundial de la Ley de Pureza de 1516.",
+    "beers": [
+      {
+        "name": "Weihenstephaner Hefeweissbier Botellín",
+        "format": "botellin",
+        "barcode": "4105120573949",
+        "extraBarcodes": [
+          "4105120133914",
+          "4105120003903",
+          "4105120673946"
+        ],
+        "shortHistory": "Cerveza de trigo turbia de la abadía bávara más antigua del mundo, cremosa y fragante con notas clásicas a clavo, plátano y levadura fresca.",
+        "style": "Trigo",
+        "abv": "5.40",
+        "country": "Alemania"
+      },
+      {
+        "name": "Weihenstephaner Hefeweissbier Dunkel Botellín",
+        "format": "botellin",
+        "barcode": "4105120003897",
+        "extraBarcodes": [],
+        "shortHistory": "Trigo oscuro bávaro de Freising con cuerpo suave, espuma crema y aromas cálidos de malta caramelizada, galleta y frutas maduras.",
+        "style": "Negra",
+        "abv": "5.30",
+        "country": "Alemania"
+      },
+      {
+        "name": "Weihenstephaner Vitus Weizenbock Botellín",
+        "format": "botellin",
+        "barcode": "4105120004108",
+        "extraBarcodes": [],
+        "shortHistory": "Weizenbock dorada de 7,7° madurada en frío en las cavas de Weihenstephan, sorprendente por su equilibrio entre albaricoque, miel y clavo.",
+        "style": "Trigo",
+        "abv": "7.70",
+        "country": "Alemania"
+      },
+      {
+        "name": "Weihenstephaner Korbinian Doppelbock Botellín",
+        "format": "botellin",
+        "barcode": "4105120004504",
+        "extraBarcodes": [],
+        "shortHistory": "Doppelbock tostada de 7,4° con intenso color castaño oscuro y aromas profundos a higo seco, ciruela, caramelo tostado y chocolate amargo.",
+        "style": "Tostada",
+        "abv": "7.40",
+        "country": "Alemania"
+      },
+      {
+        "name": "Weihenstephaner Original Helles Botellín",
+        "format": "botellin",
+        "barcode": "4105120003057",
+        "extraBarcodes": [],
+        "shortHistory": "Lager bávara tradicional estilo Munich Helles de brillo dorado y guarda prolongada, suave, maltosa y extremadamente limpia en el paladar.",
+        "style": "Lager",
+        "abv": "5.10",
+        "country": "Alemania"
+      }
+    ]
+  },
+  {
+    "name": "Warsteiner",
+    "logoUrl": "brand://warsteiner",
+    "history": "Fundada por la familia Cramer en 1753 en el bosque de Arnsberg (Alemania), elabora su pilsener con agua blanda de manantial propio.",
+    "beers": [
+      {
+        "name": "Warsteiner Premium Pilsener Botellín",
+        "format": "botellin",
+        "barcode": "4000856005422",
+        "extraBarcodes": [
+          "4000856005446",
+          "4000856005309",
+          "4000856054529"
+        ],
+        "shortHistory": "Pilsener alemana elaborada desde 1753 con agua blanda del manantial Kaiserquelle, brillante, dorada y de amargor elegante con lúpulo Hallertau.",
+        "style": "Lager",
+        "abv": "4.80",
+        "country": "Alemania"
+      },
+      {
+        "name": "Warsteiner Premium Pilsener Lata",
+        "format": "lata",
+        "barcode": "4000856003404",
+        "extraBarcodes": [
+          "4000856003688"
+        ],
+        "shortHistory": "La clásica pilsener de Westfalia en lata de 50 cl, protegiendo su finura herbal y frescor cristalino bajo la Ley de Pureza alemana.",
+        "style": "Lager",
+        "abv": "4.80",
+        "country": "Alemania"
+      },
+      {
+        "name": "Warsteiner Herb Botellín",
+        "format": "botellin",
+        "barcode": "4000856008447",
+        "extraBarcodes": [],
+        "shortHistory": "Variante doblemente lupulada de la casa Warsteiner con un perfil más seco, floral y marcado amargor pensado para paladares pilsener clásicos.",
+        "style": "Lager",
+        "abv": "4.80",
+        "country": "Alemania"
+      },
+      {
+        "name": "Warsteiner Alkoholfrei 0,0% Botellín",
+        "format": "botellin",
+        "barcode": "4000856005972",
+        "extraBarcodes": [],
+        "shortHistory": "Cerveza sin alcohol alemana elaborada con ingredientes puros de pilsener para mantener el frescor del lúpulo Hallertau y cuerpo equilibrado.",
+        "style": "0,0%",
+        "abv": "0.00",
+        "country": "Alemania"
+      }
+    ]
+  },
+  {
+    "name": "Beck's",
+    "logoUrl": "brand://becks",
+    "history": "Fundada en Bremen en 1873 con su famosa llave heráldica, Beck's es una de las pils alemanas más exportadas del mundo.",
+    "beers": [
+      {
+        "name": "Beck's Original Pils Botellín",
+        "format": "botellin",
+        "barcode": "4100130003936",
+        "extraBarcodes": [
+          "5014379010954",
+          "9414339619702"
+        ],
+        "shortHistory": "Pils alemana de Bremen nacida en 1873, de color pálido cristalino, aroma herbal directo de lúpulo y un final seco y muy refrescante.",
+        "style": "Lager",
+        "abv": "4.90",
+        "country": "Alemania"
+      },
+      {
+        "name": "Beck's Unfiltered Botellín",
+        "format": "botellin",
+        "barcode": "4100130012952",
+        "extraBarcodes": [],
+        "shortHistory": "Versión sin filtrar de la pils de Bremen con turbidez natural y textura más suave que realza la redondez de la malta y el lúpulo fresco.",
+        "style": "Lager",
+        "abv": "4.90",
+        "country": "Alemania"
+      },
+      {
+        "name": "Beck's Blue 0,0% Botellín",
+        "format": "botellin",
+        "barcode": "4100130037771",
+        "extraBarcodes": [
+          "4100130924002",
+          "0082488145022",
+          "0082488145015"
+        ],
+        "shortHistory": "Cerveza alemana sin alcohol desalcoholizada suavemente en Bremen para conservar el perfil seco, lupulado y ligero de la receta original.",
+        "style": "0,0%",
+        "abv": "0.00",
+        "country": "Alemania"
+      },
+      {
+        "name": "Beck's Blue Lemon 0,0% Botellín",
+        "format": "botellin",
+        "barcode": "4100130019685",
+        "extraBarcodes": [],
+        "shortHistory": "Refrescante combinación de cerveza sin alcohol de Bremen con toque cítrico de limón natural, ligera, chispeante y apta para cualquier momento.",
+        "style": "0,0%",
+        "abv": "0.00",
+        "country": "Alemania"
+      }
+    ]
+  },
+  {
+    "name": "Birra Moretti",
+    "logoUrl": "brand://birra-moretti",
+    "history": "Fundada por Luigi Moretti en Udine (Italia) en 1859, reconocida por el emblemático señor del bigote y sus lagers de mesa italianas.",
+    "beers": [
+      {
+        "name": "Birra Moretti L'Autentica Botellín",
+        "format": "botellin",
+        "barcode": "8001435310018",
+        "extraBarcodes": [
+          "8001435500013",
+          "5942105008909",
+          "5942105008916"
+        ],
+        "shortHistory": "Lager italiana clásica nacida en Udine en 1859 con mezcla de lúpulos seleccionados que brindan notas florales suaves y amargor equilibrado.",
+        "style": "Lager",
+        "abv": "4.60",
+        "country": "Italia"
+      },
+      {
+        "name": "Birra Moretti L'Autentica Lata",
+        "format": "lata",
+        "barcode": "8001435440012",
+        "extraBarcodes": [
+          "5942105008893"
+        ],
+        "shortHistory": "La lager italiana más popular en lata de 33 cl, con su carácter dorado brillante y trago fácil pensada para acompañar pizza y pasta.",
+        "style": "Lager",
+        "abv": "4.60",
+        "country": "Italia"
+      },
+      {
+        "name": "Birra Moretti Zero 0,0% Botellín",
+        "format": "botellin",
+        "barcode": "5942105008930",
+        "extraBarcodes": [],
+        "shortHistory": "Alternativa 0,0 % italiana de Birra Moretti elaborada para mantener las notas de malta suave y lúpulo floral sin nada de alcohol.",
+        "style": "0,0%",
+        "abv": "0.00",
+        "country": "Italia"
+      },
+      {
+        "name": "Birra Moretti Limone Botellín",
+        "format": "botellin",
+        "barcode": "8006890691269",
+        "extraBarcodes": [],
+        "shortHistory": "Radler italiana elaborada con Birra Moretti y zumo de limones de Sicilia, ligera en alcohol, aromática y muy refrescante en verano.",
+        "style": "Lager",
+        "abv": "2.00",
+        "country": "Italia"
+      }
+    ]
+  },
+  {
+    "name": "Ichnusa",
+    "logoUrl": "brand://ichnusa",
+    "history": "Orgullo cervecero de Cerdeña desde 1912 en Assemini, cuyo símbolo de los cuatro moros la ha convertido en un fenómeno mediterráneo.",
+    "beers": [
+      {
+        "name": "Ichnusa Classica Botellín",
+        "format": "botellin",
+        "barcode": "8006890768305",
+        "extraBarcodes": [
+          "8006890758467"
+        ],
+        "shortHistory": "Lager sarda elaborada desde 1912 con un carácter seco y lupulado ligeramente más marcado que otras italianas, brillante y muy refrescante.",
+        "style": "Lager",
+        "abv": "4.70",
+        "country": "Italia"
+      },
+      {
+        "name": "Ichnusa Classica Lata",
+        "format": "lata",
+        "barcode": "8006890758481",
+        "extraBarcodes": [],
+        "shortHistory": "El emblema de los cuatro moros de Cerdeña en lata de 33 cl, conservando la frescura limpia y el amargor moderado de la receta sarda.",
+        "style": "Lager",
+        "abv": "4.70",
+        "country": "Italia"
+      },
+      {
+        "name": "Ichnusa Non Filtrata Botellín",
+        "format": "botellin",
+        "barcode": "8006890681543",
+        "extraBarcodes": [
+          "8006890387452"
+        ],
+        "shortHistory": "Lager sarda sin filtrar de pura malta con levadura en suspensión, cuerpo más pleno, color dorado velado y textura suave muy gastronómica.",
+        "style": "Lager",
+        "abv": "5.00",
+        "country": "Italia"
+      },
+      {
+        "name": "Ichnusa Ambra Limpida Botellín",
+        "format": "botellin",
+        "barcode": "8006890691443",
+        "extraBarcodes": [],
+        "shortHistory": "Lager especial de Cerdeña elaborada con arroces italianos de cultivo local y lúpulos aromáticos que le otorgan frescor seco y notas florales.",
+        "style": "Lager",
+        "abv": "5.00",
+        "country": "Italia"
+      }
+    ]
+  },
+  {
+    "name": "1664",
+    "logoUrl": "brand://1664",
+    "history": "Emblema francés de Brasseries Kronenbourg en Alsacia, famosa en todo el mundo por su lager clásica y su icónica 1664 Blanc azul.",
+    "beers": [
+      {
+        "name": "1664 Kronenbourg Original Botellín",
+        "format": "botellin",
+        "barcode": "3080216046723",
+        "extraBarcodes": [
+          "3080210001872",
+          "3080216053400"
+        ],
+        "shortHistory": "Lager francesa elaborada con el aromático lúpulo alsaciano Strisselspalt, luciendo color dorado brillante y equilibrio suave entre malta y flor.",
+        "style": "Lager",
+        "abv": "5.50",
+        "country": "Francia"
+      },
+      {
+        "name": "1664 Kronenbourg Original Lata",
+        "format": "lata",
+        "barcode": "3080210003319",
+        "extraBarcodes": [
+          "3080210004491",
+          "3080210004477"
+        ],
+        "shortHistory": "La clásica cerveza francesa 1664 en formato lata de 50 cl, manteniendo su burbuja viva, frescor alsaciano y amargor limpio al paladar.",
+        "style": "Lager",
+        "abv": "5.50",
+        "country": "Francia"
+      },
+      {
+        "name": "1664 Blanc Trigo Botellín",
+        "format": "botellin",
+        "barcode": "3080216055466",
+        "extraBarcodes": [
+          "0851621000043",
+          "3080216051529"
+        ],
+        "shortHistory": "Cerveza blanca de trigo francesa en su célebre botella azul cobalto, perfumada con cítricos, melocotón blanco, cilantro y frescor dulce.",
+        "style": "Trigo",
+        "abv": "5.00",
+        "country": "Francia"
+      },
+      {
+        "name": "1664 0,0% Sin Alcohol Lata",
+        "format": "lata",
+        "barcode": "3080216055756",
+        "extraBarcodes": [],
+        "shortHistory": "Versión 0,0 % de la rubia alsaciana 1664 en lata, conservando las notas delicadas de lúpulo Strisselspalt con cero alcohol y cuerpo ligero.",
+        "style": "0,0%",
+        "abv": "0.00",
+        "country": "Francia"
+      },
+      {
+        "name": "1664 Blanc 0,0% Botellín",
+        "format": "botellin",
+        "barcode": "3080216060156",
+        "extraBarcodes": [
+          "3080216060491"
+        ],
+        "shortHistory": "La refrescante blanca francesa de trigo, cítricos y cilantro en versión 0,0 %, manteniendo su botella azul y aroma frutal sin alcohol.",
+        "style": "0,0%",
+        "abv": "0.00",
+        "country": "Francia"
+      }
+    ]
+  },
+  {
+    "name": "Grolsch",
+    "logoUrl": "brand://grolsch",
+    "history": "Fundada en 1615 en Groenlo (Países Bajos), inconfundible por su botella verde con tapón mecánico reutilizable swingtop.",
+    "beers": [
+      {
+        "name": "Grolsch Premium Pilsner Botellín",
+        "format": "botellin",
+        "barcode": "8716700018284",
+        "extraBarcodes": [
+          "87167160",
+          "8716700019380"
+        ],
+        "shortHistory": "Pilsner holandesa elaborada desde 1615 con dos lúpulos Hallertau y maduración prolongada, ofreciendo cuerpo firme, frescor verde y amargor limpio.",
+        "style": "Lager",
+        "abv": "5.00",
+        "country": "Países Bajos"
+      },
+      {
+        "name": "Grolsch Premium Pilsner Lata",
+        "format": "lata",
+        "barcode": "8716700018789",
+        "extraBarcodes": [
+          "8716700018772",
+          "8716700018802"
+        ],
+        "shortHistory": "La clásica receta neerlandesa de 1615 en lata, destacando por su aroma herbal directo, burbuja fina y equilibrio entre malta y lúpulo.",
+        "style": "Lager",
+        "abv": "5.00",
+        "country": "Países Bajos"
+      },
+      {
+        "name": "Grolsch Weizenbock Botellín",
+        "format": "botellin",
+        "barcode": "8716700019434",
+        "extraBarcodes": [],
+        "shortHistory": "Especialidad de trigo tostado estilo Weizenbock de Grolsch con tono ámbar profundo, notas de caramelo, clavo y especias cálidas de invierno.",
+        "style": "Trigo",
+        "abv": "6.70",
+        "country": "Países Bajos"
+      },
+      {
+        "name": "Grolsch 0,0% Botellín",
+        "format": "botellin",
+        "barcode": "8716700018383",
+        "extraBarcodes": [],
+        "shortHistory": "Cerveza sin alcohol neerlandesa elaborada con los lúpulos aromáticos de Grolsch para conservar el amargor pilsner sin gota de alcohol.",
+        "style": "0,0%",
+        "abv": "0.00",
+        "country": "Países Bajos"
+      }
+    ]
+  },
+  {
+    "name": "Murphy's",
+    "logoUrl": "brand://murphys",
+    "history": "Fundada en Cork (Irlanda) en 1856 por los hermanos Murphy, es la gran stout cremosa del sur de Irlanda.",
+    "beers": [
+      {
+        "name": "Murphy's Irish Stout Lata",
+        "format": "lata",
+        "barcode": "5035766060253",
+        "extraBarcodes": [
+          "4779033201840"
+        ],
+        "shortHistory": "Irish Dry Stout elaborada en Cork desde 1856 con textura ultra cremosa nitrogenada, notas suaves de café con leche, cacao y menos amargor.",
+        "style": "Negra",
+        "abv": "4.00",
+        "country": "Irlanda"
+      }
+    ]
+  },
+  {
+    "name": "Fuller's",
+    "logoUrl": "brand://fullers",
+    "history": "Cervecería histórica londinense fundada en 1845 a orillas del Támesis en Chiswick, maestra indiscutible de las ales inglesas.",
+    "beers": [
+      {
+        "name": "Fuller's London Pride Botellín",
+        "format": "botellin",
+        "barcode": "5011885003500",
+        "extraBarcodes": [
+          "0000785003647",
+          "5999553271508",
+          "5011885003647"
+        ],
+        "shortHistory": "La clásica Bitter inglesa nacida junto al Támesis, de color ámbar cobrizo y equilibrio magistral entre bizcocho de malta, mermelada y lúpulo.",
+        "style": "Tostada",
+        "abv": "4.70",
+        "country": "Reino Unido"
+      },
+      {
+        "name": "Fuller's London Pride Lata",
+        "format": "lata",
+        "barcode": "5011885002190",
+        "extraBarcodes": [],
+        "shortHistory": "Versión en lata de 50 cl de London Pride, conservando el perfil suave de malta Pale y Crystal con notas florales de lúpulos británicos.",
+        "style": "Tostada",
+        "abv": "4.70",
+        "country": "Reino Unido"
+      },
+      {
+        "name": "Fuller's ESB Botellín",
+        "format": "botellin",
+        "barcode": "5011885003661",
+        "extraBarcodes": [],
+        "shortHistory": "Extra Special Bitter legendaria de 5,9° varias veces campeona mundial, repleta de matices de naranja amarga, toffee, pasas y roble suave.",
+        "style": "Tostada",
+        "abv": "5.90",
+        "country": "Reino Unido"
+      }
+    ]
+  },
+  {
+    "name": "Budweiser Budvar",
+    "logoUrl": "brand://budweiser-budvar",
+    "history": "Cervecería nacional checa de České Budějovice (1895), heredera de la tradición bohemia con lúpulo Saaz entero y 90 días de guarda.",
+    "beers": [
+      {
+        "name": "Budweiser Budvar Original Botellín",
+        "format": "botellin",
+        "barcode": "8594403410129",
+        "extraBarcodes": [
+          "8594403110111",
+          "8594403707670",
+          "8594403110166"
+        ],
+        "shortHistory": "Lager checa original de České Budějovice madurada 90 días en bodega con flor entera de lúpulo Saaz y malta de Moravia dorada y sedosa.",
+        "style": "Lager",
+        "abv": "5.00",
+        "country": "República Checa"
+      },
+      {
+        "name": "Budweiser Budvar Original Lata",
+        "format": "lata",
+        "barcode": "8594403310115",
+        "extraBarcodes": [
+          "8594403707618",
+          "8594403709841"
+        ],
+        "shortHistory": "La auténtica Czech Lager bohemia en lata de 50 cl, manteniendo intacto su aroma floral a Saaz, miel ligera de malta y amargor elegante.",
+        "style": "Lager",
+        "abv": "5.00",
+        "country": "República Checa"
+      }
+    ]
+  },
+  {
+    "name": "Founders",
+    "logoUrl": "brand://founders",
+    "history": "Cervecería craft de Grand Rapids (Míchigan, EE. UU.) fundada en 1997, famosa por sus intensas IPAs y cervezas oscuras de barrica.",
+    "beers": [
+      {
+        "name": "Founders All Day IPA Botellín",
+        "format": "botellin",
+        "barcode": "0642860300243",
+        "extraBarcodes": [],
+        "shortHistory": "Session IPA icónica de Míchigan con solo 4,7° y todo el aroma cítrico, floral y resinoso de una gran IPA americana pensada para repetir.",
+        "style": "IPA",
+        "abv": "4.70",
+        "country": "Estados Unidos"
+      },
+      {
+        "name": "Founders All Day IPA Lata",
+        "format": "lata",
+        "barcode": "0642860130246",
+        "extraBarcodes": [
+          "0642860030249"
+        ],
+        "shortHistory": "La Session IPA más emblemática de Founders en lata americana, ligera de cuerpo pero cargada de lúpulos aromáticos cítricos muy frescos.",
+        "style": "IPA",
+        "abv": "4.70",
+        "country": "Estados Unidos"
+      },
+      {
+        "name": "Founders Porter Botellín",
+        "format": "botellin",
+        "barcode": "0642860300236",
+        "extraBarcodes": [],
+        "shortHistory": "Porter robusta de Míchigan definida como «Dark, Rich & Sexy», cremosa y compleja con aromas intensos a chocolate negro y café tostado.",
+        "style": "Negra",
+        "abv": "6.50",
+        "country": "Estados Unidos"
+      }
+    ]
+  },
+  {
+    "name": "Lagunitas",
+    "logoUrl": "brand://lagunitas",
+    "history": "Nacida en California en 1993 en Petaluma, Lagunitas impulsó la revolución de las IPA americanas de costa oeste en todo el mundo.",
+    "beers": [
+      {
+        "name": "Lagunitas IPA Botellín",
+        "format": "botellin",
+        "barcode": "0723830000100",
+        "extraBarcodes": [],
+        "shortHistory": "Clásica West Coast IPA californiana elaborada con 43 lúpulos distintos y un toque de malta caramelo, intensa, cítrica y muy equilibrada.",
+        "style": "IPA",
+        "abv": "6.20",
+        "country": "Estados Unidos"
+      },
+      {
+        "name": "Lagunitas DayTime Session IPA Botellín",
+        "format": "botellin",
+        "barcode": "0723830770010",
+        "extraBarcodes": [],
+        "shortHistory": "Session IPA ligera de 4,0° elaborada en California con avena y lúpulos aromáticos para ofrecer frescor cítrico con cuerpo sorprendente.",
+        "style": "IPA",
+        "abv": "4.00",
+        "country": "Estados Unidos"
+      },
+      {
+        "name": "Lagunitas Maximus Colossal IPA Botellín",
+        "format": "botellin",
+        "barcode": "0723830000186",
+        "extraBarcodes": [],
+        "shortHistory": "Doble IPA californiana de 8,2° cargada de lúpulos Cascade y Simcoe, desplegando potente aroma resinoso, cítrico y una calidez maltosa firme.",
+        "style": "IPA",
+        "abv": "8.20",
+        "country": "Estados Unidos"
+      },
+      {
+        "name": "Lagunitas Little Sumpin' Botellín",
+        "format": "botellin",
+        "barcode": "0723830000216",
+        "extraBarcodes": [],
+        "shortHistory": "Híbrido único californiano entre cerveza de trigo sedosa y potente IPA de 7,5°, repleta de notas tropicales y suavidad en cada trago.",
+        "style": "Trigo",
+        "abv": "7.50",
+        "country": "Estados Unidos"
+      },
+      {
+        "name": "Lagunitas IPNA 0,0% Botellín",
+        "format": "botellin",
+        "barcode": "0723830137127",
+        "extraBarcodes": [],
+        "shortHistory": "IPA sin alcohol de Lagunitas que mantiene la misma carga aromática de lúpulos americanos cítricos y resinosos sin graduación alcohólica.",
+        "style": "0,0%",
+        "abv": "0.00",
+        "country": "Estados Unidos"
+      }
+    ]
+  },
+  {
+    "name": "Blue Moon",
+    "logoUrl": "brand://blue-moon",
+    "history": "Creada en 1995 en Denver (Colorado) por Keith Villa, reinventando la cerveza blanca belga con piel de naranja Valencia y avena cremosa.",
+    "beers": [
+      {
+        "name": "Blue Moon Belgian White Botellín",
+        "format": "botellin",
+        "barcode": "5010038454831",
+        "extraBarcodes": [
+          "5010038048757",
+          "0071990095116"
+        ],
+        "shortHistory": "Cerveza de trigo estilo Belgian White elaborada en Colorado con avena, semillas de cilantro y cáscara de naranja Valencia, suave y cremosa.",
+        "style": "Trigo",
+        "abv": "5.40",
+        "country": "Estados Unidos"
+      },
+      {
+        "name": "Blue Moon Belgian White 0,0% Lata",
+        "format": "lata",
+        "barcode": "0071990001032",
+        "extraBarcodes": [],
+        "shortHistory": "Versión sin alcohol de la Belgian White estadounidense en lata, conservando las notas dulces a naranja Valencia y trigo sedoso sin alcohol.",
+        "style": "0,0%",
+        "abv": "0.00",
+        "country": "Estados Unidos"
+      }
+    ]
+  },
+  {
+    "name": "Sol",
+    "logoUrl": "brand://sol",
+    "history": "Nacida en México en 1899 en la cervecería El Salto del Agua, famosa por su botella transparente y su carácter dorado y ligero.",
+    "beers": [
+      {
+        "name": "Sol Original Botellín",
+        "format": "botellin",
+        "barcode": "8712000058302",
+        "extraBarcodes": [
+          "8712000056148"
+        ],
+        "shortHistory": "Lager mexicana ligera y dorada nacida en 1899, pensada para beber muy fría con una rodaja de lima por su frescor limpio y suavidad.",
+        "style": "Lager",
+        "abv": "4.20",
+        "country": "México"
+      }
+    ]
+  },
+  {
+    "name": "Quilmes",
+    "logoUrl": "brand://quilmes",
+    "history": "Fundada en 1890 por Otto Bemberg en la ciudad de Quilmes (Argentina), la cerveza más emblemática y popular del Río de la Plata.",
+    "beers": [
+      {
+        "name": "Quilmes Clásica Botellín",
+        "format": "botellin",
+        "barcode": "7792798007547",
+        "extraBarcodes": [],
+        "shortHistory": "Lager argentina nacida en 1890 con cebada pampeana y lúpulos patagónicos, de color dorado claro, sabor limpio y frescura muy equilibrada.",
+        "style": "Lager",
+        "abv": "4.90",
+        "country": "Argentina"
+      },
+      {
+        "name": "Quilmes Clásica Lata",
+        "format": "lata",
+        "barcode": "7792798012923",
+        "extraBarcodes": [
+          "7792798013913"
+        ],
+        "shortHistory": "Formato lata de la clásica cerveza argentina en su icónico envase celeste y blanco, refrescante, suave y de burbuja chispeante.",
+        "style": "Lager",
+        "abv": "4.90",
+        "country": "Argentina"
+      },
+      {
+        "name": "Quilmes Clásica Litrona",
+        "format": "litrona",
+        "barcode": "7792798007387",
+        "extraBarcodes": [],
+        "shortHistory": "La tradicional botella de un litro argentina de Quilmes Clásica, pensada para compartir en asados y reuniones con amigos bien fría.",
+        "style": "Lager",
+        "abv": "4.90",
+        "country": "Argentina"
+      },
+      {
+        "name": "Quilmes Stout Botellín",
+        "format": "botellin",
+        "barcode": "7792798001255",
+        "extraBarcodes": [],
+        "shortHistory": "Cerveza negra argentina elaborada con maltas tostadas y notas cremosas a café espresso, chocolate suave y un cuerpo dulce muy amable.",
+        "style": "Negra",
+        "abv": "4.80",
+        "country": "Argentina"
+      },
+      {
+        "name": "Quilmes Stout Litrona",
+        "format": "litrona",
+        "barcode": "7792798007400",
+        "extraBarcodes": [],
+        "shortHistory": "Formato de un litro de Quilmes Stout para disfrutar entre varios del perfil torrefacto, espuma beige y trago suave de la negra argentina.",
+        "style": "Negra",
+        "abv": "4.80",
+        "country": "Argentina"
+      },
+      {
+        "name": "Quilmes 0,0% Lata",
+        "format": "lata",
+        "barcode": "7792798009107",
+        "extraBarcodes": [],
+        "shortHistory": "Versión sin alcohol de la marca argentina Quilmes en lata, conservando las notas suaves a cereal y lúpulo patagónico sin graduación.",
+        "style": "0,0%",
+        "abv": "0.00",
+        "country": "Argentina"
+      }
+    ]
+  },
+  {
+    "name": "Kirin",
+    "logoUrl": "brand://kirin",
+    "history": "Fundada en Yokohama (Japón) en 1888, famosa por su método Ichiban Shibori que extrae únicamente el primer prensado puro de la malta.",
+    "beers": [
+      {
+        "name": "Kirin Ichiban Botellín",
+        "format": "botellin",
+        "barcode": "4260134390095",
+        "extraBarcodes": [],
+        "shortHistory": "Lager japonesa 100 % malta elaborada exclusivamente con el primer prensado del mosto, logrando una suavidad sedosa y limpieza extraordinaria.",
+        "style": "Lager",
+        "abv": "5.00",
+        "country": "Japón"
+      },
+      {
+        "name": "Kirin Ichiban Lata",
+        "format": "lata",
+        "barcode": "4260134390712",
+        "extraBarcodes": [],
+        "shortHistory": "Formato lata de 50 cl de Kirin Ichiban, protegiendo la pureza de su primer mosto de malta y su equilibrio delicado con lúpulo fino.",
+        "style": "Lager",
+        "abv": "5.00",
+        "country": "Japón"
+      },
+      {
+        "name": "Kirin Ichiban 0,0% Alkoholfrei Botellín",
+        "format": "botellin",
+        "barcode": "4260134390279",
+        "extraBarcodes": [],
+        "shortHistory": "Versión sin alcohol de Kirin Ichiban elaborada para mantener la limpieza maltosa y ligereza japonesa en mesa sin graduación alcohólica.",
+        "style": "0,0%",
+        "abv": "0.00",
+        "country": "Japón"
+      }
+    ]
+  },
+  {
+    "name": "Tsingtao",
+    "logoUrl": "brand://tsingtao",
+    "history": "Fundada en 1903 en Qingdao (China) por cerveceros germano-británicos usando agua mineral del monte Laoshan y arroz chino.",
+    "beers": [
+      {
+        "name": "Tsingtao Original Botellín",
+        "format": "botellin",
+        "barcode": "6901035601030",
+        "extraBarcodes": [
+          "6901035601009",
+          "6901035601016",
+          "6901035601047",
+          "6901035603010",
+          "6901035603584"
+        ],
+        "shortHistory": "Lager china nacida en 1903 en Qingdao con agua de manantial de Laoshan, cebada y arroz, ligera, fresca y con un sutil punto seco final.",
+        "style": "Lager",
+        "abv": "4.70",
+        "country": "China"
+      },
+      {
+        "name": "Tsingtao Original Lata",
+        "format": "lata",
+        "barcode": "6901035609265",
+        "extraBarcodes": [],
+        "shortHistory": "La cerveza más icónica de China en formato lata verde, chispeante, ligera y muy refrescante para acompañar cocina asiática especiada.",
+        "style": "Lager",
+        "abv": "4.70",
+        "country": "China"
+      },
+      {
+        "name": "Tsingtao Stout Botellín",
+        "format": "botellin",
+        "barcode": "6901035617079",
+        "extraBarcodes": [],
+        "shortHistory": "Sorprendente cerveza negra china de 7,5° elaborada en Qingdao con maltas torrefactas, notas de chocolate oscuro, melaza y espuma cremosa.",
+        "style": "Negra",
+        "abv": "7.50",
+        "country": "China"
+      }
+    ]
+  },
+  {
+    "name": "Steinburg",
+    "logoUrl": "brand://steinburg",
+    "history": "Marca cervecera emblemática de los supermercados Mercadona en España, elaborada principalmente por Font Salem en Valencia desde formatos clásicos a especiales.",
+    "beers": [
+      {
+        "name": "Steinburg Clásica Lata",
+        "format": "lata",
+        "barcode": "8480000664631",
+        "extraBarcodes": [
+          "8480000665928",
+          "8480000663764",
+          "8480000669940",
+          "8480000664624"
+        ],
+        "shortHistory": "Lager española de diario y sabor suave, dorada y muy refrescante con notas limpias de malta pilsen y un amargor sutil en el trago final.",
+        "style": "Lager",
+        "abv": "4.80",
+        "country": "España"
+      },
+      {
+        "name": "Steinburg Clásica Botellín",
+        "format": "botellin",
+        "barcode": "8480000669841",
+        "extraBarcodes": [
+          "8480000665911"
+        ],
+        "shortHistory": "Formato botellín de la Steinburg Clásica de Mercadona, de cuerpo ligero, carbónico vivo y perfil equilibrado para tomar bien fría en casa.",
+        "style": "Lager",
+        "abv": "4.80",
+        "country": "España"
+      },
+      {
+        "name": "Steinburg Clásica Litrona",
+        "format": "litrona",
+        "barcode": "8480000664662",
+        "extraBarcodes": [
+          "8480000665669",
+          "8480000805515",
+          "8480000662132"
+        ],
+        "shortHistory": "Envase familiar de 1 litro de Steinburg Clásica, la lager rubia más popular de Mercadona por su frescura directa y precio accesible.",
+        "style": "Lager",
+        "abv": "4.80",
+        "country": "España"
+      },
+      {
+        "name": "Steinburg Especial Lata",
+        "format": "lata",
+        "barcode": "8480000667656",
+        "extraBarcodes": [
+          "8480000667649"
+        ],
+        "shortHistory": "Lager especial de 5,5° premiada por su relación calidad-precio, con más cuerpo maltoso, tono dorado intenso y espuma blanca persistente.",
+        "style": "Lager",
+        "abv": "5.50",
+        "country": "España"
+      },
+      {
+        "name": "Steinburg Especial Botellín",
+        "format": "botellin",
+        "barcode": "8480000667663",
+        "extraBarcodes": [
+          "8480000669858",
+          "8480000667670",
+          "8402001038327"
+        ],
+        "shortHistory": "Versión en botellín individual de Steinburg Especial, elaborada con mayor extracto primitivo para lograr un carácter redondo y amargor medio.",
+        "style": "Lager",
+        "abv": "5.50",
+        "country": "España"
+      },
+      {
+        "name": "Steinburg Especial Litrona",
+        "format": "litrona",
+        "barcode": "8480000667694",
+        "extraBarcodes": [],
+        "shortHistory": "Botella de litro de Steinburg Especial con sus 5,5° de graduación, sabor más marcado a cereal y amargor equilibrado para compartir fría.",
+        "style": "Lager",
+        "abv": "5.50",
+        "country": "España"
+      },
+      {
+        "name": "Steinburg Suave Lata",
+        "format": "lata",
+        "barcode": "8480000664860",
+        "extraBarcodes": [
+          "8480000664853",
+          "8480000664884"
+        ],
+        "shortHistory": "Lata de cerveza suave elaborada con toque de maíz y cebada para ofrecer un paso ligero en boca, menos amargor y gran bebibilidad en mesa.",
+        "style": "Lager",
+        "abv": "4.80",
+        "country": "España"
+      },
+      {
+        "name": "Steinburg Suave Litrona",
+        "format": "litrona",
+        "barcode": "8480000667854",
+        "extraBarcodes": [],
+        "shortHistory": "Formato de 1 litro de Steinburg Suave, lager rubia pálida y muy ligera pensada para quienes prefieren cervezas poco amargas y refrescantes.",
+        "style": "Lager",
+        "abv": "4.80",
+        "country": "España"
+      },
+      {
+        "name": "Steinburg Negra Botellín",
+        "format": "botellin",
+        "barcode": "8480000662347",
+        "extraBarcodes": [],
+        "shortHistory": "Cerveza negra de alta intensidad aromática con maltas torrefactas, notas de cacao amargo, regaliz y café tostado sobre espuma densa crema.",
+        "style": "Negra",
+        "abv": "7.20",
+        "country": "España"
+      },
+      {
+        "name": "Steinburg Tostada Lata",
+        "format": "lata",
+        "barcode": "8480000667755",
+        "extraBarcodes": [
+          "8480000663504",
+          "8480000667748"
+        ],
+        "shortHistory": "Variedad tostada de color ámbar cobrizo y sabor acaramelado a malta horneada, con cuerpo medio y final cálido equilibrado en paladar.",
+        "style": "Tostada",
+        "abv": "5.60",
+        "country": "España"
+      },
+      {
+        "name": "Steinburg Sin Gluten Lata",
+        "format": "lata",
+        "barcode": "8480000667939",
+        "extraBarcodes": [
+          "8480000667922"
+        ],
+        "shortHistory": "Lager dorada apta para celíacos con 5,4° de alcohol que conserva el sabor franco a cebada malteada y amargor limpio en formato lata 33 cl.",
+        "style": "Lager",
+        "abv": "5.40",
+        "country": "España"
+      },
+      {
+        "name": "Steinburg Radler Limón Lata",
+        "format": "lata",
+        "barcode": "8480000665546",
+        "extraBarcodes": [
+          "8480000667632"
+        ],
+        "shortHistory": "Mezcla refrescante de cerveza Steinburg con zumo de limón natural y 2,1° de alcohol, muy cítrica y ligera para tardes de calor en verano.",
+        "style": "Lager",
+        "abv": "2.10",
+        "country": "España"
+      },
+      {
+        "name": "Steinburg Shandy Limón Lata",
+        "format": "lata",
+        "barcode": "8480000667717",
+        "extraBarcodes": [
+          "8480000661760",
+          "8480000667700",
+          "8480000667724"
+        ],
+        "shortHistory": "Clara shandy de baja graduación (<1°) con toque dulce y ácido a limón, muy popular en supermercados por su perfil suave y veraniego.",
+        "style": "Lager",
+        "abv": "1.00",
+        "country": "España"
+      },
+      {
+        "name": "Steinburg Solajero Botellín",
+        "format": "botellin",
+        "barcode": "8480000670960",
+        "extraBarcodes": [],
+        "shortHistory": "Rubia ligera pensada para tomar bien fría en verano con cuerpo suave, aroma cítrico sutil y acabado limpio muy fácil de beber a diario.",
+        "style": "Lager",
+        "abv": "4.50",
+        "country": "España"
+      }
+    ]
+  },
+  {
+    "name": "Argus",
+    "logoUrl": "brand://argus",
+    "history": "Cerveza de marca propia de supermercados Lidl en España y Europa, con gama completa desde lager clásica hasta especial y shandy.",
+    "beers": [
+      {
+        "name": "Argus Clásica Lata",
+        "format": "lata",
+        "barcode": "4056489367123",
+        "extraBarcodes": [],
+        "shortHistory": "Lager rubia clásica de Lidl en formato lata de 33 cl, de tono dorado claro, burbuja fina y trago refrescante de amargor suave y directo.",
+        "style": "Lager",
+        "abv": "4.80",
+        "country": "España"
+      },
+      {
+        "name": "Argus Especial Lata",
+        "format": "lata",
+        "barcode": "4056489306597",
+        "extraBarcodes": [],
+        "shortHistory": "Versión especial de Argus con mayor cuerpo y carácter maltoso, espuma consistente y sabor más intenso al estilo tradicional español.",
+        "style": "Lager",
+        "abv": "5.50",
+        "country": "España"
+      },
+      {
+        "name": "Argus Shandy Limón Lata",
+        "format": "lata",
+        "barcode": "4056489351801",
+        "extraBarcodes": [],
+        "shortHistory": "Clara de cerveza Argus con aroma cítrico a limón y menos de 1° de alcohol, pensada para disfrutar bien fría como alternativa muy ligera.",
+        "style": "Lager",
+        "abv": "0.80",
+        "country": "España"
+      },
+      {
+        "name": "Argus 3.0% Lager Lata",
+        "format": "lata",
+        "barcode": "4304493257153",
+        "extraBarcodes": [],
+        "shortHistory": "Lager ligera de medio litro con 3,0° de graduación, equilibrio entre frescura de cereal y menor contenido alcohólico para consumo casual.",
+        "style": "Lager",
+        "abv": "3.00",
+        "country": "España"
+      }
+    ]
+  },
+  {
+    "name": "Estrella del Sur",
+    "logoUrl": "brand://estrella-del-sur",
+    "history": "Clásica cerveza andaluza vinculada históricamente a la tradición cervecera sevillana y muy arraigada en barras y supermercados del sur.",
+    "beers": [
+      {
+        "name": "Estrella del Sur Clásica Lata",
+        "format": "lata",
+        "barcode": "8410793206138",
+        "extraBarcodes": [],
+        "shortHistory": "Lager andaluza de sabor fresco y suave amargor, muy ligera en boca y pensada para servirse bien fría acompañando tapas tradicionales.",
+        "style": "Lager",
+        "abv": "4.50",
+        "country": "España"
+      }
+    ]
+  },
+  {
+    "name": "Skol",
+    "logoUrl": "brand://skol",
+    "history": "Cerveza internacional de icónica lata verde nacida en 1964 por una alianza europea, muy popular en España y Latinoamérica.",
+    "beers": [
+      {
+        "name": "Skol Original Lata",
+        "format": "lata",
+        "barcode": "8410793216137",
+        "extraBarcodes": [
+          "7891149103102",
+          "7891149200504"
+        ],
+        "shortHistory": "Lager pilsner rubia muy ligera y carbónica, de trago suave con sutiles notas de cereal y un amargor bajo ideal para tomar bien helada.",
+        "style": "Lager",
+        "abv": "4.50",
+        "country": "España"
+      }
+    ]
+  },
+  {
+    "name": "Basqueland",
+    "logoUrl": "brand://basqueland",
+    "history": "Referente indiscutible del movimiento craft español desde Hernani (Guipúzcoa) desde 2015, multipremiada por sus IPAs lupuladas.",
+    "beers": [
+      {
+        "name": "Basqueland Hero Hazy IPA Lata",
+        "format": "lata",
+        "barcode": "8437016950937",
+        "extraBarcodes": [],
+        "shortHistory": "Hazy IPA artesanal elaborada en Hernani con lúpulos tropicales explosivos, textura sedosa de avena y notas jugosas de mango y maracuyá.",
+        "style": "IPA",
+        "abv": "6.50",
+        "country": "España"
+      }
+    ]
+  },
+  {
+    "name": "Affligem",
+    "logoUrl": "brand://affligem",
+    "history": "Cerveza belga de abadía ligada a la histórica Abadía benedictina de Affligem (1074), reconocida por su sabor frutal y especiado.",
+    "beers": [
+      {
+        "name": "Affligem Blonde Botellín",
+        "format": "botellin",
+        "barcode": "5411098730291",
+        "extraBarcodes": [
+          "3119780257621",
+          "3119780257645",
+          "5411098110000",
+          "8712000056698",
+          "5411098100056"
+        ],
+        "shortHistory": "Rubia belga de abadía de 6,7° con aromas de fruta madura, pan tostado y especias de levadura, coronada por abundante espuma cremosa.",
+        "style": "Lager",
+        "abv": "6.70",
+        "country": "Bélgica"
+      },
+      {
+        "name": "Affligem Blonde Lata",
+        "format": "lata",
+        "barcode": "3119780268900",
+        "extraBarcodes": [],
+        "shortHistory": "Formato lata de 50 cl de Affligem Blonde, conservando la dulzura maltosa equilibrada, notas frutales de albaricoque y cálido retrogusto.",
+        "style": "Lager",
+        "abv": "6.70",
+        "country": "Bélgica"
+      },
+      {
+        "name": "Affligem Blanche Botellín",
+        "format": "botellin",
+        "barcode": "8712000056933",
+        "extraBarcodes": [
+          "3119789827597",
+          "8712000056988"
+        ],
+        "shortHistory": "Cerveza blanca de trigo estilo belga elaborada en Affligem con piel de naranja y cilantro, cuerpo sedoso, turbidez natural y final seco.",
+        "style": "Trigo",
+        "abv": "4.80",
+        "country": "Bélgica"
+      },
+      {
+        "name": "Affligem Rouge Cuvée Carmin Botellín",
+        "format": "botellin",
+        "barcode": "3119780259878",
+        "extraBarcodes": [],
+        "shortHistory": "Cerveza de abadía belga de tono rubí profundo con notas intensas de frutos rojos, cereza ácida y caramelo suave bien equilibrados.",
+        "style": "Tostada",
+        "abv": "5.20",
+        "country": "Bélgica"
+      },
+      {
+        "name": "Affligem 0,0% Blonde Botellín",
+        "format": "botellin",
+        "barcode": "3119789832775",
+        "extraBarcodes": [
+          "3119780272747",
+          "5410263925746",
+          "5411098731663"
+        ],
+        "shortHistory": "Versión sin alcohol de la clásica Affligem Blonde que mantiene sus notas afrutadas, perfil especiado de abadía y frescura sin grados.",
+        "style": "0,0%",
+        "abv": "0.00",
+        "country": "Bélgica"
+      }
+    ]
+  },
+  {
+    "name": "Tripel Karmeliet",
+    "logoUrl": "brand://tripel-karmeliet",
+    "history": "Mítica cerveza belga de Brouwerij Bosteels lanzada en 1996 a partir de una receta carmelita de 1679 con cebada, trigo y avena.",
+    "beers": [
+      {
+        "name": "Tripel Karmeliet Botellín",
+        "format": "botellin",
+        "barcode": "5410228293620",
+        "extraBarcodes": [
+          "5410693100553",
+          "54050082",
+          "5410228280651",
+          "5410228256465",
+          "5410693100492"
+        ],
+        "shortHistory": "Tripel belga de tres cereales (cebada, trigo y avena) con 8,4°, espuma monumental, aromas de vainilla, plátano, cítricos y gran cuerpo.",
+        "style": "Tostada",
+        "abv": "8.40",
+        "country": "Bélgica"
+      },
+      {
+        "name": "Tripel Karmeliet 0,4% Sin Alcohol Botellín",
+        "format": "botellin",
+        "barcode": "5410228335184",
+        "extraBarcodes": [
+          "5410228339496"
+        ],
+        "shortHistory": "Alternativa de baja graduación (<0,4%) inspirada en la Triple carmelita original, manteniendo riqueza de cereal y toque especiado belga.",
+        "style": "0,0%",
+        "abv": "0.40",
+        "country": "Bélgica"
+      }
+    ]
+  },
+  {
+    "name": "Pauwel Kwak",
+    "logoUrl": "brand://pauwel-kwak",
+    "history": "Icono cervecero belga de Brouwerij Bosteels célebre por su vaso con soporte de madera creado para cocheros de diligencias en el s. XVIII.",
+    "beers": [
+      {
+        "name": "Pauwel Kwak Ambrée Botellín",
+        "format": "botellin",
+        "barcode": "5410228265993",
+        "extraBarcodes": [
+          "5410228285182",
+          "5410693100539",
+          "54050051"
+        ],
+        "shortHistory": "Belgian Strong Ale ámbar rojizo de 8,4° con aromas de caramelo tostado, regaliz, plátano maduro y un final cálido ligeramente especiado.",
+        "style": "Tostada",
+        "abv": "8.40",
+        "country": "Bélgica"
+      },
+      {
+        "name": "Pauwel Kwak Blonde Botellín",
+        "format": "botellin",
+        "barcode": "5410228291343",
+        "extraBarcodes": [
+          "5410228291336"
+        ],
+        "shortHistory": "Variedad rubia de Kwak con amargor más marcado, notas frutales frescas de manzana y pera y acabado seco elegante de alta fermentación.",
+        "style": "Lager",
+        "abv": "7.40",
+        "country": "Bélgica"
+      },
+      {
+        "name": "Pauwel Kwak Rouge Botellín",
+        "format": "botellin",
+        "barcode": "5410228291190",
+        "extraBarcodes": [
+          "5410228291206",
+          "5410228294863"
+        ],
+        "shortHistory": "Interpretación roja afrutada de Kwak elaborada con cerezas y almendra amarga, de 8,0°, color rubí intenso y dulzor equilibrado con acidez.",
+        "style": "Tostada",
+        "abv": "8.00",
+        "country": "Bélgica"
+      }
+    ]
+  },
+  {
+    "name": "Westmalle",
+    "logoUrl": "brand://westmalle",
+    "history": "Histórica cervecería trapense de la Abadía de Nuestra Señora del Sagrado Corazón en Westmalle (Bélgica) que elabora desde 1836.",
+    "beers": [
+      {
+        "name": "Westmalle Tripel Botellín",
+        "format": "botellin",
+        "barcode": "5412343201337",
+        "extraBarcodes": [
+          "5412343001227",
+          "5412343001616"
+        ],
+        "shortHistory": "Considerada la madre de todas las Tripel desde 1934: oro complejo de 9,5°, amargor noble, aromas florales de lúpulo y frutas blancas.",
+        "style": "Tostada",
+        "abv": "9.50",
+        "country": "Bélgica"
+      },
+      {
+        "name": "Westmalle Dubbel Botellín",
+        "format": "botellin",
+        "barcode": "5412343001166",
+        "extraBarcodes": [
+          "5412343152332"
+        ],
+        "shortHistory": "Clásica trapense oscura marrón rojiza de 7,0°, rica en caramelo quemado, ciruela pasa, plátano maduro y espuma marfil muy cremosa.",
+        "style": "Tostada",
+        "abv": "7.00",
+        "country": "Bélgica"
+      },
+      {
+        "name": "Westmalle Extra Botellín",
+        "format": "botellin",
+        "barcode": "5412343000749",
+        "extraBarcodes": [
+          "5412343001890"
+        ],
+        "shortHistory": "La cerveza de mesa que tradicionalmente beben los monjes trapenses: 4,8°, dorada y seca, llena de ésteres frutales y gran frescura.",
+        "style": "Lager",
+        "abv": "4.80",
+        "country": "Bélgica"
+      }
+    ]
+  },
+  {
+    "name": "Rochefort",
+    "logoUrl": "brand://rochefort",
+    "history": "Auténtica cerveza trapense elaborada por los monjes de la Abadía de Saint-Rémy en Rochefort (Valonia, Bélgica) desde el s. XVI.",
+    "beers": [
+      {
+        "name": "Rochefort 6 Botellín",
+        "format": "botellin",
+        "barcode": "5412858000067",
+        "extraBarcodes": [],
+        "shortHistory": "La más veterana de las Rochefort (7,5°), marrón rojiza con matices terrosos, notas de pasas, fruta seca y caramelo suave bien balanceado.",
+        "style": "Tostada",
+        "abv": "7.50",
+        "country": "Bélgica"
+      },
+      {
+        "name": "Rochefort 8 Botellín",
+        "format": "botellin",
+        "barcode": "5412858000081",
+        "extraBarcodes": [
+          "5412858000074"
+        ],
+        "shortHistory": "Icono trapense oscuro de 9,2° con gran complejidad aromática de higo maduro, cacao, especias de levadura belga y amargor seco equilibrado.",
+        "style": "Negra",
+        "abv": "9.20",
+        "country": "Bélgica"
+      },
+      {
+        "name": "Rochefort 10 Botellín",
+        "format": "botellin",
+        "barcode": "5412858000104",
+        "extraBarcodes": [],
+        "shortHistory": "Cerveza trapense majestuosa de 11,3° estilo Quadrupel, oscura y licorosa con recuerdos profundos a chocolate negro, ciruela, oporto y café.",
+        "style": "Negra",
+        "abv": "11.30",
+        "country": "Bélgica"
+      },
+      {
+        "name": "Rochefort Triple Extra Botellín",
+        "format": "botellin",
+        "barcode": "5412858000357",
+        "extraBarcodes": [],
+        "shortHistory": "Primera rubia elaborada para el público por Rochefort en décadas: 8,1°, notas cítricas de piel de naranja, clavo, cilantro y final cálido.",
+        "style": "Tostada",
+        "abv": "8.10",
+        "country": "Bélgica"
+      }
+    ]
+  },
+  {
+    "name": "Lindemans",
+    "logoUrl": "brand://lindemans",
+    "history": "Cervecería familiar belga en Vlezenbeek (Pajottenland) dedicada desde 1822 a cervezas lámbicas de fermentación espontánea y frutas.",
+    "beers": [
+      {
+        "name": "Lindemans Kriek Botellín",
+        "format": "botellin",
+        "barcode": "5411223030081",
+        "extraBarcodes": [
+          "5411223010823"
+        ],
+        "shortHistory": "Lámbica belga elaborada con cerezas ácidas naturales de Schaerbeek sobre base de fermentación espontánea, equilibrando dulzor y acidez viva.",
+        "style": "Tostada",
+        "abv": "3.50",
+        "country": "Bélgica"
+      },
+      {
+        "name": "Lindemans Framboise Botellín",
+        "format": "botellin",
+        "barcode": "5411223030029",
+        "extraBarcodes": [
+          "5411223005225",
+          "5411223013039"
+        ],
+        "shortHistory": "Lámbica con zumo puro de frambuesa que ofrece color rosa rubí brillante, espuma rosada cremosa y deliciosa frescura frutal en copa.",
+        "style": "Tostada",
+        "abv": "2.50",
+        "country": "Bélgica"
+      },
+      {
+        "name": "Lindemans Pecheresse Botellín",
+        "format": "botellin",
+        "barcode": "5411223030043",
+        "extraBarcodes": [
+          "5411223005263",
+          "5411223014050",
+          "5411223100876"
+        ],
+        "shortHistory": "Cerveza lámbica de melocotón de 2,5° de tono dorado anaranjado, aroma intensamente jugoso a fruta madura y final refrescante agridulce.",
+        "style": "Tostada",
+        "abv": "2.50",
+        "country": "Bélgica"
+      },
+      {
+        "name": "Lindemans Faro Botellín",
+        "format": "botellin",
+        "barcode": "5411223030067",
+        "extraBarcodes": [
+          "5411223005508"
+        ],
+        "shortHistory": "Estilo tradicional bruselense que mezcla lámbica ácida añeja con azúcar cande dorado, resultando refrescante, agridulce y ambarina.",
+        "style": "Tostada",
+        "abv": "4.50",
+        "country": "Bélgica"
+      },
+      {
+        "name": "Lindemans Gueuze Botellín",
+        "format": "botellin",
+        "barcode": "5411223010625",
+        "extraBarcodes": [],
+        "shortHistory": "Ensamblaje clásico de lámbicas jóvenes y añejadas en barrica de roble, seca, espumosa, compleja y ácida como un espumoso tradicional.",
+        "style": "Lager",
+        "abv": "5.00",
+        "country": "Bélgica"
+      }
+    ]
+  },
+  {
+    "name": "Hofbräu München",
+    "logoUrl": "brand://hofbrau-munchen",
+    "history": "Fundada en 1589 como cervecería real ducal de Baviera en Múnich (HB), una de las grandes casas oficiales de la Oktoberfest muniquesa.",
+    "beers": [
+      {
+        "name": "Hofbräu Original Botellín",
+        "format": "botellin",
+        "barcode": "0675747001018",
+        "extraBarcodes": [
+          "4005686001156"
+        ],
+        "shortHistory": "Clásica Münchner Helles bávara de 5,1°, dorada brillante, ligeramente especiada por sus lúpulos alemanes y con un trago limpio inconfundible.",
+        "style": "Lager",
+        "abv": "5.10",
+        "country": "Alemania"
+      }
+    ]
+  },
+  {
+    "name": "Augustiner",
+    "logoUrl": "brand://augustiner",
+    "history": "La cervecería más antigua de Múnich, fundada por monjes agustinos en 1328 y venerada mundialmente por su pureza tradicional bávara.",
+    "beers": [
+      {
+        "name": "Augustiner Lagerbier Hell Botellín",
+        "format": "botellin",
+        "barcode": "4105250022331",
+        "extraBarcodes": [],
+        "shortHistory": "La Helles más querida de Múnich: dorada suave de 5,2°, redondez delicada de malta pilsen, notas herbales finas y bebibilidad extraordinaria.",
+        "style": "Lager",
+        "abv": "5.20",
+        "country": "Alemania"
+      },
+      {
+        "name": "Augustiner Edelstoff Botellín",
+        "format": "botellin",
+        "barcode": "4105250024335",
+        "extraBarcodes": [],
+        "shortHistory": "Export muniquesa de 5,6° algo más dulce y con cuerpo que la Hell clásica, burbujeante, equilibrada y símbolo indiscutible de Baviera.",
+        "style": "Lager",
+        "abv": "5.60",
+        "country": "Alemania"
+      },
+      {
+        "name": "Augustiner Weißbier Botellín",
+        "format": "botellin",
+        "barcode": "4105250028005",
+        "extraBarcodes": [
+          "4105250028333"
+        ],
+        "shortHistory": "Cerveza de trigo de fermentación en botella de 5,4°, naturalmente turbia con aromas tradicionales a plátano, clavo especiado y levadura fina.",
+        "style": "Trigo",
+        "abv": "5.40",
+        "country": "Alemania"
+      },
+      {
+        "name": "Augustiner Dunkel Botellín",
+        "format": "botellin",
+        "barcode": "4105250023000",
+        "extraBarcodes": [],
+        "shortHistory": "Lager oscura bávara tradicional de 5,6° con maltas muniquesas tostadas que aportan pan horneado, cacao ligero y suavidad en cada trago.",
+        "style": "Negra",
+        "abv": "5.60",
+        "country": "Alemania"
+      },
+      {
+        "name": "Augustiner Alkoholfrei Hell Botellín",
+        "format": "botellin",
+        "barcode": "4105250029002",
+        "extraBarcodes": [],
+        "shortHistory": "Versión sin alcohol (<0,5%) de la Helles muniquesa de Augustiner, manteniendo dulzor cereal limpio y amargor floral fiel a la casa original.",
+        "style": "0,0%",
+        "abv": "0.40",
+        "country": "Alemania"
+      }
+    ]
+  },
+  {
+    "name": "Spaten",
+    "logoUrl": "brand://spaten",
+    "history": "Histórica casa cervecera de Múnich fundada en 1397 y pionera en lanzar el estilo Münchner Hell y la cerveza oficial de la Oktoberfest.",
+    "beers": [
+      {
+        "name": "Spaten Münchner Hell Botellín",
+        "format": "botellin",
+        "barcode": "4072700005315",
+        "extraBarcodes": [
+          "4072700001171",
+          "4072700006527",
+          "4600721023775"
+        ],
+        "shortHistory": "La Helles histórica que definió el estilo muniqués desde 1894: 5,2°, brillante, maltosa, suave en paladar y equilibrio floral en retrogusto.",
+        "style": "Lager",
+        "abv": "5.20",
+        "country": "Alemania"
+      },
+      {
+        "name": "Spaten Münchner Hell Lata",
+        "format": "lata",
+        "barcode": "4072700005780",
+        "extraBarcodes": [],
+        "shortHistory": "Formato lata de 50 cl de Spaten Münchner Hell conservando intacta su suavidad cereal bávara de 5,2° y frescura limpia de lúpulo Hallertau.",
+        "style": "Lager",
+        "abv": "5.20",
+        "country": "Alemania"
+      },
+      {
+        "name": "Spaten Oktoberfestbier Botellín",
+        "format": "botellin",
+        "barcode": "4072700001089",
+        "extraBarcodes": [],
+        "shortHistory": "Cerveza oficial de Spaten elaborada para el Oktoberfest de Múnich, de tonalidad ambarina dorada, malta rica y cuerpo equilibrado festivo.",
+        "style": "Lager",
+        "abv": "5.90",
+        "country": "Alemania"
+      }
+    ]
+  },
+  {
+    "name": "Löwenbräu",
+    "logoUrl": "brand://lowenbrau",
+    "history": "Célebre cervecería muniquesa del león rampante (documentada desde 1383), una de las seis grandes productoras de la Oktoberfest.",
+    "beers": [
+      {
+        "name": "Löwenbräu Original Hell Botellín",
+        "format": "botellin",
+        "barcode": "4078600012972",
+        "extraBarcodes": [],
+        "shortHistory": "Clásica lager bávara de 5,2° con el inconfundible carácter muniqués de malta dulce limpia y un toque ligeramente picante de lúpulo fino.",
+        "style": "Lager",
+        "abv": "5.20",
+        "country": "Alemania"
+      },
+      {
+        "name": "Löwenbräu Oktoberfestbier Botellín",
+        "format": "botellin",
+        "barcode": "4078600015973",
+        "extraBarcodes": [
+          "4078600078978"
+        ],
+        "shortHistory": "Cerveza estacional festiva de Múnich elaborada especialmente para las carpas del Oktoberfest, algo más intensa, dorada y muy maltosa.",
+        "style": "Lager",
+        "abv": "6.10",
+        "country": "Alemania"
+      },
+      {
+        "name": "Löwenbräu Alkoholfrei Botellín",
+        "format": "botellin",
+        "barcode": "4078600021974",
+        "extraBarcodes": [],
+        "shortHistory": "Alternativa sin alcohol de Löwenbräu elaborada bajo la ley de pureza alemana, isotónica, fresca y con notas suaves de cereal dorado.",
+        "style": "0,0%",
+        "abv": "0.40",
+        "country": "Alemania"
+      }
+    ]
+  },
+  {
+    "name": "Krombacher",
+    "logoUrl": "brand://krombacher",
+    "history": "Una de las cervecerías familiares más grandes de Alemania desde 1803 en Krombach, famosa por su agua blanda de manantial montañoso.",
+    "beers": [
+      {
+        "name": "Krombacher Pils Botellín",
+        "format": "botellin",
+        "barcode": "4008287056020",
+        "extraBarcodes": [
+          "4008287054026",
+          "4008287058222",
+          "4008287058628"
+        ],
+        "shortHistory": "Pilsner alemana nº 1 elaborada con agua blanda de Felsquellwasser, 4,8°, espuma fina y amargor seco elegante de lúpulo verde aromático.",
+        "style": "Lager",
+        "abv": "4.80",
+        "country": "Alemania"
+      },
+      {
+        "name": "Krombacher Pils Lata",
+        "format": "lata",
+        "barcode": "4008287050134",
+        "extraBarcodes": [
+          "4008287944020"
+        ],
+        "shortHistory": "Lata de 50 cl de Krombacher Pils manteniendo el frescor crujiente, notas herbales nobles y final limpio seco clásico de Renania.",
+        "style": "Lager",
+        "abv": "4.80",
+        "country": "Alemania"
+      },
+      {
+        "name": "Krombacher Radler Botellín",
+        "format": "botellin",
+        "barcode": "4008287072228",
+        "extraBarcodes": [
+          "4008287072129"
+        ],
+        "shortHistory": "Mezcla mitad Krombacher Pils mitad limonada refrescante de 2,5°, equilibrando chispa cítrica dulce con el fondo seco de la pilsner.",
+        "style": "Lager",
+        "abv": "2.50",
+        "country": "Alemania"
+      },
+      {
+        "name": "Krombacher Pils 0,0% Alkoholfrei Botellín",
+        "format": "botellin",
+        "barcode": "4008287914498",
+        "extraBarcodes": [],
+        "shortHistory": "Pilsner isotónica sin alcohol elaborada con la receta alemana original, perfecta tras deporte por su frescor herbal y cero graduación.",
+        "style": "0,0%",
+        "abv": "0.00",
+        "country": "Alemania"
+      }
+    ]
+  },
+  {
+    "name": "Bitburger",
+    "logoUrl": "brand://bitburger",
+    "history": "Fundada en 1817 en Bitburg (Eifel, Alemania), célebre mundialmente por su lema «Bitte ein Bit» y su pilsner seca de lúpulo noble.",
+    "beers": [
+      {
+        "name": "Bitburger Premium Pils Botellín",
+        "format": "botellin",
+        "barcode": "4102430015008",
+        "extraBarcodes": [
+          "4102430015206",
+          "4102430015107"
+        ],
+        "shortHistory": "Pilsner alemana dorada de 4,8° de fama mundial, seca y crujiente gracias al lúpulo Siegelhopfen de la región y burbuja persistente en copa.",
+        "style": "Lager",
+        "abv": "4.80",
+        "country": "Alemania"
+      },
+      {
+        "name": "Bitburger Radler Botellín",
+        "format": "botellin",
+        "barcode": "4102430013653",
+        "extraBarcodes": [
+          "4102430013684",
+          "4102430017125"
+        ],
+        "shortHistory": "Combinación equilibrada al 50 % de Bitburger Premium Pils y limonada natural (2,5°), refrescante y con acidez cítrica natural limpia.",
+        "style": "Lager",
+        "abv": "2.50",
+        "country": "Alemania"
+      },
+      {
+        "name": "Bitburger Kellerbier Botellín",
+        "format": "botellin",
+        "barcode": "4102430067717",
+        "extraBarcodes": [],
+        "shortHistory": "Cerveza de bodega sin filtrar de color ámbar dorado y 4,9°, cuerpo sedoso, notas de miel maltosa y levadura tradicional en suspensión.",
+        "style": "Tostada",
+        "abv": "4.90",
+        "country": "Alemania"
+      },
+      {
+        "name": "Bitburger 0,0% Pils Alkoholfrei Botellín",
+        "format": "botellin",
+        "barcode": "4102430315009",
+        "extraBarcodes": [],
+        "shortHistory": "Pilsner 0,0 % isotónica alemana sin alcohol con amargor herbal auténtico y acabado seco, ideal para disfrutar fría a cualquier hora.",
+        "style": "0,0%",
+        "abv": "0.00",
+        "country": "Alemania"
+      }
+    ]
+  },
+  {
+    "name": "Kilkenny",
+    "logoUrl": "brand://kilkenny",
+    "history": "Emblemática Irish Red Ale originaria de la histórica abadía de St. Francis en Kilkenny (Irlanda), presencia obligada en pubs irlandeses.",
+    "beers": [
+      {
+        "name": "Kilkenny Irish Red Ale Botellín",
+        "format": "botellin",
+        "barcode": "5000213000564",
+        "extraBarcodes": [
+          "4053400211411",
+          "5000213001707",
+          "4053400277967"
+        ],
+        "shortHistory": "Irish Red Ale irlandesa de 4,3° con color rubí ambarino profundo, malta tostada acaramelada, textura sedosa y final amargo suave y corto.",
+        "style": "Tostada",
+        "abv": "4.30",
+        "country": "Irlanda"
+      },
+      {
+        "name": "Kilkenny Irish Red Draught Lata",
+        "format": "lata",
+        "barcode": "5000213100912",
+        "extraBarcodes": [
+          "5000213014929",
+          "5000213100929"
+        ],
+        "shortHistory": "Lata de 44 cl nitrogenada estilo pub irlandés con espuma densa cremosa como nata, cuerpo aterciopelado y notas tostadas de toffee suave.",
+        "style": "Tostada",
+        "abv": "4.30",
+        "country": "Irlanda"
+      }
+    ]
+  },
+  {
+    "name": "Samuel Smith",
+    "logoUrl": "brand://samuel-smith",
+    "history": "Cervecería independiente más antigua de Yorkshire (Reino Unido, 1758), célebre por fermentar en piletas de pizarra y sus stouts clásicas.",
+    "beers": [
+      {
+        "name": "Samuel Smith Oatmeal Stout Botellín",
+        "format": "botellin",
+        "barcode": "5010149200822",
+        "extraBarcodes": [],
+        "shortHistory": "Oatmeal Stout británica de referencia (5,0°): negra sedosa elaborada con avena, notas de café espresso, toffee tostado y final cremoso.",
+        "style": "Negra",
+        "abv": "5.00",
+        "country": "Reino Unido"
+      },
+      {
+        "name": "Samuel Smith Organic Chocolate Stout Botellín",
+        "format": "botellin",
+        "barcode": "5010149201171",
+        "extraBarcodes": [],
+        "shortHistory": "Stout ecológica británica de 5,0° elaborada con cacao orgánico real, desplegando aroma envolvente a chocolate negro con leche y malta suave.",
+        "style": "Negra",
+        "abv": "5.00",
+        "country": "Reino Unido"
+      },
+      {
+        "name": "Samuel Smith The Famous Taddy Porter Botellín",
+        "format": "botellin",
+        "barcode": "5010149200808",
+        "extraBarcodes": [],
+        "shortHistory": "Porter inglesa tradicional de Yorkshire de 5,0° fermentada en piedra, con notas secas de regaliz negro, cacao amargo y nuez tostada.",
+        "style": "Negra",
+        "abv": "5.00",
+        "country": "Reino Unido"
+      }
+    ]
+  },
+  {
+    "name": "Kozel",
+    "logoUrl": "brand://kozel",
+    "history": "Legendaria cervecería checa fundada en 1874 en Velké Popovice (cerca de Praga) bajo el símbolo de su simpática cabra cervecería.",
+    "beers": [
+      {
+        "name": "Kozel Premium Lager Lata",
+        "format": "lata",
+        "barcode": "8594404005782",
+        "extraBarcodes": [],
+        "shortHistory": "Lager bohemia dorada de 4,6° equilibrada entre suavidad maltosa dulce y lúpulo Saaz checo floral, muy popular de Praga al resto de Europa.",
+        "style": "Lager",
+        "abv": "4.60",
+        "country": "República Checa"
+      },
+      {
+        "name": "Kozel Premium Lager Botellín",
+        "format": "botellin",
+        "barcode": "8594404005096",
+        "extraBarcodes": [
+          "8008440249029",
+          "8008440249036"
+        ],
+        "shortHistory": "Botellín clásico de Kozel rubia (4,6°) con color oro limpio, cuerpo cremoso y equilibrio muy bebible entre cereal dulce y amargor suave.",
+        "style": "Lager",
+        "abv": "4.60",
+        "country": "República Checa"
+      },
+      {
+        "name": "Kozel Dark Tmavý Botellín",
+        "format": "botellin",
+        "barcode": "8594404001418",
+        "extraBarcodes": [
+          "5901359134031",
+          "8008440249012"
+        ],
+        "shortHistory": "Cerveza negra checa sorprendentemente ligera (3,8°) elaborada con cuatro maltas tostadas, espuma tostada y sabor a caramelo y café suave.",
+        "style": "Negra",
+        "abv": "3.80",
+        "country": "República Checa"
+      },
+      {
+        "name": "Kozel Dark Lata",
+        "format": "lata",
+        "barcode": "8594404008042",
+        "extraBarcodes": [
+          "5901359074290"
+        ],
+        "shortHistory": "Formato lata de 50 cl de Kozel Dark (3,8°), negra bohemia fácil de beber sin sensación pesada gracias a su bajo alcohol y dulzor suave.",
+        "style": "Negra",
+        "abv": "3.80",
+        "country": "República Checa"
+      },
+      {
+        "name": "Kozel Nealko 0,0% Lata",
+        "format": "lata",
+        "barcode": "8594404020358",
+        "extraBarcodes": [
+          "8594404025070",
+          "8586001762908"
+        ],
+        "shortHistory": "Versión checa sin alcohol de Kozel elaborada para preservar el cuerpo cereal tostado, frescura herbal de Saaz y espuma densa tradicional.",
+        "style": "0,0%",
+        "abv": "0.00",
+        "country": "República Checa"
+      }
+    ]
+  },
+  {
+    "name": "Menabrea",
+    "logoUrl": "brand://menabrea",
+    "history": "Cervecería alpina fundada en Biella (Piamonte, Italia) en 1846 con agua glaciar alpina, referente de calidad en restaurantes italianos.",
+    "beers": [
+      {
+        "name": "Menabrea La 150° Bionda Botellín",
+        "format": "botellin",
+        "barcode": "8009076000206",
+        "extraBarcodes": [
+          "8009076000251",
+          "8004613310367",
+          "8004613311005"
+        ],
+        "shortHistory": "Premium lager italiana (4,8°) elaborada en el Piamonte con agua alpina pura, aromas florales de lúpulo y un equilibrio maltoso muy refinado.",
+        "style": "Lager",
+        "abv": "4.80",
+        "country": "Italia"
+      },
+      {
+        "name": "Menabrea Ambrata Botellín",
+        "format": "botellin",
+        "barcode": "8009076000305",
+        "extraBarcodes": [],
+        "shortHistory": "Märzen italiana de tono ámbar cobrizo y 5,0°, con sabor rico a caramelo, avellana tostada y textura redonda ideal para acompañar pasta.",
+        "style": "Tostada",
+        "abv": "5.00",
+        "country": "Italia"
+      },
+      {
+        "name": "Menabrea Rossa Doppio Malto Botellín",
+        "format": "botellin",
+        "barcode": "8009076000640",
+        "extraBarcodes": [],
+        "shortHistory": "Doppelbock / doble malta italiana de 7,5°, de color rojo intenso brillante, cuerpo licoroso con caramelo tostado y calidez dulce elegante.",
+        "style": "Tostada",
+        "abv": "7.50",
+        "country": "Italia"
+      }
+    ]
+  },
+  {
+    "name": "Foster's",
+    "logoUrl": "brand://fosters",
+    "history": "Creada en Melbourne en 1888 por los hermanos Foster y convertida en icono australiano mundial con su característico canguro y color azul.",
+    "beers": [
+      {
+        "name": "Foster's Australian Lager Lata",
+        "format": "lata",
+        "barcode": "5410263912432",
+        "extraBarcodes": [
+          "5035766185239",
+          "5010055100001",
+          "5035766181460",
+          "5035766185291"
+        ],
+        "shortHistory": "Lager dorada estilo australiano muy ligera y refrescante, con chispa carbonatada viva, toque frutal discreto y amargor limpio en lata.",
+        "style": "Lager",
+        "abv": "4.00",
+        "country": "Australia"
+      },
+      {
+        "name": "Foster's Australian Lager Botellín",
+        "format": "botellin",
+        "barcode": "5035766181705",
+        "extraBarcodes": [
+          "5035766182900"
+        ],
+        "shortHistory": "Formato botella de Foster’s Lager pensada para servirse helada, de cuerpo liviano, perfil franco a cereal pilsner y trago directo fácil.",
+        "style": "Lager",
+        "abv": "4.00",
+        "country": "Australia"
+      }
+    ]
+  },
+  {
+    "name": "Sierra Nevada",
+    "logoUrl": "brand://sierra-nevada",
+    "history": "Pilar histórico del movimiento craft estadounidense desde Chico (California) en 1980, creadora de la mítica Pale Ale de lúpulo Cascade.",
+    "beers": [
+      {
+        "name": "Sierra Nevada Pale Ale Botellín",
+        "format": "botellin",
+        "barcode": "0083783375251",
+        "extraBarcodes": [],
+        "shortHistory": "La Pale Ale que definió el craft americano desde 1980 (5,6°): color ámbar intenso con aromas de pino y pomelo del lúpulo Cascade entero.",
+        "style": "IPA",
+        "abv": "5.60",
+        "country": "Estados Unidos"
+      },
+      {
+        "name": "Sierra Nevada Pale Ale Lata",
+        "format": "lata",
+        "barcode": "0083783000016",
+        "extraBarcodes": [],
+        "shortHistory": "Lata de 355 ml de Sierra Nevada Pale Ale protegiendo sus resinosos aromas cítricos, amargor vivo y base firme de malta caramelo.",
+        "style": "IPA",
+        "abv": "5.60",
+        "country": "Estados Unidos"
+      },
+      {
+        "name": "Sierra Nevada Torpedo Extra IPA Botellín",
+        "format": "botellin",
+        "barcode": "0083783000085",
+        "extraBarcodes": [
+          "0083783110036"
+        ],
+        "shortHistory": "IPA americana audaz de 7,2° lupulada con el sistema Hop Torpedo en frío, explosiva en notas resinosas, cítricas y amargor contundente.",
+        "style": "IPA",
+        "abv": "7.20",
+        "country": "Estados Unidos"
+      },
+      {
+        "name": "Sierra Nevada Hazy Little Thing IPA Lata",
+        "format": "lata",
+        "barcode": "0083783110098",
+        "extraBarcodes": [],
+        "shortHistory": "New England Hazy IPA sin filtrar de 6,7°, turbia y jugosa con textura sedosa de trigo y avena más lúpulos tropicales muy aromáticos.",
+        "style": "IPA",
+        "abv": "6.70",
+        "country": "Estados Unidos"
+      }
+    ]
+  },
+  {
+    "name": "Coors",
+    "logoUrl": "brand://coors",
+    "history": "Fundada en 1873 en Golden (Colorado) al pie de las Montañas Rocosas, una de las marcas cerveceras más emblemáticas de Estados Unidos.",
+    "beers": [
+      {
+        "name": "Coors Light Lata",
+        "format": "lata",
+        "barcode": "0071990300654",
+        "extraBarcodes": [
+          "0056327183230",
+          "5010038491553",
+          "0071990301033"
+        ],
+        "shortHistory": "La icónica «Silver Bullet» de las Montañas Rocosas (4,2°): filtrada en frío para máxima ligereza, limpieza y frescor extremo al servir.",
+        "style": "Lager",
+        "abv": "4.20",
+        "country": "Estados Unidos"
+      },
+      {
+        "name": "Coors Original Botellín",
+        "format": "botellin",
+        "barcode": "0071990170288",
+        "extraBarcodes": [
+          "0071990170370",
+          "0056327014602",
+          "08780936"
+        ],
+        "shortHistory": "Lager dorada clásica estilo Banquet elaborada en frío con cebada de dos carreras, de textura suave, notas de manzana dulce y cereal limpio.",
+        "style": "Lager",
+        "abv": "5.00",
+        "country": "Estados Unidos"
+      }
+    ]
+  },
+  {
+    "name": "Miller",
+    "logoUrl": "brand://miller",
+    "history": "Cervecería histórica fundada en Milwaukee en 1855 por Frederick Miller, célebre globalmente por su filtrado en frío Miller Genuine Draft.",
+    "beers": [
+      {
+        "name": "Miller Genuine Draft Botellín",
+        "format": "botellin",
+        "barcode": "5998817531365",
+        "extraBarcodes": [
+          "8593868004713"
+        ],
+        "shortHistory": "Lager estadounidense microfiltrada en frío cuatro veces sin pasteurización térmica (4,7°), ofreciendo sabor suave de barril en botella.",
+        "style": "Lager",
+        "abv": "4.70",
+        "country": "Estados Unidos"
+      }
+    ]
+  },
+  {
+    "name": "Dos Equis",
+    "logoUrl": "brand://dos-equis",
+    "history": "Creada en Veracruz (México) en 1897 por el maestro cervecero alemán Wilhelm Hasse para conmemorar la llegada del siglo XX.",
+    "beers": [
+      {
+        "name": "Dos Equis XX Lager Especial Botellín",
+        "format": "botellin",
+        "barcode": "0072311130127",
+        "extraBarcodes": [
+          "0072311630122",
+          "0089826300228"
+        ],
+        "shortHistory": "Pilsner mexicana dorada muy nítida de 4,2°, con suavidad de malta limpia, acento refrescante para lima y amargor muy equilibrado y leve.",
+        "style": "Lager",
+        "abv": "4.20",
+        "country": "México"
+      },
+      {
+        "name": "Dos Equis XX Lager Lata",
+        "format": "lata",
+        "barcode": "7501049912284",
+        "extraBarcodes": [
+          "7501049912307"
+        ],
+        "shortHistory": "Formato lata de 473 ml de Dos Equis XX Lager, ligera y muy refrescante para disfrutar helada junto a tacos, guacamole y cocina mexicana.",
+        "style": "Lager",
+        "abv": "4.20",
+        "country": "México"
+      },
+      {
+        "name": "Dos Equis XX Ámbar Botellín",
+        "format": "botellin",
+        "barcode": "0072311130110",
+        "extraBarcodes": [],
+        "shortHistory": "Clásica Vienna Lager mexicana nacida en 1897 (4,7°) con color cobrizo, notas de caramelo tostado de malta y un acabado aterciopelado seco.",
+        "style": "Tostada",
+        "abv": "4.70",
+        "country": "México"
+      }
+    ]
+  },
+  {
+    "name": "Cusqueña",
+    "logoUrl": "brand://cusquena",
+    "history": "Cerveza premium del Perú nacida en Cusco en 1908, elaborada con agua pura de deshielo andino y reconocida en todo el mundo hispano.",
+    "beers": [
+      {
+        "name": "Cusqueña Dorada Botellín",
+        "format": "botellin",
+        "barcode": "7753749275767",
+        "extraBarcodes": [
+          "7753749001229",
+          "0008896001262"
+        ],
+        "shortHistory": "Lager dorada peruana 100 % malta de cebada (4,8°) con lúpulo Saaz, de tono oro brillante, cuerpo equilibrado y sabor limpio y refrescante.",
+        "style": "Lager",
+        "abv": "4.80",
+        "country": "Perú"
+      },
+      {
+        "name": "Cusqueña Dorada Lata",
+        "format": "lata",
+        "barcode": "7802130002182",
+        "extraBarcodes": [
+          "7802130002335",
+          "7802130002922"
+        ],
+        "shortHistory": "Formato lata de Cusqueña Dorada ideal para disfrutar fría acompañando ceviche y gastronomía peruana gracias a su cuerpo maltoso limpio.",
+        "style": "Lager",
+        "abv": "4.80",
+        "country": "Perú"
+      },
+      {
+        "name": "Cusqueña Negra Botellín",
+        "format": "botellin",
+        "barcode": "7753749001205",
+        "extraBarcodes": [],
+        "shortHistory": "Dark Lager andina de 5,6° elaborada con maltas negras y tostadas, desplegando notas de caramelo oscuro, azúcar moreno y café suave.",
+        "style": "Negra",
+        "abv": "5.60",
+        "country": "Perú"
+      },
+      {
+        "name": "Cusqueña Trigo Botellín",
+        "format": "botellin",
+        "barcode": "7753749003025",
+        "extraBarcodes": [],
+        "shortHistory": "Cerveza de trigo peruana sin filtrar de 4,9° elaborada con trigo andino, turbia, sedosa, con suaves aromas frutales y gran frescura final.",
+        "style": "Trigo",
+        "abv": "4.90",
+        "country": "Perú"
+      }
+    ]
+  },
+  {
+    "name": "Tiger",
+    "logoUrl": "brand://tiger",
+    "history": "Nacida en Singapur en 1932 para soportar el clima tropical, la lager asiática más icónica de Asia-Pacífico y presente en todo el mundo.",
+    "beers": [
+      {
+        "name": "Tiger Original Lager Botellín",
+        "format": "botellin",
+        "barcode": "5035766060406",
+        "extraBarcodes": [
+          "5035766060468",
+          "8934822102333"
+        ],
+        "shortHistory": "Lager tropical de Singapur (4,8°) elaborada con cebada malteada europea y fermentación lenta, fresca, crujiente y muy versátil en mesa.",
+        "style": "Lager",
+        "abv": "4.80",
+        "country": "Singapur"
+      },
+      {
+        "name": "Tiger Original Lager Lata",
+        "format": "lata",
+        "barcode": "8888017200017",
+        "extraBarcodes": [
+          "8888017211013",
+          "9556027010047"
+        ],
+        "shortHistory": "Lata de Tiger Original con cuerpo dorado ligero de 5,0°, sutil nota floral y final seco refrescante pensada para platos asiáticos picantes.",
+        "style": "Lager",
+        "abv": "5.00",
+        "country": "Singapur"
+      },
+      {
+        "name": "Tiger Radler Limón Lata",
+        "format": "lata",
+        "barcode": "8888017200031",
+        "extraBarcodes": [],
+        "shortHistory": "Combinación de Tiger Lager y zumo cítrico de limón de 2,0° de alcohol, efervescente y sumamente refrescante para climas cálidos.",
+        "style": "Lager",
+        "abv": "2.00",
+        "country": "Singapur"
+      }
+    ]
+  },
+  {
+    "name": "Singha",
+    "logoUrl": "brand://singha",
+    "history": "Primera cerveza nacional de Tailandia fundada en 1933 en Bangkok por Boon Rawd Brewery con el sello real del león dorado.",
+    "beers": [
+      {
+        "name": "Singha Original Lager Botellín",
+        "format": "botellin",
+        "barcode": "8850999112107",
+        "extraBarcodes": [
+          "8850999111001",
+          "3364699783796",
+          "8850999000565",
+          "8850999112114"
+        ],
+        "shortHistory": "Lager tailandesa premium de 5,0° elaborada 100 % con malta de cebada y lúpulos europeos, de amargor algo más firme que otras asiáticas.",
+        "style": "Lager",
+        "abv": "5.00",
+        "country": "Tailandia"
+      },
+      {
+        "name": "Singha Original Lager Lata",
+        "format": "lata",
+        "barcode": "8850999014616",
+        "extraBarcodes": [],
+        "shortHistory": "Formato lata de Singha con su inconfundible perfil dorado de 5,0°, espuma blanca firme y cuerpo maltoso ideal para curries tailandeses.",
+        "style": "Lager",
+        "abv": "5.00",
+        "country": "Tailandia"
+      }
+    ]
   }
 ];
 
@@ -6331,8 +9049,8 @@ function validateSeedCatalog(): void {
   const seenBarcodes = new Set<string>();
   for (const brand of BRANDS_SEED) {
     for (const beer of brand.beers) {
-      if (!isValidEan13(beer.barcode)) {
-        throw new Error(`Código de barras EAN-13 inválido en seed: ${beer.barcode} (${beer.name})`);
+      if (!isValidEan13(beer.barcode) && !isValidEan8(beer.barcode)) {
+        throw new Error(`Código de barras EAN inválido en seed: ${beer.barcode} (${beer.name})`);
       }
       if (seenBarcodes.has(beer.barcode)) {
         throw new Error(`Código de barras duplicado en seed: ${beer.barcode} (${beer.name})`);

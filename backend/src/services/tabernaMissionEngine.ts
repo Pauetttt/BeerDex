@@ -5,7 +5,14 @@ import {
   applyAchievementProgressUpdates,
   NewlyUnlockedAchievement,
 } from './achievementEngine';
-import { verifyBeerFrameWithGemini } from './antiCheatService';
+import {
+  assertNotAntiCheatPenalized,
+  resetAntiCheatFailures,
+  signScanVerificationToken,
+  throwAntiCheatBlockedError,
+  verifyBeerFrameWithGemini,
+  verifyScanVerificationToken,
+} from './antiCheatService';
 import {
   getScopedBrandBeers,
   resolveBeerByBarcode,
@@ -1399,8 +1406,14 @@ export async function scanForTaberna(
   db: AppDatabase,
   tabernaId: string,
   userId: string,
-  input: { code?: string; beerId?: number; frameBase64?: string }
+  input: {
+    code?: string;
+    beerId?: number;
+    frameBase64?: string;
+    scanVerificationToken?: string;
+  }
 ): Promise<TabernaScanResultDto> {
+  // 1) Comprobar membresía (0 consumo IA)
   const [membership] = await db
     .select({ role: schema.tabernaMembers.role })
     .from(schema.tabernaMembers)
@@ -1415,21 +1428,13 @@ export async function scanForTaberna(
     throw new HttpError(403, 'Debes ser miembro de esta Taberna para escanear en su misión.');
   }
 
-  if (input.frameBase64) {
-    const antiCheat = await verifyBeerFrameWithGemini({ base64: input.frameBase64 });
-    if (!antiCheat.allowed) {
-      throw new HttpError(
-        422,
-        `Escaneo bloqueado: parece ${antiCheat.tipo_detectado || 'una pantalla o papel'}. Escanea una cerveza real.`,
-        {
-          antiCheatBlocked: true,
-          es_pantalla: true,
-          tipo_detectado: antiCheat.tipo_detectado,
-          motivo: antiCheat.motivo,
-        }
-      );
-    }
-  }
+  // 2) Comprobar penalización activa de 1h (0 consumo IA)
+  await assertNotAntiCheatPenalized(db, userId);
+
+  // 3) Resolver cerveza / validar código EAN antes de gastar cuota de IA
+  let targetBeer: ResolvedBeerRow;
+  let resolvedByBarcode: Awaited<ReturnType<typeof resolveBeerByBarcode>> = undefined;
+  const cleanCode = (input.code || '').trim();
 
   if (input.beerId !== undefined) {
     const [beerRow] = await db
@@ -1451,42 +1456,98 @@ export async function scanForTaberna(
     if (!beerRow) {
       throw new HttpError(404, 'La cerveza indicada no existe en el catálogo.');
     }
+    targetBeer = beerRow;
+  } else {
+    if (!/^\d{8}$|^\d{12,14}$/.test(cleanCode)) {
+      throw new HttpError(
+        400,
+        'Código de barras inválido. Debe ser un código EAN-13, EAN-8, UPC-A, UPC-E o GTIN-14 válido.'
+      );
+    }
 
-    return contributeBeerToMission(db, tabernaId, userId, beerRow);
+    resolvedByBarcode = await resolveBeerByBarcode(db, cleanCode);
+    if (!resolvedByBarcode) {
+      throw new HttpError(
+        404,
+        'Cerveza no encontrada en el catálogo oficial de BeerDex.'
+      );
+    }
+    targetBeer = resolvedByBarcode.beer;
   }
 
-  const code = (input.code || '').trim();
-  if (!/^\d{8}$|^\d{12,14}$/.test(code)) {
-    throw new HttpError(
-      400,
-      'Código de barras inválido. Debe ser un código EAN-13, EAN-8, UPC-A, UPC-E o GTIN-14 válido.'
-    );
+  // 4) Comprobar misión activa y duplicado previo del usuario (0 consumo IA si no puntúa)
+  const mission = await ensureCurrentMission(db, tabernaId);
+  if (mission.status === 'completed') {
+    return contributeBeerToMission(db, tabernaId, userId, targetBeer);
   }
 
-  const resolved = await resolveBeerByBarcode(db, code);
-  if (!resolved) {
-    throw new HttpError(
-      404,
-      'Cerveza no encontrada en el catálogo oficial de BeerDex.'
-    );
+  const needsVarietyConfirm = Boolean(resolvedByBarcode?.needsVarietyConfirm);
+  if (!needsVarietyConfirm) {
+    const [alreadyContributed] = await db
+      .select({ id: schema.tabernaContributions.id })
+      .from(schema.tabernaContributions)
+      .where(
+        and(
+          eq(schema.tabernaContributions.missionId, mission.id),
+          eq(schema.tabernaContributions.userId, userId),
+          eq(schema.tabernaContributions.beerId, targetBeer.id)
+        )
+      );
+
+    if (alreadyContributed) {
+      return contributeBeerToMission(db, tabernaId, userId, targetBeer);
+    }
   }
 
-  if (resolved.needsVarietyConfirm) {
+  // 5) Reutilizar scanVerificationToken válido si ya superó el antitrampas; si no, verificar frame con IA
+  const hasValidScanToken = verifyScanVerificationToken(input.scanVerificationToken, {
+    userId,
+    brandId: targetBeer.brandId,
+  });
+
+  let verifiedByAi = false;
+  if (!hasValidScanToken && input.frameBase64) {
+    const antiCheat = await verifyBeerFrameWithGemini({ base64: input.frameBase64 });
+    if (!antiCheat.allowed) {
+      await throwAntiCheatBlockedError(
+        db,
+        userId,
+        antiCheat,
+        `Escaneo bloqueado: parece ${antiCheat.tipo_detectado || 'una pantalla o papel'}. Escanea una cerveza real.`
+      );
+    }
+    if (!antiCheat.skipped) {
+      await resetAntiCheatFailures(db, userId);
+      verifiedByAi = true;
+    }
+  }
+
+  if (resolvedByBarcode && resolvedByBarcode.needsVarietyConfirm) {
     const [taberna] = await db
       .select()
       .from(schema.tabernas)
       .where(eq(schema.tabernas.id, tabernaId));
-    const mission = await ensureCurrentMission(db, tabernaId);
     const members = await db
       .select({ userId: schema.tabernaMembers.userId })
       .from(schema.tabernaMembers)
       .where(eq(schema.tabernaMembers.tabernaId, tabernaId));
     const hydrated = await hydrateMissionDto(db, mission, members.length);
-    const brandBeers = await getScopedBrandBeers(db, resolved);
+    const brandBeers = await getScopedBrandBeers(db, resolvedByBarcode);
+    const allowedBrandIds = Array.from(new Set(brandBeers.map((b) => b.brandId)));
+    const issuedToken = hasValidScanToken
+      ? input.scanVerificationToken
+      : verifiedByAi
+        ? signScanVerificationToken({
+            userId,
+            allowedBrandIds,
+            barcode: cleanCode,
+          })
+        : undefined;
 
     return {
       status: 'needs_variety_confirm',
-      message: `Hemos reconocido la marca ${resolved.beer.brandName}. Selecciona la variedad exacta:`,
+      message: `Hemos reconocido la marca ${resolvedByBarcode.beer.brandName}. Selecciona la variedad exacta:`,
+      scanVerificationToken: issuedToken,
       taberna: {
         id: taberna.id,
         name: taberna.name,
@@ -1495,8 +1556,8 @@ export async function scanForTaberna(
         nextLevelPoints: getNextLevelThreshold(taberna.level),
       },
       beer: {
-        ...resolved.beer,
-        abv: Number(resolved.beer.abv),
+        ...resolvedByBarcode.beer,
+        abv: Number(resolvedByBarcode.beer.abv),
       },
       brandBeers: brandBeers.map((b) => ({
         ...b,
@@ -1511,7 +1572,7 @@ export async function scanForTaberna(
     };
   }
 
-  return contributeBeerToMission(db, tabernaId, userId, resolved.beer);
+  return contributeBeerToMission(db, tabernaId, userId, targetBeer);
 }
 
 /**

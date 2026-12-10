@@ -81,8 +81,17 @@ export const env = {
     get strict(): boolean {
       return readEnv('ANTI_CHEAT_STRICT') === 'true';
     },
+    get adaptive(): boolean {
+      return readEnv('ANTI_CHEAT_ADAPTIVE') !== 'false';
+    },
   },
   workersAi: {
+    get accountId(): string {
+      return (readEnv('CLOUDFLARE_ACCOUNT_ID') || '').trim();
+    },
+    get apiToken(): string {
+      return (readEnv('CLOUDFLARE_API_TOKEN') || '').trim();
+    },
     get model(): string {
       return (readEnv('WORKERS_AI_VISION_MODEL') || '@cf/google/gemma-4-26b-a4b-it').trim();
     },
@@ -90,7 +99,7 @@ export const env = {
 };
 
 export function isWorkersAiConfigured(): boolean {
-  return Boolean(getAiBinding());
+  return Boolean(getAiBinding() || (env.workersAi.accountId && env.workersAi.apiToken));
 }
 
 export function isR2Configured(): boolean {

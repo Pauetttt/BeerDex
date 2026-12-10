@@ -74,6 +74,7 @@ const scanTabernaSchema = z
       .string()
       .max(2_500_000, 'La captura enviada es demasiado grande.')
       .optional(),
+    scanVerificationToken: z.string().optional(),
   })
   .refine((d) => Boolean(d.code || d.beerId), {
     message: 'Debes enviar un código de barras o el ID de cerveza.',

@@ -1,5 +1,6 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import React from 'react';
+import React, { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
@@ -18,11 +19,22 @@ export function GlobalHeader({ showBackToMenu = false }: Props) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { user } = useAuth();
+  const { user, offlineMode, refreshMe } = useAuth();
   const theme = useAppTheme();
+  const [reconnecting, setReconnecting] = useState(false);
 
   const isNarrow = width < 430;
   const chapasValue = user?.chapas ?? 0;
+
+  const handleReconnect = async () => {
+    if (reconnecting) return;
+    setReconnecting(true);
+    try {
+      await refreshMe({ force: true });
+    } finally {
+      setReconnecting(false);
+    }
+  };
 
   return (
     <View style={[styles.outer, { paddingTop: Math.max(insets.top, 8) + 6 }]}>
@@ -104,6 +116,23 @@ export function GlobalHeader({ showBackToMenu = false }: Props) {
           </Pressable>
         ) : null}
       </View>
+      {offlineMode ? (
+        <View style={styles.offlineBanner}>
+          <Ionicons name="cloud-offline-outline" size={14} color={COLORS.amberBright} />
+          <Text style={styles.offlineBannerText} numberOfLines={1}>
+            Sin conexión · mostrando datos guardados
+          </Text>
+          <Pressable
+            onPress={() => void handleReconnect()}
+            disabled={reconnecting}
+            style={styles.reconnectBtn}
+          >
+            <Text style={styles.reconnectText}>
+              {reconnecting ? 'Conectando...' : 'Reconectar'}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -243,5 +272,36 @@ const styles = StyleSheet.create({
     color: COLORS.amberBright,
     fontSize: 10,
     fontWeight: '700',
+  },
+  offlineBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    maxWidth: 860,
+    width: '100%',
+    alignSelf: 'center',
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: 6,
+    backgroundColor: 'rgba(236, 161, 42, 0.14)',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(246, 196, 83, 0.28)',
+  },
+  offlineBannerText: {
+    flex: 1,
+    color: COLORS.amberBright,
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
+  reconnectBtn: {
+    backgroundColor: COLORS.amber,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: RADIUS.pill,
+  },
+  reconnectText: {
+    color: COLORS.bg,
+    fontSize: 11,
+    fontWeight: '800',
   },
 });

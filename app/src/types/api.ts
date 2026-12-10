@@ -644,6 +644,7 @@ export interface TabernaScanResponse {
   brandBeers?: BarcodeLookupBeerItem[];
   slotKey?: string | null;
   slotLabel?: string | null;
+  scanVerificationToken?: string;
   milestonesReached: string[];
   chapasEarned: number;
   pointsAwarded: number;

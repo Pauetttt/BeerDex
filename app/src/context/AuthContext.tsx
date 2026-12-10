@@ -1,5 +1,17 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { authApi, invalidateAuthSession, meApi, setOnUnauthorizedHandler } from '../services/api';
+import {
+  ApiError,
+  authApi,
+  invalidateAuthSession,
+  isNetworkOrServerError,
+  meApi,
+  setOnUnauthorizedHandler,
+} from '../services/api';
+import {
+  clearOfflineCaches,
+  loadCachedProfile,
+  saveCachedProfile,
+} from '../services/offlineCache';
 import {
   clearTokens,
   getAgeVerified,
@@ -15,6 +27,10 @@ interface AuthContextValue {
   user: AuthUser | null;
   meProfile: MeProfileResponse | null;
   loading: boolean;
+  startupError: string | null;
+  offlineMode: boolean;
+  offlineCachedAt: string | null;
+  retryStartup: () => Promise<void>;
   ageVerified: boolean;
   confirmAge: () => Promise<void>;
   login: (username: string, password: string) => Promise<void>;
@@ -30,19 +46,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [meProfile, setMeProfile] = useState<MeProfileResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [startupError, setStartupError] = useState<string | null>(null);
+  const [offlineMode, setOfflineMode] = useState(false);
+  const [offlineCachedAt, setOfflineCachedAt] = useState<string | null>(null);
   const [ageVerified, setAgeVerifiedState] = useState(false);
   const sessionGenRef = useRef(0);
+  const isMountedRef = useRef(true);
   const meProfileRef = useRef<MeProfileResponse | null>(null);
   const lastFetchedAtRef = useRef(0);
   const inFlightRefreshRef = useRef<Promise<MeProfileResponse | null> | null>(null);
 
   const handleForcedLogout = useCallback(() => {
+    const prevUserId = meProfileRef.current?.user.id;
     sessionGenRef.current += 1;
     meProfileRef.current = null;
     lastFetchedAtRef.current = 0;
     inFlightRefreshRef.current = null;
+    setStartupError(null);
+    setOfflineMode(false);
+    setOfflineCachedAt(null);
     setUser(null);
     setMeProfile(null);
+    void clearOfflineCaches(prevUserId);
   }, []);
 
   useEffect(() => {
@@ -79,8 +104,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           lastFetchedAtRef.current = Date.now();
           setMeProfile(profile);
           setUser(profile.user);
+          setOfflineMode(false);
+          setOfflineCachedAt(null);
+          void saveCachedProfile(profile);
           return profile;
-        } catch {
+        } catch (err) {
+          if (sessionGenRef.current === gen && isNetworkOrServerError(err) && meProfileRef.current) {
+            setOfflineMode(true);
+          }
           return null;
         }
       })();
@@ -97,35 +128,72 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
-  useEffect(() => {
-    let active = true;
+  const bootstrapSession = useCallback(async () => {
     const gen = sessionGenRef.current;
-    (async () => {
-      try {
-        const [verified, tokens] = await Promise.all([getAgeVerified(), getTokens()]);
-        if (!active || sessionGenRef.current !== gen) return;
-        setAgeVerifiedState(verified);
-        if (tokens.accessToken || tokens.refreshToken) {
-          const profile = await meApi.getProfile().catch(() => null);
-          if (!active || sessionGenRef.current !== gen) return;
-          if (profile) {
-            meProfileRef.current = profile;
-            lastFetchedAtRef.current = Date.now();
-            setMeProfile(profile);
-            setUser(profile.user);
+    setLoading(true);
+    setStartupError(null);
+    try {
+      const [verified, tokens] = await Promise.all([getAgeVerified(), getTokens()]);
+      if (!isMountedRef.current || sessionGenRef.current !== gen) return;
+      setAgeVerifiedState(verified);
+      if (tokens.accessToken || tokens.refreshToken) {
+        try {
+          const profile = await meApi.getProfile();
+          if (!isMountedRef.current || sessionGenRef.current !== gen) return;
+          meProfileRef.current = profile;
+          lastFetchedAtRef.current = Date.now();
+          setMeProfile(profile);
+          setUser(profile.user);
+          setStartupError(null);
+          setOfflineMode(false);
+          setOfflineCachedAt(null);
+          void saveCachedProfile(profile);
+        } catch (err) {
+          if (!isMountedRef.current || sessionGenRef.current !== gen) return;
+          if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+            await clearTokens();
+            await clearOfflineCaches();
+          } else if (isNetworkOrServerError(err)) {
+            const cached = await loadCachedProfile();
+            if (!isMountedRef.current || sessionGenRef.current !== gen) return;
+            if (cached) {
+              meProfileRef.current = cached.profile;
+              setMeProfile(cached.profile);
+              setUser(cached.profile.user);
+              setOfflineMode(true);
+              setOfflineCachedAt(cached.cachedAt);
+              setStartupError(null);
+            } else {
+              setStartupError(
+                err instanceof Error && err.message
+                  ? err.message
+                  : 'No se pudo conectar con el servidor. Comprueba tu conexión.'
+              );
+            }
           } else {
             await clearTokens();
+            await clearOfflineCaches();
           }
         }
-      } finally {
-        if (active) setLoading(false);
       }
-    })();
-
-    return () => {
-      active = false;
-    };
+    } finally {
+      if (isMountedRef.current && sessionGenRef.current === gen) {
+        setLoading(false);
+      }
+    }
   }, []);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    void bootstrapSession();
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, [bootstrapSession]);
+
+  const retryStartup = useCallback(async () => {
+    await bootstrapSession();
+  }, [bootstrapSession]);
 
   const confirmAge = useCallback(async () => {
     await setAgeVerified();
@@ -138,6 +206,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       meProfileRef.current = null;
       lastFetchedAtRef.current = 0;
       inFlightRefreshRef.current = null;
+      setStartupError(null);
+      setOfflineMode(false);
+      setOfflineCachedAt(null);
       const gen = sessionGenRef.current;
       const res = await authApi.login({ username, password });
       if (sessionGenRef.current !== gen) return;
@@ -154,6 +225,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       meProfileRef.current = null;
       lastFetchedAtRef.current = 0;
       inFlightRefreshRef.current = null;
+      setStartupError(null);
+      setOfflineMode(false);
+      setOfflineCachedAt(null);
       const gen = sessionGenRef.current;
       const res = await authApi.register({ email, username, password });
       if (sessionGenRef.current !== gen) return;
@@ -165,13 +239,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const logout = useCallback(async () => {
+    const prevUserId = meProfileRef.current?.user.id;
     sessionGenRef.current += 1;
     meProfileRef.current = null;
     lastFetchedAtRef.current = 0;
     inFlightRefreshRef.current = null;
+    setStartupError(null);
+    setOfflineMode(false);
+    setOfflineCachedAt(null);
     invalidateAuthSession();
     const { refreshToken } = await getTokens();
     await clearTokens();
+    await clearOfflineCaches(prevUserId);
     setUser(null);
     setMeProfile(null);
     if (refreshToken) {
@@ -184,6 +263,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     lastFetchedAtRef.current = Date.now();
     setMeProfile(profile);
     setUser(profile.user);
+    setOfflineMode(false);
+    setOfflineCachedAt(null);
+    void saveCachedProfile(profile);
   }, []);
 
   const contextValue = useMemo<AuthContextValue>(
@@ -191,6 +273,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       user,
       meProfile,
       loading,
+      startupError,
+      offlineMode,
+      offlineCachedAt,
+      retryStartup,
       ageVerified,
       confirmAge,
       login,
@@ -203,6 +289,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       user,
       meProfile,
       loading,
+      startupError,
+      offlineMode,
+      offlineCachedAt,
+      retryStartup,
       ageVerified,
       confirmAge,
       login,

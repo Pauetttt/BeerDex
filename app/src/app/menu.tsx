@@ -36,7 +36,7 @@ export default function MenuScreen() {
   }
 
   const beersRegistered = meProfile?.stats.beersRegistered ?? 0;
-  const beersTotal = meProfile?.stats.beersTotal ?? 473;
+  const beersTotal = meProfile?.stats.beersTotal ?? 675;
   const achUnlocked = meProfile?.stats.achievementsUnlocked ?? 0;
   const achTotal = meProfile?.stats.achievementsTotal ?? 110;
   const chapasBalance = user?.chapas ?? 0;
@@ -163,23 +163,18 @@ export default function MenuScreen() {
             ]}
           >
             <LinearGradient
-              colors={GRADIENTS.unlocked}
+              colors={GRADIENTS.card}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
-              style={[
-                styles.menuCard,
-                styles.menuCardPrimary,
-                { borderColor: theme.border },
-                SHADOWS.card,
-              ]}
+              style={[styles.menuCard, { borderColor: theme.border }, SHADOWS.card]}
             >
-              <LinearGradient colors={theme.gradientBtn} style={styles.iconBoxPrimary}>
-                <Ionicons name="beer" size={28} color={COLORS.bg} />
-              </LinearGradient>
+              <View style={[styles.iconBox, { borderColor: theme.border }]}>
+                <Ionicons name="beer" size={26} color={theme.bright} />
+              </View>
               <View style={styles.cardBody}>
                 <Text style={styles.cardTitle}>BeerDex</Text>
                 <Text style={styles.cardDesc} numberOfLines={2}>
-                  Explora 41 marcas reales, gira fichas 3D y amplía tus fotos
+                  Explora 100 marcas reales, gira fichas 3D y amplía tus fotos
                 </Text>
                 <View
                   style={[
@@ -192,7 +187,7 @@ export default function MenuScreen() {
                   </Text>
                 </View>
               </View>
-              <View style={[styles.chevronCirclePrimary, { backgroundColor: theme.tintBg }]}>
+              <View style={styles.chevronCircle}>
                 <Ionicons name="chevron-forward" size={20} color={theme.bright} />
               </View>
             </LinearGradient>
@@ -206,14 +201,10 @@ export default function MenuScreen() {
             ]}
           >
             <LinearGradient
-              colors={GRADIENTS.unlocked}
+              colors={GRADIENTS.card}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
-              style={[
-                styles.menuCard,
-                { borderColor: theme.border },
-                SHADOWS.card,
-              ]}
+              style={[styles.menuCard, { borderColor: theme.border }, SHADOWS.card]}
             >
               <View style={[styles.iconBox, { borderColor: theme.border }]}>
                 <Ionicons name="shield-half" size={26} color={theme.bright} />
@@ -253,7 +244,7 @@ export default function MenuScreen() {
               colors={GRADIENTS.card}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
-              style={[styles.menuCard, SHADOWS.card]}
+              style={[styles.menuCard, { borderColor: theme.border }, SHADOWS.card]}
             >
               <View style={[styles.iconBox, { borderColor: theme.border }]}>
                 <Ionicons name="storefront" size={26} color={theme.bright} />
@@ -275,7 +266,7 @@ export default function MenuScreen() {
                 </View>
               </View>
               <View style={styles.chevronCircle}>
-                <Ionicons name="chevron-forward" size={20} color={COLORS.textSecondary} />
+                <Ionicons name="chevron-forward" size={20} color={theme.bright} />
               </View>
             </LinearGradient>
           </Pressable>
@@ -291,9 +282,9 @@ export default function MenuScreen() {
               colors={GRADIENTS.card}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
-              style={[styles.menuCard, SHADOWS.card]}
+              style={[styles.menuCard, { borderColor: theme.border }, SHADOWS.card]}
             >
-              <View style={styles.iconBox}>
+              <View style={[styles.iconBox, { borderColor: theme.border }]}>
                 <Ionicons name="trophy" size={26} color={theme.bright} />
               </View>
               <View style={styles.cardBody}>
@@ -313,7 +304,7 @@ export default function MenuScreen() {
                 </View>
               </View>
               <View style={styles.chevronCircle}>
-                <Ionicons name="chevron-forward" size={20} color={COLORS.textSecondary} />
+                <Ionicons name="chevron-forward" size={20} color={theme.bright} />
               </View>
             </LinearGradient>
           </Pressable>
@@ -329,9 +320,9 @@ export default function MenuScreen() {
               colors={GRADIENTS.card}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
-              style={[styles.menuCard, SHADOWS.card]}
+              style={[styles.menuCard, { borderColor: theme.border }, SHADOWS.card]}
             >
-              <View style={styles.iconBox}>
+              <View style={[styles.iconBox, { borderColor: theme.border }]}>
                 <Ionicons name="people" size={26} color={theme.bright} />
               </View>
               <View style={styles.cardBody}>
@@ -351,7 +342,7 @@ export default function MenuScreen() {
                 </View>
               </View>
               <View style={styles.chevronCircle}>
-                <Ionicons name="chevron-forward" size={20} color={COLORS.textSecondary} />
+                <Ionicons name="chevron-forward" size={20} color={theme.bright} />
               </View>
             </LinearGradient>
           </Pressable>
@@ -544,10 +535,6 @@ const styles = StyleSheet.create({
     gap: SPACING.md,
     minHeight: 112,
   },
-  menuCardPrimary: {
-    borderColor: COLORS.borderGold,
-    borderWidth: 1.5,
-  },
   pressed: {
     opacity: 0.88,
     transform: [{ scale: 0.99 }],
@@ -559,13 +546,6 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.elevated,
     borderWidth: 1,
     borderColor: COLORS.borderStrong,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconBoxPrimary: {
-    width: 54,
-    height: 54,
-    borderRadius: RADIUS.lg,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -598,14 +578,6 @@ const styles = StyleSheet.create({
     color: COLORS.amberBright,
     fontSize: 11,
     fontWeight: '800',
-  },
-  chevronCirclePrimary: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: COLORS.amberBg,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   chevronCircle: {
     width: 32,

@@ -1,10 +1,58 @@
-const CACHE_NAME = 'beerdex-pwa-v14';
+const CACHE_NAME = 'beerdex-pwa-v17';
+const NAVIGATE_TIMEOUT_MS = 3500;
 const PRECACHE_URLS = [
   '/',
   '/manifest.json',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
 ];
+
+function buildOfflineFallbackResponse() {
+  const html = `<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>BeerDex — Sin conexión</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0C0908; color: #FAF4EC; font-family: system-ui, -apple-system, sans-serif; padding: 24px; text-align: center; }
+    .card { max-width: 360px; background: #191310; border: 1px solid rgba(246,196,83,0.35); border-radius: 18px; padding: 24px; }
+    h1 { font-size: 20px; margin: 0 0 10px; color: #FFD066; }
+    p { font-size: 14px; line-height: 1.5; color: #D7CCC0; margin: 0 0 18px; }
+    button { background: #ECA12A; color: #0C0908; border: 0; border-radius: 12px; padding: 12px 18px; font-weight: 800; font-size: 14px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Sin conexión con BeerDex</h1>
+    <p>No hemos podido conectar con el servidor. Comprueba tu red e inténtalo de nuevo.</p>
+    <button onclick="window.location.reload()">Reintentar</button>
+  </div>
+</body>
+</html>`;
+  return new Response(html, {
+    status: 503,
+    headers: { 'Content-Type': 'text/html; charset=utf-8' },
+  });
+}
+
+async function fetchNavigationWithTimeout(request) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), NAVIGATE_TIMEOUT_MS);
+  try {
+    const res = await fetch(request, { signal: controller.signal });
+    if (res && res.ok) {
+      const clone = res.clone();
+      caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+    }
+    return res;
+  } catch {
+    const cached = (await caches.match(request)) || (await caches.match('/'));
+    return cached || buildOfflineFallbackResponse();
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -41,17 +89,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then((res) => {
-          if (res && res.ok) {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-          }
-          return res;
-        })
-        .catch(() => caches.match(request).then((c) => c || caches.match('/')))
-    );
+    event.respondWith(fetchNavigationWithTimeout(request));
     return;
   }
 
@@ -59,13 +97,15 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       caches.match(request).then((cached) => {
         if (cached) return cached;
-        return fetch(request).then((res) => {
-          if (res && res.ok) {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-          }
-          return res;
-        });
+        return fetch(request)
+          .then((res) => {
+            if (res && res.ok) {
+              const clone = res.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+            }
+            return res;
+          })
+          .catch(() => cached || Response.error());
       })
     );
     return;
@@ -86,7 +126,7 @@ self.addEventListener('fetch', (event) => {
             }
             return res;
           })
-          .catch(() => cached);
+          .catch(() => cached || Response.error());
         return cached || fetchPromise;
       })
     );

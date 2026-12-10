@@ -21,13 +21,16 @@ import {
   BRANDS_SEED,
   EXTRA_BARCODE_TO_BEER_NAME,
   isValidEan,
+  isValidEan8,
   isValidEan13,
   seedDatabase,
   TOTAL_SEEDED_BEERS,
 } from '../src/db/seedData';
 import {
   parseGeminiAntiCheatResponse,
+  setAntiCheatAdaptiveForTest,
   setAntiCheatEvaluatorForTest,
+  setAntiCheatRandomForTest,
   verifyBeerFrameWithGemini,
 } from '../src/services/antiCheatService';
 import { backfillUserChapasIfNeeded } from '../src/services/profileService';
@@ -66,7 +69,7 @@ describe('BeerDex Backend API & Achievement Engine', () => {
     const summary2 = await seedDatabase(db); // Verificar idempotencia
 
     expect(summary1).toEqual(summary2);
-    expect(summary1.brands).toBe(41);
+    expect(summary1.brands).toBe(100);
     expect(summary1.beers).toBe(TOTAL_SEEDED_BEERS);
     expect(summary1.achievements).toBe(110);
     expect(summary1.titles).toBe(39);
@@ -102,11 +105,11 @@ describe('BeerDex Backend API & Achievement Engine', () => {
     const beers = await db.select().from(schema.beers);
     expect(beers.length).toBe(TOTAL_SEEDED_BEERS);
     for (const beer of beers) {
-      expect(isValidEan13(beer.barcode)).toBe(true);
+      expect(isValidEan13(beer.barcode) || isValidEan8(beer.barcode)).toBe(true);
       expect(beer.shortHistory.length).toBeGreaterThanOrEqual(120);
       expect(beer.shortHistory.length).toBeLessThanOrEqual(150);
     }
-    expect(BRANDS_SEED.length).toBe(41);
+    expect(BRANDS_SEED.length).toBe(100);
 
     const requiredNewBrands = [
       'El Águila',
@@ -135,6 +138,65 @@ describe('BeerDex Backend API & Achievement Engine', () => {
       'Sapporo',
       'Super Bock',
       'Sagres',
+      'Buckler',
+      'Rosa Blanca',
+      '18/70',
+      "DouGall's",
+      'Arriaca',
+      'La Cibeles',
+      'Tyris',
+      'Grimbergen',
+      'Hoegaarden',
+      'Chimay',
+      'Duvel',
+      'La Chouffe',
+      'Erdinger',
+      'Weihenstephaner',
+      'Warsteiner',
+      "Beck's",
+      'Birra Moretti',
+      'Ichnusa',
+      '1664',
+      'Grolsch',
+      "Murphy's",
+      "Fuller's",
+      'Budweiser Budvar',
+      'Founders',
+      'Lagunitas',
+      'Blue Moon',
+      'Sol',
+      'Quilmes',
+      'Kirin',
+      'Tsingtao',
+      'Steinburg',
+      'Argus',
+      'Estrella del Sur',
+      'Skol',
+      'Basqueland',
+      'Affligem',
+      'Tripel Karmeliet',
+      'Pauwel Kwak',
+      'Westmalle',
+      'Rochefort',
+      'Lindemans',
+      'Hofbräu München',
+      'Augustiner',
+      'Spaten',
+      'Löwenbräu',
+      'Krombacher',
+      'Bitburger',
+      'Kilkenny',
+      'Samuel Smith',
+      'Kozel',
+      'Menabrea',
+      "Foster's",
+      'Sierra Nevada',
+      'Coors',
+      'Miller',
+      'Dos Equis',
+      'Cusqueña',
+      'Tiger',
+      'Singha',
     ];
     const seedNames = new Set(BRANDS_SEED.map((b) => b.name));
     for (const name of requiredNewBrands) {
@@ -151,7 +213,7 @@ describe('BeerDex Backend API & Achievement Engine', () => {
     expect(BARCODE_TO_BEER_NAME['8411090115093']?.brandName).toBe('El Águila');
     expect(BARCODE_TO_BEER_NAME['8411090617269']?.brandName).toBe('El Águila');
 
-    expect(TOTAL_SEEDED_BEERS).toBe(473);
+    expect(TOTAL_SEEDED_BEERS).toBe(675);
     const allCodes = new Set<string>();
     let totalExtraCount = 0;
     let lataCount = 0;
@@ -167,7 +229,7 @@ describe('BeerDex Backend API & Achievement Engine', () => {
 
     for (const brand of BRANDS_SEED) {
       for (const beer of brand.beers) {
-        expect(isValidEan13(beer.barcode)).toBe(true);
+        expect(isValidEan13(beer.barcode) || isValidEan8(beer.barcode)).toBe(true);
         expect(allCodes.has(beer.barcode)).toBe(false);
         allCodes.add(beer.barcode);
         for (const extra of beer.extraBarcodes ?? []) {
@@ -367,8 +429,10 @@ describe('BeerDex Backend API & Achievement Engine', () => {
       ['8410793033840', 'Voll-Damm Doble Malta Botellín'],
       ['8411090106251', 'Cruzcampo Pilsen Botellín'],
       ['8411090310139', 'Cruzcampo 0,0 Lata'],
-      ['018200001819', 'Budweiser Original Botellín'],
-      ['07289440', 'Amstel Light Botellín'],
+      // 018200001819 corresponde a pack/lata 355ml según la auditoría de Budweiser
+      ['018200001819', 'Budweiser Original Lata'],
+      // 08780936 es UPC-E verificado de Coors Original Botellín (07289440 correspondía a 4x6x355ml retirada de Amstel Light)
+      ['08780936', 'Coors Original Botellín'],
       ['01840623', 'Budweiser Select Botellín'],
       ['08412598004964', '1906 Reserva Especial Botellín'],
       ['8410793173119', 'Keler 18 Litrona'],
@@ -382,6 +446,23 @@ describe('BeerDex Backend API & Achievement Engine', () => {
       ['8008440246004', 'Asahi Super Dry Botellín'],
       ['0080157175240', 'Paulaner Oktoberfest Bier Litrona'],
       ['5410228201236', 'Leffe Brune Lata'],
+      // Regresión auditoría 1x1 de códigos de barras
+      ['8412598005831', 'Estrella Galicia Especial Botellín'],
+      ['8412598000089', 'Estrella Galicia Especial Lata'],
+      ['8412598008801', 'Estrella Galicia Sin Gluten Lata'],
+      ['8413681300864', 'Alhambra Reserva 1925 Botellín'],
+      ['8413681308655', 'Alhambra Reserva 1925 Lata'],
+      ['8410655006890', 'San Miguel Radler Limón Lata'],
+      ['8411090101331', 'Cruzcampo Pilsen Lata'],
+      ['8411090614350', 'Cruzcampo Radler Limón Lata'],
+      ['8008440210920', 'Peroni Original Etiqueta Roja Botellín'],
+      ['8008440249012', 'Kozel Dark Tmavý Botellín'],
+      ['4072700001089', 'Spaten Oktoberfestbier Botellín'],
+      ['54004207', 'Guinness Special Export Stout Botellín'],
+      ['84107282', 'Moritz Epidor Tostada Botellín'],
+      ['4002103000037', 'Erdinger Weißbier Dunkel Botellín'],
+      ['5000213008232', 'Guinness Foreign Extra Stout Botellín'],
+      ['8480000664631', 'Steinburg Clásica Lata'],
     ];
 
     for (const [code, expectedName] of packAndFormatCases) {
@@ -1604,5 +1685,463 @@ describe('BeerDex Backend API & Achievement Engine', () => {
     expect(upgradeAchRelic.status).toBe(200);
     expect(upgradeAchRelic.body.newLevel).toBe(2);
     expect(upgradeAchRelic.body.upgradeCostPaid).toBe(250);
+  });
+
+  it('soporta JSON compacto y cascada gratuita Gemini 429 -> Cloudflare Workers AI REST', async () => {
+    const compactBlocked = parseGeminiAntiCheatResponse('{"s":true,"t":"pantalla"}');
+    expect(compactBlocked.allowed).toBe(false);
+    expect(compactBlocked.es_pantalla).toBe(true);
+    expect(compactBlocked.tipo_detectado).toBe('pantalla');
+
+    const compactAllowed = parseGeminiAntiCheatResponse('{"s":false,"t":"lata"}');
+    expect(compactAllowed.allowed).toBe(true);
+    expect(compactAllowed.es_pantalla).toBe(false);
+    expect(compactAllowed.tipo_detectado).toBe('lata');
+
+    const prevNodeEnv = process.env.NODE_ENV;
+    const prevGeminiKey = env.gemini.apiKey;
+    env.gemini.apiKey = 'fake_gemini_key';
+    setRuntimeBindings({
+      getEnv: () => ({
+        NODE_ENV: 'production',
+        JWT_SECRET: process.env.JWT_SECRET,
+        JWT_REFRESH_SECRET: process.env.JWT_REFRESH_SECRET,
+        GEMINI_API_KEY: 'fake_gemini_key',
+        CLOUDFLARE_ACCOUNT_ID: 'cf_acc_test_123',
+        CLOUDFLARE_API_TOKEN: 'cf_tok_test_456',
+      }),
+    });
+
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 429,
+        text: async () => 'Quota exceeded',
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          success: true,
+          result: {
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({ s: false, t: 'botella' }),
+                },
+              },
+            ],
+          },
+        }),
+      });
+
+    vi.stubGlobal('fetch', mockFetch);
+    try {
+      const healthRes = await request(app).get('/api/health');
+      expect(healthRes.status).toBe(200);
+      expect(healthRes.body.antiCheat).toBe('gemini+workers-ai');
+
+      process.env.NODE_ENV = 'production';
+      const result = await verifyBeerFrameWithGemini({ base64: TINY_JPEG_BASE64 });
+      expect(result.allowed).toBe(true);
+      expect(result.es_pantalla).toBe(false);
+      expect(result.tipo_detectado).toBe('botella');
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+
+      const [firstUrl] = mockFetch.mock.calls[0] as [string, RequestInit];
+      const [secondUrl, secondInit] = mockFetch.mock.calls[1] as [string, RequestInit];
+      expect(firstUrl).toContain('generativelanguage.googleapis.com');
+      expect(secondUrl).toBe(
+        'https://api.cloudflare.com/client/v4/accounts/cf_acc_test_123/ai/run/@cf/google/gemma-4-26b-a4b-it'
+      );
+      expect((secondInit.headers as Record<string, string>).Authorization).toBe(
+        'Bearer cf_tok_test_456'
+      );
+      const cfBody = JSON.parse(String(secondInit.body));
+      expect(cfBody.max_completion_tokens).toBe(40);
+    } finally {
+      process.env.NODE_ENV = prevNodeEnv;
+      env.gemini.apiKey = prevGeminiKey;
+      setRuntimeBindings(null);
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('penaliza durante 1 hora tras 5 intentos falsos seguidos y ahorra 0 llamadas IA durante el bloqueo', async () => {
+    const db = getDb();
+
+    const regPenaltyUser = await request(app).post('/api/auth/register').send({
+      email: 'penalty_tester@beerdex.local',
+      username: 'PenaltyTester',
+      password: 'password123',
+    });
+    expect(regPenaltyUser.status).toBe(201);
+    const penaltyToken = regPenaltyUser.body.accessToken as string;
+    const penaltyUserId = regPenaltyUser.body.user.id as string;
+
+    const createTabernaRes = await request(app)
+      .post('/api/tabernas')
+      .set('Authorization', `Bearer ${penaltyToken}`)
+      .send({ name: 'Taberna Penalizacion', description: '', visibility: 'public', minBeers: 0 });
+    // El usuario nuevo tiene 0 chapas; ajustamos saldo o verificamos directo si necesita 100 chapas
+    let tabernaId: string | null = createTabernaRes.status === 201 ? createTabernaRes.body.taberna.id : null;
+    if (!tabernaId) {
+      await db
+        .update(schema.users)
+        .set({ chapas: 200 })
+        .where(eq(schema.users.id, penaltyUserId));
+      const retryTaberna = await request(app)
+        .post('/api/tabernas')
+        .set('Authorization', `Bearer ${penaltyToken}`)
+        .send({ name: 'Taberna Penalizacion', description: '', visibility: 'public', minBeers: 0 });
+      expect(retryTaberna.status).toBe(201);
+      tabernaId = retryTaberna.body.taberna.id as string;
+    }
+
+    const beerTarget = allSeededBeers[0];
+    const beerTarget2 = allSeededBeers[1];
+    let evalCalls = 0;
+
+    try {
+      // 1) 4 fallos seguidos -> 422 con consecutiveFails 1..4 y remainingAttempts 4..1
+      setAntiCheatEvaluatorForTest(async () => {
+        evalCalls += 1;
+        return {
+          allowed: false,
+          es_pantalla: true,
+          tipo_detectado: 'pantalla',
+          confianza: 0.99,
+          motivo: 'Pantalla en prueba',
+        };
+      });
+
+      for (let i = 1; i <= 4; i += 1) {
+        const res = await request(app)
+          .post('/api/beers/verify-scan')
+          .set('Authorization', `Bearer ${penaltyToken}`)
+          .send({ code: beerTarget.barcode, frameBase64: TINY_JPEG_BASE64 });
+        expect(res.status).toBe(422);
+        expect(res.body.antiCheatBlocked).toBe(true);
+        expect(res.body.consecutiveFails).toBe(i);
+        expect(res.body.remainingAttempts).toBe(5 - i);
+      }
+
+      // 2) 1 verificación válida -> 200 y resetea el contador de fallos consecutivos a 0
+      setAntiCheatEvaluatorForTest(async () => {
+        evalCalls += 1;
+        return {
+          allowed: true,
+          es_pantalla: false,
+          tipo_detectado: 'botella',
+          confianza: 0.99,
+          motivo: 'Botella real',
+        };
+      });
+
+      const okRes = await request(app)
+        .post('/api/beers/verify-scan')
+        .set('Authorization', `Bearer ${penaltyToken}`)
+        .send({ code: beerTarget.barcode, frameBase64: TINY_JPEG_BASE64 });
+      expect(okRes.status).toBe(200);
+      const validTokenBeforePenalty = okRes.body.scanVerificationToken as string;
+      expect(validTokenBeforePenalty).toBeTypeOf('string');
+
+      const [userAfterReset] = await db
+        .select({
+          fails: schema.users.antiCheatConsecutiveFails,
+          until: schema.users.antiCheatBlockedUntil,
+        })
+        .from(schema.users)
+        .where(eq(schema.users.id, penaltyUserId));
+      expect(userAfterReset.fails).toBe(0);
+      expect(userAfterReset.until).toBeNull();
+
+      // 3) 5 fallos seguidos -> los 4 primeros 422, el 5.º devuelve 429 con bloqueo de 1 hora
+      setAntiCheatEvaluatorForTest(async () => {
+        evalCalls += 1;
+        return {
+          allowed: false,
+          es_pantalla: true,
+          tipo_detectado: 'pantalla',
+          confianza: 0.99,
+          motivo: 'Pantalla repetida',
+        };
+      });
+
+      for (let i = 1; i <= 4; i += 1) {
+        const res = await request(app)
+          .post('/api/beers/verify-scan')
+          .set('Authorization', `Bearer ${penaltyToken}`)
+          .send({ code: beerTarget.barcode, frameBase64: TINY_JPEG_BASE64 });
+        expect(res.status).toBe(422);
+        expect(res.body.consecutiveFails).toBe(i);
+      }
+
+      const fifthFail = await request(app)
+        .post('/api/beers/verify-scan')
+        .set('Authorization', `Bearer ${penaltyToken}`)
+        .send({ code: beerTarget.barcode, frameBase64: TINY_JPEG_BASE64 });
+      expect(fifthFail.status).toBe(429);
+      expect(fifthFail.body.antiCheatBlocked).toBe(true);
+      expect(fifthFail.body.antiCheatPenaltyActive).toBe(true);
+      expect(fifthFail.body.retryAfterSeconds).toBeGreaterThan(3500);
+      expect(new Date(fifthFail.body.blockedUntil).getTime()).toBeGreaterThan(
+        Date.now() + 55 * 60 * 1000
+      );
+
+      // 4) Durante la hora de penalización, ningún endpoint de registro consume IA y todos responden 429
+      const callsDuringPenalty = evalCalls;
+
+      const lookupBlocked = await request(app)
+        .get(`/api/beers/barcode/${beerTarget2.barcode}`)
+        .set('Authorization', `Bearer ${penaltyToken}`);
+      expect(lookupBlocked.status).toBe(429);
+
+      const verifyBlocked = await request(app)
+        .post('/api/beers/verify-scan')
+        .set('Authorization', `Bearer ${penaltyToken}`)
+        .send({ code: beerTarget2.barcode, frameBase64: TINY_JPEG_BASE64 });
+      expect(verifyBlocked.status).toBe(429);
+      expect(verifyBlocked.body.antiCheatPenaltyActive).toBe(true);
+
+      const registerBlocked = await request(app)
+        .post('/api/beers/register')
+        .set('Authorization', `Bearer ${penaltyToken}`)
+        .send({
+          beerId: beerTarget.id,
+          rating: 5,
+          photoBase64: TINY_JPEG_BASE64,
+          scanVerificationToken: validTokenBeforePenalty,
+        });
+      expect(registerBlocked.status).toBe(429);
+
+      const tabernaScanBlocked = await request(app)
+        .post(`/api/tabernas/${tabernaId}/scan`)
+        .set('Authorization', `Bearer ${penaltyToken}`)
+        .send({ code: beerTarget2.barcode, frameBase64: TINY_JPEG_BASE64 });
+      expect(tabernaScanBlocked.status).toBe(429);
+
+      expect(evalCalls).toBe(callsDuringPenalty);
+
+      // 5) Cuando expira la hora de bloqueo, vuelve a poder verificar y registrar
+      await db
+        .update(schema.users)
+        .set({ antiCheatBlockedUntil: new Date(Date.now() - 1000) })
+        .where(eq(schema.users.id, penaltyUserId));
+
+      setAntiCheatEvaluatorForTest(async () => {
+        evalCalls += 1;
+        return {
+          allowed: true,
+          es_pantalla: false,
+          tipo_detectado: 'lata',
+          confianza: 0.98,
+          motivo: 'Lata real tras expirar bloqueo',
+        };
+      });
+
+      const afterExpiryVerify = await request(app)
+        .post('/api/beers/verify-scan')
+        .set('Authorization', `Bearer ${penaltyToken}`)
+        .send({ code: beerTarget.barcode, frameBase64: TINY_JPEG_BASE64 });
+      expect(afterExpiryVerify.status).toBe(200);
+
+      const afterExpiryRegister = await request(app)
+        .post('/api/beers/register')
+        .set('Authorization', `Bearer ${penaltyToken}`)
+        .send({
+          beerId: afterExpiryVerify.body.beer.id,
+          rating: 4,
+          photoBase64: TINY_JPEG_BASE64,
+          scanVerificationToken: afterExpiryVerify.body.scanVerificationToken,
+        });
+      expect(afterExpiryRegister.status).toBe(201);
+      trackUploadUrl(afterExpiryRegister.body.userBeer.photoUrl);
+    } finally {
+      setAntiCheatEvaluatorForTest(null);
+      await db.delete(schema.users).where(eq(schema.users.id, penaltyUserId));
+    }
+  });
+
+  it('aplica verificación adaptativa por riesgo (cuenta nueva, ráfaga, muestreo 25 %, vigilancia 14 días y subida manual)', async () => {
+    const db = getDb();
+    const regAdaptive = await request(app).post('/api/auth/register').send({
+      email: 'adaptive_tester@beerdex.local',
+      username: 'AdaptiveTester',
+      password: 'password123',
+    });
+    expect(regAdaptive.status).toBe(201);
+    const adaptiveToken = regAdaptive.body.accessToken as string;
+    const adaptiveUserId = regAdaptive.body.user.id as string;
+
+    let evalCalls = 0;
+    let shouldBlockNext = false;
+
+    setAntiCheatAdaptiveForTest(true);
+    setAntiCheatEvaluatorForTest(async () => {
+      evalCalls += 1;
+      if (shouldBlockNext) {
+        return {
+          allowed: false,
+          es_pantalla: true,
+          tipo_detectado: 'pantalla',
+          confianza: 0.99,
+          motivo: 'Pantalla detectada en prueba adaptativa',
+        };
+      }
+      return {
+        allowed: true,
+        es_pantalla: false,
+        tipo_detectado: 'botella',
+        confianza: 0.99,
+        motivo: 'Botella real verificada',
+      };
+    });
+
+    try {
+      // 1) Cuenta nueva (< 5 cervezas): siempre pasa por IA aunque random >= 0.25
+      setAntiCheatRandomForTest(() => 0.99);
+      const newAccRes = await request(app)
+        .post('/api/beers/verify-scan')
+        .set('Authorization', `Bearer ${adaptiveToken}`)
+        .send({ code: allSeededBeers[5].barcode, frameBase64: TINY_JPEG_BASE64 });
+      expect(newAccRes.status).toBe(200);
+      expect(newAccRes.body.antiCheat.reason).toBe('new_account');
+      expect(newAccRes.body.antiCheat.verified).toBe(true);
+      expect(evalCalls).toBe(1);
+
+      // 2) Usuario fiable (>= 5 cervezas, sin ráfaga ni vigilancia) con random 0.99 -> omite IA y permite registrar
+      await db.insert(schema.userBeers).values(
+        allSeededBeers.slice(0, 5).map((b) => ({
+          userId: adaptiveUserId,
+          beerId: b.id,
+          photoUrl: '/uploads/trusted-seed.jpg',
+          rating: 4,
+        }))
+      );
+      await db
+        .update(schema.users)
+        .set({
+          recentScanWindowCount: 0,
+          lastScanVerifiedAt: null,
+          antiCheatConsecutiveFails: 0,
+          antiCheatWatchUntil: null,
+        })
+        .where(eq(schema.users.id, adaptiveUserId));
+
+      const skipRes1 = await request(app)
+        .post('/api/beers/verify-scan')
+        .set('Authorization', `Bearer ${adaptiveToken}`)
+        .send({ code: allSeededBeers[5].barcode, frameBase64: TINY_JPEG_BASE64 });
+      expect(skipRes1.status).toBe(200);
+      expect(skipRes1.body.antiCheat.adaptiveSkip).toBe(true);
+      expect(skipRes1.body.antiCheat.reason).toBe('trusted_skip');
+      expect(skipRes1.body.scanVerificationToken).toBeTypeOf('string');
+      expect(evalCalls).toBe(1);
+
+      const regWithSkippedToken = await request(app)
+        .post('/api/beers/register')
+        .set('Authorization', `Bearer ${adaptiveToken}`)
+        .send({
+          beerId: skipRes1.body.beer.id,
+          rating: 5,
+          photoBase64: TINY_JPEG_BASE64,
+          scanVerificationToken: skipRes1.body.scanVerificationToken,
+        });
+      expect(regWithSkippedToken.status).toBe(201);
+      trackUploadUrl(regWithSkippedToken.body.userBeer.photoUrl);
+      expect(evalCalls).toBe(1);
+
+      // 3) Ráfaga (>= 2 escaneos en <= 15 min) -> el siguiente escaneo vuelve a exigir IA (burst)
+      const skipRes2 = await request(app)
+        .post('/api/beers/verify-scan')
+        .set('Authorization', `Bearer ${adaptiveToken}`)
+        .send({ code: allSeededBeers[6].barcode, frameBase64: TINY_JPEG_BASE64 });
+      expect(skipRes2.status).toBe(200);
+      expect(skipRes2.body.antiCheat.reason).toBe('trusted_skip');
+      expect(evalCalls).toBe(1);
+
+      const burstRes = await request(app)
+        .post('/api/beers/verify-scan')
+        .set('Authorization', `Bearer ${adaptiveToken}`)
+        .send({ code: allSeededBeers[7].barcode, frameBase64: TINY_JPEG_BASE64 });
+      expect(burstRes.status).toBe(200);
+      expect(burstRes.body.antiCheat.reason).toBe('burst');
+      expect(burstRes.body.antiCheat.verified).toBe(true);
+      expect(evalCalls).toBe(2);
+
+      // 4) Muestreo aleatorio 25 % (random < 0.25) -> ejecuta IA (random_sample)
+      await db
+        .update(schema.users)
+        .set({ recentScanWindowCount: 0, lastScanVerifiedAt: null })
+        .where(eq(schema.users.id, adaptiveUserId));
+      setAntiCheatRandomForTest(() => 0.1);
+
+      const sampleRes = await request(app)
+        .post('/api/beers/verify-scan')
+        .set('Authorization', `Bearer ${adaptiveToken}`)
+        .send({ code: allSeededBeers[8].barcode, frameBase64: TINY_JPEG_BASE64 });
+      expect(sampleRes.status).toBe(200);
+      expect(sampleRes.body.antiCheat.reason).toBe('random_sample');
+      expect(sampleRes.body.antiCheat.verified).toBe(true);
+      expect(evalCalls).toBe(3);
+
+      // 5) 1 fallo antitrampas activa vigilancia de 14 días (watch_active) incluso con consecutiveFails=0
+      shouldBlockNext = true;
+      const failWatchRes = await request(app)
+        .post('/api/beers/verify-scan')
+        .set('Authorization', `Bearer ${adaptiveToken}`)
+        .send({ code: allSeededBeers[9].barcode, frameBase64: TINY_JPEG_BASE64 });
+      expect(failWatchRes.status).toBe(422);
+      expect(evalCalls).toBe(4);
+
+      const [userWatchRow] = await db
+        .select({ watchUntil: schema.users.antiCheatWatchUntil })
+        .from(schema.users)
+        .where(eq(schema.users.id, adaptiveUserId));
+      expect(userWatchRow.watchUntil).not.toBeNull();
+      expect(new Date(userWatchRow.watchUntil!).getTime()).toBeGreaterThan(
+        Date.now() + 13 * 24 * 60 * 60 * 1000
+      );
+
+      shouldBlockNext = false;
+      await db
+        .update(schema.users)
+        .set({
+          antiCheatConsecutiveFails: 0,
+          recentScanWindowCount: 0,
+          lastScanVerifiedAt: null,
+        })
+        .where(eq(schema.users.id, adaptiveUserId));
+      setAntiCheatRandomForTest(() => 0.99);
+
+      const watchedRes = await request(app)
+        .post('/api/beers/verify-scan')
+        .set('Authorization', `Bearer ${adaptiveToken}`)
+        .send({ code: allSeededBeers[9].barcode, frameBase64: TINY_JPEG_BASE64 });
+      expect(watchedRes.status).toBe(200);
+      expect(watchedRes.body.antiCheat.reason).toBe('watch_active');
+      expect(watchedRes.body.antiCheat.verified).toBe(true);
+      expect(evalCalls).toBe(5);
+
+      // 6) Subida manual sin scanVerificationToken siempre valida la foto con IA (100 %)
+      const manualRes = await request(app)
+        .post('/api/beers/register')
+        .set('Authorization', `Bearer ${adaptiveToken}`)
+        .send({
+          beerId: allSeededBeers[10].id,
+          rating: 4,
+          photoBase64: TINY_JPEG_BASE64,
+        });
+      expect(manualRes.status).toBe(201);
+      trackUploadUrl(manualRes.body.userBeer.photoUrl);
+      expect(evalCalls).toBe(6);
+    } finally {
+      setAntiCheatAdaptiveForTest(null);
+      setAntiCheatRandomForTest(null);
+      setAntiCheatEvaluatorForTest(null);
+      await db.delete(schema.users).where(eq(schema.users.id, adaptiveUserId));
+    }
   });
 });

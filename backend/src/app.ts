@@ -71,16 +71,23 @@ app.get('/', (_req, res) => {
 });
 
 app.get('/api/health', (_req, res) => {
+  const geminiReady = isGeminiConfigured();
+  const workersAiReady = isWorkersAiConfigured();
+  const antiCheat =
+    geminiReady && workersAiReady
+      ? 'gemini+workers-ai'
+      : geminiReady
+        ? 'gemini'
+        : workersAiReady
+          ? 'workers-ai'
+          : 'disabled';
+
   res.json({
     ok: true,
     service: 'beerdex-api',
     driver: getDbDriver(),
     storage: getActiveStorageProvider(),
-    antiCheat: isGeminiConfigured()
-      ? 'gemini'
-      : isWorkersAiConfigured()
-        ? 'workers-ai'
-        : 'disabled',
+    antiCheat,
   });
 });
 

@@ -132,6 +132,11 @@ export const users = pgTable('users', {
   hasEquippedUnlockedTitle: boolean('has_equipped_unlocked_title').default(false).notNull(),
   hasRegisteredPack: boolean('has_registered_pack').default(false).notNull(),
   hasSubmittedSuggestion: boolean('has_submitted_suggestion').default(false).notNull(),
+  antiCheatConsecutiveFails: integer('anti_cheat_consecutive_fails').default(0).notNull(),
+  antiCheatBlockedUntil: timestamp('anti_cheat_blocked_until', { withTimezone: true }),
+  antiCheatWatchUntil: timestamp('anti_cheat_watch_until', { withTimezone: true }),
+  lastScanVerifiedAt: timestamp('last_scan_verified_at', { withTimezone: true }),
+  recentScanWindowCount: integer('recent_scan_window_count').default(0).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
 

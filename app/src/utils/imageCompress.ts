@@ -8,15 +8,21 @@ export interface CompressedImageResult {
   height: number;
 }
 
-const MAX_WIDTH = 600;
-const JPEG_QUALITY = 0.7;
+const PHOTO_MAX_WIDTH = 600;
+const PHOTO_JPEG_QUALITY = 0.7;
+const ANTICHEAT_MAX_WIDTH = 448;
+const ANTICHEAT_JPEG_QUALITY = 0.55;
 
-function compressOnWeb(uri: string): Promise<CompressedImageResult> {
+function compressOnWeb(
+  uri: string,
+  maxWidth: number,
+  quality: number
+): Promise<CompressedImageResult> {
   return new Promise((resolve, reject) => {
     const img = new window.Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
-      const targetWidth = img.width > MAX_WIDTH ? MAX_WIDTH : img.width;
+      const targetWidth = img.width > maxWidth ? maxWidth : img.width;
       const scale = targetWidth / img.width;
       const targetHeight = Math.max(1, Math.round(img.height * scale));
 
@@ -31,7 +37,7 @@ function compressOnWeb(uri: string): Promise<CompressedImageResult> {
       }
 
       ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
-      const dataUrl = canvas.toDataURL('image/jpeg', JPEG_QUALITY);
+      const dataUrl = canvas.toDataURL('image/jpeg', quality);
       resolve({
         uri: dataUrl,
         base64: dataUrl,
@@ -44,15 +50,19 @@ function compressOnWeb(uri: string): Promise<CompressedImageResult> {
   });
 }
 
-export async function compressBeerPhoto(uri: string): Promise<CompressedImageResult> {
+async function compressImage(
+  uri: string,
+  maxWidth: number,
+  quality: number
+): Promise<CompressedImageResult> {
   if (Platform.OS === 'web') {
-    return compressOnWeb(uri);
+    return compressOnWeb(uri, maxWidth, quality);
   }
 
-  const context = ImageManipulator.manipulate(uri, { maxWidth: MAX_WIDTH });
+  const context = ImageManipulator.manipulate(uri, { maxWidth });
   const rendered = await context.renderAsync();
   const saved = await rendered.saveAsync({
-    compress: JPEG_QUALITY,
+    compress: quality,
     format: SaveFormat.JPEG,
     base64: true,
   });
@@ -67,4 +77,18 @@ export async function compressBeerPhoto(uri: string): Promise<CompressedImageRes
     width: saved.width,
     height: saved.height,
   };
+}
+
+export async function compressBeerPhoto(uri: string): Promise<CompressedImageResult> {
+  return compressImage(uri, PHOTO_MAX_WIDTH, PHOTO_JPEG_QUALITY);
+}
+
+/** Comprime el fotograma de verificación antitrampas a 448 px para minimizar tokens visuales. */
+export async function compressAntiCheatFrame(uri: string): Promise<string | undefined> {
+  try {
+    const res = await compressImage(uri, ANTICHEAT_MAX_WIDTH, ANTICHEAT_JPEG_QUALITY);
+    return res.base64;
+  } catch {
+    return undefined;
+  }
 }

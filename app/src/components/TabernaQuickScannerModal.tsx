@@ -39,6 +39,7 @@ import {
   TabernaMissionDto,
   TabernaScanResponse,
 } from '../types/api';
+import { compressAntiCheatFrame } from '../utils/imageCompress';
 
 interface Props {
   visible: boolean;
@@ -98,6 +99,8 @@ export function TabernaQuickScannerModal({
   const [varietySearch, setVarietySearch] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [isAntiCheatError, setIsAntiCheatError] = useState(false);
+  const [isAntiCheatPenalty, setIsAntiCheatPenalty] = useState(false);
+  const [scanVerificationToken, setScanVerificationToken] = useState<string | null>(null);
 
   const resetScanner = useCallback(() => {
     scanLockRef.current = false;
@@ -107,6 +110,8 @@ export function TabernaQuickScannerModal({
     setVarietySearch('');
     setErrorMessage('');
     setIsAntiCheatError(false);
+    setIsAntiCheatPenalty(false);
+    setScanVerificationToken(null);
   }, []);
 
   useEffect(() => {
@@ -120,6 +125,7 @@ export function TabernaQuickScannerModal({
       if (res.status === 'needs_variety_confirm') {
         setScanResult(res);
         setVarietyOptions(res.brandBeers || []);
+        setScanVerificationToken(res.scanVerificationToken ?? null);
         setStep('variety_confirm');
         return;
       }
@@ -147,12 +153,18 @@ export function TabernaQuickScannerModal({
   );
 
   const submitScan = useCallback(
-    async (payload: { code?: string; beerId?: number; frameBase64?: string }) => {
+    async (payload: {
+      code?: string;
+      beerId?: number;
+      frameBase64?: string;
+      scanVerificationToken?: string;
+    }) => {
       if (payload.code !== undefined && !payload.code.trim()) return;
       scanLockRef.current = true;
       setStep('validating');
       setErrorMessage('');
       setIsAntiCheatError(false);
+      setIsAntiCheatPenalty(false);
 
       try {
         const res = await tabernasApi.scan(tabernaId, payload);
@@ -160,10 +172,15 @@ export function TabernaQuickScannerModal({
       } catch (err) {
         if (
           err instanceof ApiError &&
-          err.status === 422 &&
-          (err.data?.antiCheatBlocked || err.data?.es_pantalla)
+          (err.status === 422 || err.status === 429) &&
+          (err.data?.antiCheatBlocked ||
+            err.data?.es_pantalla ||
+            err.data?.antiCheatPenaltyActive)
         ) {
           setIsAntiCheatError(true);
+          setIsAntiCheatPenalty(
+            Boolean(err.data?.antiCheatPenaltyActive || err.status === 429)
+          );
         }
         setErrorMessage(
           err instanceof Error ? err.message : 'No se pudo validar el código de barras.'
@@ -189,10 +206,9 @@ export function TabernaQuickScannerModal({
     try {
       const snap = await cameraRef.current?.takePictureAsync({
         quality: 0.5,
-        base64: true,
       });
-      if (snap?.base64) {
-        capturedFrameBase64 = `data:image/jpeg;base64,${snap.base64}`;
+      if (snap?.uri) {
+        capturedFrameBase64 = await compressAntiCheatFrame(snap.uri);
       }
     } catch {
       // Continuar si el dispositivo no admite captura simultánea
@@ -418,7 +434,12 @@ export function TabernaQuickScannerModal({
                   .map((b) => (
                     <Pressable
                       key={b.id}
-                      onPress={() => void submitScan({ beerId: b.id })}
+                      onPress={() =>
+                        void submitScan({
+                          beerId: b.id,
+                          scanVerificationToken: scanVerificationToken ?? undefined,
+                        })
+                      }
                       style={styles.varietyRow}
                     >
                       <View style={{ flex: 1 }}>
@@ -447,12 +468,22 @@ export function TabernaQuickScannerModal({
               ]}
             >
               <Ionicons
-                name={isAntiCheatError ? 'warning' : 'alert-circle'}
+                name={
+                  isAntiCheatPenalty
+                    ? 'lock-closed'
+                    : isAntiCheatError
+                      ? 'warning'
+                      : 'alert-circle'
+                }
                 size={50}
                 color={COLORS.danger}
               />
               <Text style={[styles.resultTitle, { color: COLORS.danger }]}>
-                {isAntiCheatError ? '¡Aviso antitrampas!' : 'No se pudo completar'}
+                {isAntiCheatPenalty
+                  ? 'Penalización temporal activa'
+                  : isAntiCheatError
+                    ? '¡Aviso antitrampas!'
+                    : 'No se pudo completar'}
               </Text>
               <Text style={styles.resultMessage}>{errorMessage}</Text>
               <View style={styles.resultActions}>

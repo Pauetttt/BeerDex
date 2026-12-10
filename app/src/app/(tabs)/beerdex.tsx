@@ -1,4 +1,3 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -20,6 +19,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useAchievementToast } from '../../context/ToastContext';
 import { beerdexApi } from '../../services/api';
+import { loadCachedBeerDex, saveCachedBeerDex } from '../../services/offlineCache';
 import {
   COLORS,
   FONTS,
@@ -38,7 +38,6 @@ interface VisibleBrandEntry {
   filteredBeers: BeerDexItem[];
 }
 
-const BEERDEX_CACHE_KEY = 'beerdex_cache_v1';
 const BEERDEX_STALE_TTL_MS = 15_000;
 const STYLE_OPTIONS = ['all', 'Lager', 'Tostada', 'IPA', 'Negra', '0,0%', 'Trigo'] as const;
 
@@ -159,7 +158,7 @@ const BrandAccordionItem = React.memo(function BrandAccordionItem({
 
 export default function BeerDexScreen() {
   const router = useRouter();
-  const { meProfile, refreshMe } = useAuth();
+  const { user, meProfile, offlineMode, refreshMe } = useAuth();
   const theme = useAppTheme();
   const { showAchievements } = useAchievementToast();
 
@@ -179,6 +178,8 @@ export default function BeerDexScreen() {
   const lastSyncedBeersCountRef = useRef<number | null>(null);
   const meBeersCountRef = useRef<number | null>(null);
   meBeersCountRef.current = meProfile?.stats.beersRegistered ?? null;
+  const userIdRef = useRef<string | null>(null);
+  userIdRef.current = user?.id ?? null;
 
   const fetchDex = useCallback(async (isRefresh = false) => {
     if (
@@ -197,16 +198,15 @@ export default function BeerDexScreen() {
       hasLoadedOnceRef.current = true;
       lastFetchedAtRef.current = Date.now();
       lastSyncedBeersCountRef.current = res.global.registeredCount;
-      await AsyncStorage.setItem(BEERDEX_CACHE_KEY, JSON.stringify(res)).catch(() => {});
+      if (userIdRef.current) {
+        await saveCachedBeerDex(userIdRef.current, res);
+      }
     } catch {
-      const cachedRaw = await AsyncStorage.getItem(BEERDEX_CACHE_KEY).catch(() => null);
-      if (cachedRaw) {
-        try {
-          const cached = JSON.parse(cachedRaw) as BeerDexResponse;
-          setData(cached);
+      if (userIdRef.current) {
+        const cached = await loadCachedBeerDex(userIdRef.current);
+        if (cached) {
+          setData(cached.dex);
           setOfflineFallback(true);
-        } catch {
-          // Ignorar cache corrupto
         }
       }
     } finally {
@@ -235,6 +235,7 @@ export default function BeerDexScreen() {
 
   const handleFlipToBack = useCallback(
     async (beerId: number) => {
+      if (offlineMode) return;
       try {
         const res = await beerdexApi.recordFlip(beerId);
         if (res.newlyUnlocked.length > 0) {
@@ -245,7 +246,7 @@ export default function BeerDexScreen() {
         // Ignorar errores silenciosamente durante flip visual
       }
     },
-    [refreshMe, showAchievements]
+    [offlineMode, refreshMe, showAchievements]
   );
 
   const progressPct = useMemo(() => {
@@ -331,7 +332,7 @@ export default function BeerDexScreen() {
           <View style={styles.globalTopRow}>
             <View>
               <Text style={[styles.globalLabel, { color: theme.primary }]}>PROGRESO GLOBAL</Text>
-              <Text style={styles.globalSub}>{data?.brands.length ?? 41} casas cerveceras</Text>
+              <Text style={styles.globalSub}>{data?.brands.length ?? 100} casas cerveceras</Text>
             </View>
             <View style={styles.globalRight}>
               <Text style={styles.globalCounter}>

@@ -109,7 +109,7 @@ export const TITLES_SEED: TitleSeedItem[] = [
   { id: 13, name: 'Archiduque Cervecero', isDefault: false, source: 'achievement', priceChapas: null, unlockAchievementId: 14 },
   { id: 14, name: 'Enciclopedia Viva', isDefault: false, source: 'achievement', priceChapas: null, unlockAchievementId: 16 },
   { id: 15, name: 'Conquistador de Barriles', isDefault: false, source: 'achievement', priceChapas: null, unlockAchievementId: 23 },
-  { id: 16, name: 'Soberano de las 41 Casas', isDefault: false, source: 'achievement', priceChapas: null, unlockAchievementId: 26 },
+  { id: 16, name: 'Soberano de las 100 Casas', isDefault: false, source: 'achievement', priceChapas: null, unlockAchievementId: 26 },
   { id: 17, name: 'Embajador Cervecero', isDefault: false, source: 'achievement', priceChapas: null, unlockAchievementId: 32 },
   { id: 18, name: 'Señor del Aluminio', isDefault: false, source: 'achievement', priceChapas: null, unlockAchievementId: 35 },
   { id: 19, name: 'Guardián del Vidrio', isDefault: false, source: 'achievement', priceChapas: null, unlockAchievementId: 40 },
@@ -873,7 +873,7 @@ export const ACHIEVEMENTS_SEED: AchievementSeedItem[] = [
   { id: 13, code: 'recta_final', name: 'Recta Final', description: 'Registra 425 cervezas distintas.', category: 'Colección de Cervezas', targetValue: 425, rewardChapas: 350, rewardTitleId: null, rewardIconId: null, rewardCosmeticId: 26 },
   { id: 14, code: 'medio_millar', name: 'Maestro del Catálogo', description: 'Registra 450 cervezas distintas.', category: 'Colección de Cervezas', targetValue: 450, rewardChapas: 450, rewardTitleId: 13, rewardIconId: null, rewardCosmeticId: null },
   { id: 15, code: 'casi_completo', name: 'Casi Completo', description: 'Registra 465 cervezas distintas.', category: 'Colección de Cervezas', targetValue: 465, rewardChapas: 500, rewardTitleId: null, rewardIconId: null, rewardCosmeticId: 3 },
-  { id: 16, code: 'coleccion_absoluta', name: 'Colección Absoluta', description: 'Registra todas las cervezas del catálogo.', category: 'Colección de Cervezas', targetValue: 473, rewardChapas: 800, rewardTitleId: 14, rewardIconId: 16, rewardCosmeticId: null },
+  { id: 16, code: 'coleccion_absoluta', name: 'Colección Absoluta', description: 'Registra todas las cervezas del catálogo.', category: 'Colección de Cervezas', targetValue: 675, rewardChapas: 800, rewardTitleId: 14, rewardIconId: 16, rewardCosmeticId: null },
 
   // B. Marcas Completadas y Descubrimiento (17-32)
   { id: 17, code: 'primera_casa', name: 'Primera Casa', description: 'Completa el 100 % de 1 marca.', category: 'Marcas y Descubrimiento', targetValue: 1, rewardChapas: 50, rewardTitleId: null, rewardIconId: 8, rewardCosmeticId: null },
@@ -885,13 +885,13 @@ export const ACHIEVEMENTS_SEED: AchievementSeedItem[] = [
   { id: 23, code: 'conquistador', name: 'Conquistador', description: 'Completa el 100 % de 15 marcas.', category: 'Marcas y Descubrimiento', targetValue: 15, rewardChapas: 350, rewardTitleId: 15, rewardIconId: null, rewardCosmeticId: null },
   { id: 24, code: 'veinte_estandartes', name: 'Veinte Estandartes', description: 'Completa el 100 % de 20 marcas.', category: 'Marcas y Descubrimiento', targetValue: 20, rewardChapas: 450, rewardTitleId: null, rewardIconId: null, rewardCosmeticId: 16 },
   { id: 25, code: 'treinta_imperios', name: 'Treinta Imperios', description: 'Completa el 100 % de 30 marcas.', category: 'Marcas y Descubrimiento', targetValue: 30, rewardChapas: 600, rewardTitleId: null, rewardIconId: 17, rewardCosmeticId: null },
-  { id: 26, code: 'dominio_total', name: 'Dominio Total', description: 'Completa el 100 % de las 41 marcas.', category: 'Marcas y Descubrimiento', targetValue: 41, rewardChapas: 1000, rewardTitleId: 16, rewardIconId: null, rewardCosmeticId: 4 },
+  { id: 26, code: 'dominio_total', name: 'Dominio Total', description: 'Completa el 100 % de las 100 marcas.', category: 'Marcas y Descubrimiento', targetValue: 100, rewardChapas: 1000, rewardTitleId: 16, rewardIconId: null, rewardCosmeticId: 4 },
   { id: 27, code: 'trotamundos', name: 'Trotamundos', description: 'Registra al menos 1 cerveza de 5 marcas distintas.', category: 'Marcas y Descubrimiento', targetValue: 5, rewardChapas: 25, rewardTitleId: null, rewardIconId: null, rewardCosmeticId: null },
   { id: 28, code: 'explorador_de_casas', name: 'Explorador de Casas', description: 'Registra al menos 1 cerveza de 10 marcas distintas.', category: 'Marcas y Descubrimiento', targetValue: 10, rewardChapas: 40, rewardTitleId: null, rewardIconId: null, rewardCosmeticId: null },
   { id: 29, code: 'sin_fronteras', name: 'Sin Fronteras', description: 'Registra al menos 1 cerveza de 15 marcas distintas.', category: 'Marcas y Descubrimiento', targetValue: 15, rewardChapas: 60, rewardTitleId: 6, rewardIconId: null, rewardCosmeticId: null },
   { id: 30, code: 'ruta_cervecera', name: 'Ruta Cervecera', description: 'Registra al menos 1 cerveza de 25 marcas distintas.', category: 'Marcas y Descubrimiento', targetValue: 25, rewardChapas: 100, rewardTitleId: null, rewardIconId: null, rewardCosmeticId: null },
   { id: 31, code: 'catador_universal', name: 'Catador Universal', description: 'Registra al menos 1 cerveza de 35 marcas distintas.', category: 'Marcas y Descubrimiento', targetValue: 35, rewardChapas: 150, rewardTitleId: null, rewardIconId: 18, rewardCosmeticId: null },
-  { id: 32, code: 'embajador_de_las_41', name: 'Embajador de las 41', description: 'Registra al menos 1 cerveza de las 41 marcas.', category: 'Marcas y Descubrimiento', targetValue: 41, rewardChapas: 250, rewardTitleId: 17, rewardIconId: null, rewardCosmeticId: null },
+  { id: 32, code: 'embajador_de_las_41', name: 'Embajador de las 100', description: 'Registra al menos 1 cerveza de las 100 marcas.', category: 'Marcas y Descubrimiento', targetValue: 100, rewardChapas: 250, rewardTitleId: 17, rewardIconId: null, rewardCosmeticId: null },
 
   // C. Formatos: Lata, Botellín y Litrona (33-47)
   { id: 33, code: 'team_lata', name: 'Team Lata', description: 'Registra 10 cervezas en formato lata.', category: 'Formatos', targetValue: 10, rewardChapas: 30, rewardTitleId: null, rewardIconId: 10, rewardCosmeticId: null },
