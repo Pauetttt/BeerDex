@@ -9161,36 +9161,60 @@ export async function seedDatabase(db: AppDatabase): Promise<SeedSummary> {
       });
   }
 
-  // Paso 2: Proteger contra colisiones de UNIQUE(code) si existen logros de Fase 1 con otros IDs
+  // Paso 2: Proteger contra colisiones de UNIQUE(code) si existen logros de versiones anteriores con otros IDs
   const targetById = new Map(ACHIEVEMENTS_SEED.map((a) => [a.id, a]));
+  const targetByCode = new Map(ACHIEVEMENTS_SEED.map((a) => [a.code, a]));
   const existingAchs = await db
     .select({ id: schema.achievements.id, code: schema.achievements.code })
     .from(schema.achievements);
 
   const hasLegacyIdDrift = existingAchs.some((existing) => {
     const target = targetById.get(existing.id);
-    return target && target.code !== existing.code;
+    return !target || target.code !== existing.code;
   });
 
+  const migratedUserAchs: Array<{
+    userId: string;
+    achievementId: number;
+    currentProgress: number;
+    unlocked: boolean;
+    unlockedAt: Date | null;
+  }> = [];
+
   if (hasLegacyIdDrift) {
+    const codeByExistingId = new Map(existingAchs.map((a) => [a.id, a.code]));
+    const backfilledUsers = await db
+      .select({ id: schema.users.id })
+      .from(schema.users)
+      .where(eq(schema.users.chapasBackfilled, true));
+    const backfilledUserIds = new Set(backfilledUsers.map((u) => u.id));
+
+    if (backfilledUserIds.size > 0) {
+      const existingUserAchs = await db.select().from(schema.userAchievements);
+      for (const ua of existingUserAchs) {
+        if (!backfilledUserIds.has(ua.userId)) continue;
+        const oldCode = codeByExistingId.get(ua.achievementId);
+        const mappedTarget = oldCode ? targetByCode.get(oldCode) : undefined;
+        if (!mappedTarget) continue;
+        migratedUserAchs.push({
+          userId: ua.userId,
+          achievementId: mappedTarget.id,
+          currentProgress: ua.unlocked
+            ? mappedTarget.targetValue
+            : Math.min(ua.currentProgress, mappedTarget.targetValue),
+          unlocked: ua.unlocked,
+          unlockedAt: ua.unlockedAt,
+        });
+      }
+    }
+
+    await db.delete(schema.userAchievements);
     await db.execute(
       sql`UPDATE "achievements" SET "code" = 'legacy_' || "id"::text || '_' || "code"`
     );
-    const unbackfilledUsers = await db
-      .select({ id: schema.users.id })
-      .from(schema.users)
-      .where(eq(schema.users.chapasBackfilled, false));
-    if (unbackfilledUsers.length > 0) {
-      await db.delete(schema.userAchievements).where(
-        inArray(
-          schema.userAchievements.userId,
-          unbackfilledUsers.map((u) => u.id)
-        )
-      );
-    }
   }
 
-  // Insertar los 100 logros con sus recompensas
+  // Insertar los 200 logros con sus recompensas
   for (const ach of ACHIEVEMENTS_SEED) {
     await db
       .insert(schema.achievements)
@@ -9220,6 +9244,13 @@ export async function seedDatabase(db: AppDatabase): Promise<SeedSummary> {
           rewardCosmeticId: ach.rewardCosmeticId,
         },
       });
+  }
+
+  if (migratedUserAchs.length > 0) {
+    await db
+      .insert(schema.userAchievements)
+      .values(migratedUserAchs)
+      .onConflictDoNothing();
   }
 
   // Paso 3: Completar FK inversa unlockAchievementId en iconos, títulos y cosméticos

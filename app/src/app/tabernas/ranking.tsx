@@ -93,7 +93,7 @@ export default function TabernasRankingScreen() {
           </View>
           <Text style={styles.heroSub}>
             {scope === 'monthly'
-              ? `Puntos ganados en ${month || 'el mes actual'}. El Top 3 al cierre del mes desbloquea el logro #110 «Élite del Ranking» (+2.500 Chapas y Carta Estandarte Real).`
+              ? `Puntos ganados en ${month || 'el mes actual'}. El Top 3 al cierre del mes desbloquea el logro #199 «Élite del Ranking» (+2.500 Chapas y Carta Estandarte Real).`
               : 'Clasificación histórica ordenada por Nivel y Puntos acumulados.'}
           </Text>
         </LinearGradient>

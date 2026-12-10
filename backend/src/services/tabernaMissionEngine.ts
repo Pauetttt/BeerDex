@@ -48,6 +48,12 @@ export async function evaluateTabernaAchievements(
   explicitFlags: {
     bingoLine?: boolean;
     bingoFull?: boolean;
+    escaleraCompleted?: boolean;
+    rutaCompleted?: boolean;
+    tridentePersonal?: boolean;
+    tridenteTeam?: boolean;
+    cataCompleted?: boolean;
+    cataTop1?: boolean;
     flawlessMission?: boolean;
     top3Monthly?: boolean;
   } = {}
@@ -66,12 +72,19 @@ export async function evaluateTabernaAchievements(
   let maxTabernaMembers = 0;
   let maxTabernaLevel = 0;
   let maxCompletedMissions = 0;
+  let totalUserContributions = 0;
   let hasBingoLine = Boolean(explicitFlags.bingoLine);
   let hasBingoFull = Boolean(explicitFlags.bingoFull);
+  let hasEscaleraCompleted = Boolean(explicitFlags.escaleraCompleted);
+  let hasRutaCompleted = Boolean(explicitFlags.rutaCompleted);
+  let hasTridentePersonal = Boolean(explicitFlags.tridentePersonal);
+  let hasTridenteTeam = Boolean(explicitFlags.tridenteTeam);
+  let hasCataCompleted = Boolean(explicitFlags.cataCompleted);
+  let hasCataTop1 = Boolean(explicitFlags.cataTop1);
   let hasFlawless = Boolean(explicitFlags.flawlessMission);
 
   if (tabernaIds.length > 0) {
-    const [tabernaRows, allMemberRows, completedMissions, claimedMilestones] =
+    const [tabernaRows, allMemberRows, allMissions, userContribs, claimedMilestones] =
       await Promise.all([
         db
           .select()
@@ -83,23 +96,27 @@ export async function evaluateTabernaAchievements(
           .where(inArray(schema.tabernaMembers.tabernaId, tabernaIds)),
         db
           .select({
+            id: schema.tabernaMissions.id,
             tabernaId: schema.tabernaMissions.tabernaId,
             month: schema.tabernaMissions.month,
             gameType: schema.tabernaMissions.gameType,
+            status: schema.tabernaMissions.status,
             progress: schema.tabernaMissions.progress,
           })
           .from(schema.tabernaMissions)
-          .where(
-            and(
-              inArray(schema.tabernaMissions.tabernaId, tabernaIds),
-              eq(schema.tabernaMissions.status, 'completed')
-            )
-          ),
+          .where(inArray(schema.tabernaMissions.tabernaId, tabernaIds)),
+        db
+          .select({ missionId: schema.tabernaContributions.missionId })
+          .from(schema.tabernaContributions)
+          .where(eq(schema.tabernaContributions.userId, userId)),
         db
           .select({ milestoneKey: schema.tabernaRewardsClaimed.milestoneKey })
           .from(schema.tabernaRewardsClaimed)
           .where(eq(schema.tabernaRewardsClaimed.userId, userId)),
       ]);
+
+    totalUserContributions = userContribs.length;
+    const userContributedMissionIds = new Set(userContribs.map((c) => c.missionId));
 
     const memberCountByTaberna = new Map<string, number>();
     for (const row of allMemberRows) {
@@ -120,18 +137,50 @@ export async function evaluateTabernaAchievements(
     }
 
     const completedMonthsByTaberna = new Map<string, Set<string>>();
-    for (const cm of completedMissions) {
-      let set = completedMonthsByTaberna.get(cm.tabernaId);
+    for (const m of allMissions) {
+      const prog = (m.progress || {}) as TabernaMissionProgress;
+
+      if (m.gameType === 'tridente') {
+        const userTridenteProg = prog.memberProgress?.[userId];
+        if (userTridenteProg?.completedAt) {
+          hasTridentePersonal = true;
+        }
+      }
+
+      if (m.status !== 'completed') continue;
+
+      let set = completedMonthsByTaberna.get(m.tabernaId);
       if (!set) {
         set = new Set<string>();
-        completedMonthsByTaberna.set(cm.tabernaId, set);
+        completedMonthsByTaberna.set(m.tabernaId, set);
       }
-      set.add(cm.month);
+      set.add(m.month);
 
-      if (cm.gameType === 'bingo') {
+      if (m.gameType === 'bingo') {
         hasBingoFull = true;
+      } else if (m.gameType === 'escalera') {
+        const contributedInSteps = Object.values(prog.completedSteps || {}).some(
+          (s) => s.userId === userId
+        );
+        if (userContributedMissionIds.has(m.id) || contributedInSteps) {
+          hasEscaleraCompleted = true;
+        }
+      } else if (m.gameType === 'ruta') {
+        const contributedInCountries = Object.values(prog.completedCountries || {}).some(
+          (c) => c.userId === userId
+        );
+        if (userContributedMissionIds.has(m.id) || contributedInCountries) {
+          hasRutaCompleted = true;
+        }
+      } else if (m.gameType === 'tridente') {
+        hasTridenteTeam = true;
+      } else if (m.gameType === 'cata') {
+        const contributedInLeaderboard = (prog.leaderboard?.[userId]?.count || 0) >= 1;
+        if (userContributedMissionIds.has(m.id) || contributedInLeaderboard) {
+          hasCataCompleted = true;
+        }
       }
-      const prog = (cm.progress || {}) as TabernaMissionProgress;
+
       if (prog.flawless) {
         hasFlawless = true;
       }
@@ -149,26 +198,50 @@ export async function evaluateTabernaAchievements(
       if (claim.milestoneKey === 'bingo_full') {
         hasBingoFull = true;
       }
+      if (claim.milestoneKey === 'cata_top1') {
+        hasCataTop1 = true;
+      }
     }
+  } else {
+    const userContribs = await db
+      .select({ id: schema.tabernaContributions.id })
+      .from(schema.tabernaContributions)
+      .where(eq(schema.tabernaContributions.userId, userId));
+    totalUserContributions = userContribs.length;
   }
 
   const rawProgressById: Record<number, number> = {
-    101: tabernaIds.length >= 1 ? 1 : 0,
-    102: maxFoundedMembers,
-    103: maxTabernaMembers,
-    104: hasBingoLine ? 1 : 0,
-    105: hasBingoFull ? 1 : 0,
-    106: maxCompletedMissions,
-    107: hasFlawless ? 1 : 0,
-    108: maxTabernaLevel,
-    109: maxTabernaLevel,
-    110: explicitFlags.top3Monthly ? 1 : 0,
+    175: tabernaIds.length >= 1 ? 1 : 0,
+    176: maxFoundedMembers,
+    177: maxTabernaMembers,
+    178: tabernaIds.length,
+    179: tabernaIds.length,
+    180: totalUserContributions,
+    181: totalUserContributions,
+    182: totalUserContributions,
+    183: totalUserContributions,
+    184: hasBingoLine ? 1 : 0,
+    185: hasBingoFull ? 1 : 0,
+    186: hasEscaleraCompleted ? 1 : 0,
+    187: hasRutaCompleted ? 1 : 0,
+    188: hasTridentePersonal ? 1 : 0,
+    189: hasTridenteTeam ? 1 : 0,
+    190: hasCataCompleted ? 1 : 0,
+    191: hasCataTop1 ? 1 : 0,
+    192: maxCompletedMissions,
+    193: maxCompletedMissions,
+    194: maxCompletedMissions,
+    195: hasFlawless ? 1 : 0,
+    196: maxTabernaLevel,
+    197: maxTabernaLevel,
+    198: maxTabernaLevel,
+    199: explicitFlags.top3Monthly ? 1 : 0,
   };
 
   return applyAchievementProgressUpdates(
     db,
     userId,
-    [101, 102, 103, 104, 105, 106, 107, 108, 109, 110],
+    Array.from({ length: 25 }, (_, i) => 175 + i),
     rawProgressById
   );
 }
@@ -296,7 +369,7 @@ async function awardTabernaPointsAndLevels(
 }
 
 /**
- * Cierra meses anteriores expirados, liquida Top 1 de Catas inacabadas y otorga Top 3 mensual (#110).
+ * Cierra meses anteriores expirados, liquida Top 1 de Catas inacabadas y otorga Top 3 mensual (#199).
  */
 let memoizedClosedCheckMonth: string | null = null;
 
@@ -371,9 +444,14 @@ export async function closePreviousMonthIfNeeded(
         'cata_top1',
         topUsers.map((uid) => ({ userId: uid, chapas: 200 }))
       );
+      await Promise.all(
+        topUsers.map((uid) =>
+          evaluateTabernaAchievements(db, uid, { cataTop1: true })
+        )
+      );
     }
 
-    // Top 3 del mes con al menos 1 punto otorgado reciben logro #110
+    // Top 3 del mes con al menos 1 punto otorgado reciben logro #199
     const top3 = monthMissions.filter((m) => m.pointsAwarded > 0).slice(0, 3);
     if (top3.length === 0) continue;
 
@@ -761,6 +839,7 @@ export async function contributeBeerToMission(
   let userChapasEarned = 0;
   const usersToEvaluateAchievements = new Set<string>();
   const bingoLineUsers = new Set<string>();
+  const cataTop1Users = new Set<string>();
   let bingoFullFlag = false;
 
   if (mission.gameType === 'bingo') {
@@ -814,6 +893,7 @@ export async function contributeBeerToMission(
       markedAt: nowIso,
     };
     progress.markedCells = markedCells;
+    usersToEvaluateAchievements.add(userId);
 
     const completedLines = new Set(progress.completedLines || []);
     for (const line of BINGO_LINES) {
@@ -935,6 +1015,7 @@ export async function contributeBeerToMission(
     };
     progress.completedSteps = completedSteps;
     progress.currentStepIndex = currentStepIndex + 1;
+    usersToEvaluateAchievements.add(userId);
 
     const doneCount = Object.keys(completedSteps).length;
     const halfThreshold = Math.ceil(steps.length / 2);
@@ -1036,6 +1117,7 @@ export async function contributeBeerToMission(
       completedAt: nowIso,
     };
     progress.completedCountries = completedCountries;
+    usersToEvaluateAchievements.add(userId);
 
     const doneCount = Object.keys(completedCountries).length;
     const totalCountries = countries.length;
@@ -1166,6 +1248,7 @@ export async function contributeBeerToMission(
     }
     memberProgress[userId] = userProg;
     progress.memberProgress = memberProgress;
+    usersToEvaluateAchievements.add(userId);
 
     const completedMemberIds = memberIds.filter(
       (uid) => (memberProgress[uid]?.completedChallengeIds?.length || 0) >= challenges.length
@@ -1265,6 +1348,7 @@ export async function contributeBeerToMission(
     };
     progress.leaderboard = leaderboard;
     progress.totalCount = (progress.totalCount || 0) + 1;
+    usersToEvaluateAchievements.add(userId);
 
     if (progress.totalCount >= targetTotal) {
       const mGoal = await db
@@ -1311,6 +1395,9 @@ export async function contributeBeerToMission(
         if (topAdded > 0) {
           userChapasEarned += topAdded;
           milestonesReached.push('¡Top 1 de la Cata Temática! +200 Chapas extra');
+        }
+        for (const uid of topIds) {
+          cataTop1Users.add(uid);
         }
       }
 
@@ -1362,6 +1449,7 @@ export async function contributeBeerToMission(
       const unlocked = await evaluateTabernaAchievements(db, uid, {
         bingoLine: bingoLineUsers.has(uid),
         bingoFull: bingoFullFlag,
+        cataTop1: cataTop1Users.has(uid),
         flawlessMission: flawlessNow,
       });
       if (uid === userId) {

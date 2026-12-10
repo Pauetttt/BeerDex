@@ -35,6 +35,7 @@ const CATEGORIES = [
   'Formatos',
   'Estilos y Graduación',
   'Geografía y Rutas',
+  'La Bodega y Reliquias',
   'Social y Amigos',
   'Perfil y Constancia',
   'Tabernas y Hermandad',
@@ -213,7 +214,7 @@ export default function AchievementsScreen() {
   const { meProfile } = useAuth();
   const [achievements, setAchievements] = useState<AchievementItem[]>([]);
   const [unlockedCount, setUnlockedCount] = useState(0);
-  const [totalCount, setTotalCount] = useState(110);
+  const [totalCount, setTotalCount] = useState(200);
   const [selectedCategory, setSelectedCategory] = useState<string>('Todas');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);

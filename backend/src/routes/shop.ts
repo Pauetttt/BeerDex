@@ -22,6 +22,7 @@ import {
   getShopDiscountPct,
   RelicPowerDto,
 } from '../services/relicService';
+import { evaluateAchievements } from '../services/achievementEngine';
 import { asyncHandler, HttpError } from '../utils/httpError';
 
 const router = Router();
@@ -288,8 +289,15 @@ router.post(
         throw new HttpError(409, 'Ya tienes este icono en propiedad.');
       }
 
+      const newlyUnlocked = await evaluateAchievements(db, userId);
+      const [freshUser] = await db
+        .select({ chapas: schema.users.chapas })
+        .from(schema.users)
+        .where(eq(schema.users.id, userId));
+
       res.json({
-        newBalance: deducted[0].chapas,
+        newBalance: freshUser?.chapas ?? deducted[0].chapas,
+        newlyUnlocked,
         item: {
           id: icon.id,
           itemType: 'icon' as const,
@@ -361,8 +369,15 @@ router.post(
         throw new HttpError(409, 'Ya tienes este título en propiedad.');
       }
 
+      const newlyUnlocked = await evaluateAchievements(db, userId);
+      const [freshUser] = await db
+        .select({ chapas: schema.users.chapas })
+        .from(schema.users)
+        .where(eq(schema.users.id, userId));
+
       res.json({
-        newBalance: deducted[0].chapas,
+        newBalance: freshUser?.chapas ?? deducted[0].chapas,
+        newlyUnlocked,
         item: {
           id: title.id,
           itemType: 'title' as const,
@@ -451,8 +466,15 @@ router.post(
       throw new HttpError(409, 'Ya tienes este artículo en propiedad.');
     }
 
+    const newlyUnlocked = await evaluateAchievements(db, userId);
+    const [freshUser] = await db
+      .select({ chapas: schema.users.chapas })
+      .from(schema.users)
+      .where(eq(schema.users.id, userId));
+
     res.json({
-      newBalance: deducted[0].chapas,
+      newBalance: freshUser?.chapas ?? deducted[0].chapas,
+      newlyUnlocked,
       item: {
         id: cosmetic.id,
         itemType: cosmetic.type,
@@ -588,13 +610,15 @@ router.post(
       throw new HttpError(409, 'La reliquia ya fue mejorada en otra petición. Inténtalo de nuevo.');
     }
 
+    const newlyUnlocked = await evaluateAchievements(db, userId);
     const profile = await getFullUserProfile(db, userId);
 
     res.json({
-      newBalance: deducted[0].chapas,
+      newBalance: profile?.user.chapas ?? deducted[0].chapas,
       relicId: cosmetic.id,
       newLevel: nextLevel,
       upgradeCostPaid: upgradeCost,
+      newlyUnlocked,
       profile,
     });
   })

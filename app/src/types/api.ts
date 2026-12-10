@@ -119,6 +119,7 @@ export interface ShopResponse {
 export interface ShopBuyResponse {
   newBalance: number;
   item: ShopItem;
+  newlyUnlocked?: NewlyUnlockedItem[];
 }
 
 export interface RelicUpgradeResponse {
@@ -127,6 +128,7 @@ export interface RelicUpgradeResponse {
   newLevel: number;
   upgradeCostPaid: number;
   profile: MeProfileResponse;
+  newlyUnlocked?: NewlyUnlockedItem[];
 }
 
 export interface AuthUser {

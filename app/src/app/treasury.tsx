@@ -145,6 +145,9 @@ export default function TreasuryScreen() {
       applyMeProfile(res.profile);
       const name = upgradeTarget.name;
       setUpgradeTarget(null);
+      if (res.newlyUnlocked?.length) {
+        showAchievements(res.newlyUnlocked);
+      }
       showAlert(
         `¡Reliquia mejorada a Nivel ${res.newLevel}!`,
         `"${name}" ahora tiene mayor poder en tu colección.`

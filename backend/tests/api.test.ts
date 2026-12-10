@@ -71,10 +71,10 @@ describe('BeerDex Backend API & Achievement Engine', () => {
     expect(summary1).toEqual(summary2);
     expect(summary1.brands).toBe(100);
     expect(summary1.beers).toBe(TOTAL_SEEDED_BEERS);
-    expect(summary1.achievements).toBe(110);
-    expect(summary1.titles).toBe(39);
-    expect(summary1.icons).toBe(38);
-    expect(summary1.cosmetics).toBe(50);
+    expect(summary1.achievements).toBe(200);
+    expect(summary1.titles).toBe(64);
+    expect(summary1.icons).toBe(45);
+    expect(summary1.cosmetics).toBe(65);
 
     const beers = await db.select().from(schema.beers);
     allSeededBeers = beers.map((b) => ({ id: b.id, barcode: b.barcode }));
@@ -226,6 +226,10 @@ describe('BeerDex Backend API & Achievement Engine', () => {
     let negraCount = 0;
     let ipaCount = 0;
     let trigoCount = 0;
+    let abvHigh7Count = 0;
+    let abvHigh8Count = 0;
+    let abvHigh10Count = 0;
+    let abvLightCount = 0;
 
     for (const brand of BRANDS_SEED) {
       for (const beer of brand.beers) {
@@ -238,33 +242,42 @@ describe('BeerDex Backend API & Achievement Engine', () => {
           allCodes.add(extra);
           totalExtraCount += 1;
         }
+        const abvNum = Number(beer.abv);
         if (beer.format === 'lata') lataCount += 1;
         if (beer.format === 'botellin') botellinCount += 1;
         if (beer.format === 'litrona') litronaCount += 1;
-        if (Number(beer.abv) === 0 || /0[,.]0|sin alcohol/i.test(beer.style)) zeroAlcoholCount += 1;
+        if (abvNum === 0 || /0[,.]0|sin alcohol/i.test(beer.style)) zeroAlcoholCount += 1;
         if (/negra|tostada|ipa/i.test(beer.style)) styleExplorerCount += 1;
         if (/lager/i.test(beer.style)) lagerCount += 1;
         if (/tostada/i.test(beer.style)) tostadaCount += 1;
         if (/negra|stout|porter/i.test(beer.style)) negraCount += 1;
         if (/ipa/i.test(beer.style)) ipaCount += 1;
         if (/trigo|weizen|wheat/i.test(beer.style)) trigoCount += 1;
+        if (abvNum >= 7) abvHigh7Count += 1;
+        if (abvNum >= 8) abvHigh8Count += 1;
+        if (abvNum >= 10) abvHigh10Count += 1;
+        if (abvNum > 0 && abvNum <= 3.5) abvLightCount += 1;
       }
     }
 
     expect(Object.keys(EXTRA_BARCODE_TO_BEER_NAME).length).toBe(totalExtraCount);
 
     for (const ach of ACHIEVEMENTS_SEED) {
-      if (ach.id >= 1 && ach.id <= 16) expect(ach.targetValue).toBeLessThanOrEqual(TOTAL_SEEDED_BEERS);
-      if (ach.id >= 33 && ach.id <= 37) expect(ach.targetValue).toBeLessThanOrEqual(lataCount);
-      if (ach.id >= 38 && ach.id <= 42) expect(ach.targetValue).toBeLessThanOrEqual(botellinCount);
-      if (ach.id >= 43 && ach.id <= 45) expect(ach.targetValue).toBeLessThanOrEqual(litronaCount);
-      if (ach.id >= 48 && ach.id <= 50) expect(ach.targetValue).toBeLessThanOrEqual(zeroAlcoholCount);
-      if (ach.id === 51) expect(ach.targetValue).toBeLessThanOrEqual(styleExplorerCount);
-      if (ach.id >= 52 && ach.id <= 53) expect(ach.targetValue).toBeLessThanOrEqual(lagerCount);
-      if (ach.id >= 54 && ach.id <= 55) expect(ach.targetValue).toBeLessThanOrEqual(tostadaCount);
-      if (ach.id >= 56 && ach.id <= 57) expect(ach.targetValue).toBeLessThanOrEqual(negraCount);
-      if (ach.id >= 58 && ach.id <= 59) expect(ach.targetValue).toBeLessThanOrEqual(ipaCount);
-      if (ach.id >= 60 && ach.id <= 61) expect(ach.targetValue).toBeLessThanOrEqual(trigoCount);
+      if (ach.id >= 1 && ach.id <= 22) expect(ach.targetValue).toBeLessThanOrEqual(TOTAL_SEEDED_BEERS);
+      if (ach.id >= 47 && ach.id <= 53) expect(ach.targetValue).toBeLessThanOrEqual(lataCount);
+      if (ach.id >= 54 && ach.id <= 61) expect(ach.targetValue).toBeLessThanOrEqual(botellinCount);
+      if (ach.id >= 62 && ach.id <= 65) expect(ach.targetValue).toBeLessThanOrEqual(litronaCount);
+      if (ach.id >= 67 && ach.id <= 71) expect(ach.targetValue).toBeLessThanOrEqual(zeroAlcoholCount);
+      if (ach.id === 72) expect(ach.targetValue).toBeLessThanOrEqual(styleExplorerCount);
+      if (ach.id >= 73 && ach.id <= 75) expect(ach.targetValue).toBeLessThanOrEqual(lagerCount);
+      if (ach.id >= 76 && ach.id <= 78) expect(ach.targetValue).toBeLessThanOrEqual(tostadaCount);
+      if (ach.id >= 79 && ach.id <= 81) expect(ach.targetValue).toBeLessThanOrEqual(negraCount);
+      if (ach.id >= 82 && ach.id <= 84) expect(ach.targetValue).toBeLessThanOrEqual(ipaCount);
+      if (ach.id >= 85 && ach.id <= 87) expect(ach.targetValue).toBeLessThanOrEqual(trigoCount);
+      if (ach.id >= 90 && ach.id <= 91) expect(ach.targetValue).toBeLessThanOrEqual(abvHigh7Count);
+      if (ach.id === 92) expect(ach.targetValue).toBeLessThanOrEqual(abvHigh8Count);
+      if (ach.id === 93) expect(ach.targetValue).toBeLessThanOrEqual(abvHigh10Count);
+      if (ach.id === 94) expect(ach.targetValue).toBeLessThanOrEqual(abvLightCount);
     }
   });
 
@@ -372,7 +385,7 @@ describe('BeerDex Backend API & Achievement Engine', () => {
     expect(lockedTitleRes.status).toBe(403);
     expect(lockedTitleRes.body.unlockAchievementName).toBe('Primer Sorbo');
 
-    // Equipar icono default 2 -> desbloquea Cambio de Look (#89)
+    // Equipar icono default 2 -> desbloquea Cambio de Look (#161)
     const equipIconRes = await request(app)
       .patch('/api/me')
       .set('Authorization', `Bearer ${accessTokenA}`)
@@ -380,7 +393,7 @@ describe('BeerDex Backend API & Achievement Engine', () => {
     expect(equipIconRes.status).toBe(200);
     expect(equipIconRes.body.user.equippedIconId).toBe(2);
     expect(
-      equipIconRes.body.newlyUnlocked.some((a: { id: number }) => a.id === 89)
+      equipIconRes.body.newlyUnlocked.some((a: { id: number }) => a.id === 161)
     ).toBe(true);
     expect(equipIconRes.body.user.chapas).toBe(15);
   });
@@ -524,8 +537,9 @@ describe('BeerDex Backend API & Achievement Engine', () => {
     expect(regBeer1.body.baseChapas).toBe(10);
     expect(regBeer1.body.completedBrandBonus).toBe(0);
     const unlockedIds1 = regBeer1.body.newlyUnlocked.map((a: { id: number }) => a.id);
-    expect(unlockedIds1).toContain(1); // Primer Sorbo -> título Aprendiz de Barra (+15)
-    expect(unlockedIds1).toContain(85); // Obra Maestra (+15)
+    expect(unlockedIds1).toContain(1); // Primer Sorbo -> título Aprendiz de Barra (+20)
+    expect(unlockedIds1).toContain(153); // Obra Maestra (+15)
+    expect(unlockedIds1.includes(47) || unlockedIds1.includes(54)).toBe(true); // Primera Lata o Primer Botellín (+15)
     expect(regBeer1.body.chapasEarned).toBeGreaterThanOrEqual(40);
 
     // Validar que el mismo código ahora devuelve 409
@@ -534,14 +548,14 @@ describe('BeerDex Backend API & Achievement Engine', () => {
       .set('Authorization', `Bearer ${accessTokenA}`);
     expect(dupBarcode.status).toBe(409);
 
-    // Equipar título desbloqueado "Aprendiz de Barra" (id 2) -> Con Honores (#90)
+    // Equipar título desbloqueado "Aprendiz de Barra" (id 2) -> Con Honores (#162)
     const equipTitleRes = await request(app)
       .patch('/api/me')
       .set('Authorization', `Bearer ${accessTokenA}`)
       .send({ equippedTitleId: 2 });
     expect(equipTitleRes.status).toBe(200);
     expect(
-      equipTitleRes.body.newlyUnlocked.some((a: { id: number }) => a.id === 90)
+      equipTitleRes.body.newlyUnlocked.some((a: { id: number }) => a.id === 162)
     ).toBe(true);
 
     // Registrar las otras cervezas de Estrella Galicia (una con 1 estrella, incluye 0,0%)
@@ -563,7 +577,7 @@ describe('BeerDex Backend API & Achievement Engine', () => {
     }
     expect(lastEstrellaRes?.body.completedBrandBonus).toBe(50);
 
-    // Registrar Mahou Clásica Litrona para tener los 3 formatos (Tridente Cervecero #46)
+    // Registrar Mahou Clásica Litrona para tener los 3 formatos (Primera Litrona #62)
     expect(mahouLitrona).toBeDefined();
     const regLitrona = await request(app)
       .post('/api/beers/register')
@@ -580,7 +594,7 @@ describe('BeerDex Backend API & Achievement Engine', () => {
       .get('/api/achievements')
       .set('Authorization', `Bearer ${accessTokenA}`);
     expect(achRes.status).toBe(200);
-    expect(achRes.body.totalCount).toBe(110);
+    expect(achRes.body.totalCount).toBe(200);
     const unlockedSet = new Set(
       achRes.body.achievements
         .filter((a: { unlocked: boolean }) => a.unlocked)
@@ -589,16 +603,16 @@ describe('BeerDex Backend API & Achievement Engine', () => {
 
     expect(unlockedSet.has(1)).toBe(true); // Primer Sorbo
     expect(unlockedSet.has(2)).toBe(true); // Ronda de Cinco
-    expect(unlockedSet.has(17)).toBe(true); // Primera Casa (100% Estrella Galicia)
-    expect(unlockedSet.has(46)).toBe(true); // Tridente Cervecero (botellin+lata+litrona)
-    expect(unlockedSet.has(48)).toBe(true); // Sin Remordimientos (Estrella 0,0)
-    expect(unlockedSet.has(85)).toBe(true); // Obra Maestra
-    expect(unlockedSet.has(86)).toBe(true); // Paladar Exigente
-    expect(unlockedSet.has(89)).toBe(true); // Cambio de Look
-    expect(unlockedSet.has(90)).toBe(true); // Con Honores
+    expect(unlockedSet.has(25)).toBe(true); // Primera Casa (100% Estrella Galicia)
+    expect(unlockedSet.has(62)).toBe(true); // Primera Litrona
+    expect(unlockedSet.has(67)).toBe(true); // Sin Remordimientos (Estrella 0,0)
+    expect(unlockedSet.has(153)).toBe(true); // Obra Maestra
+    expect(unlockedSet.has(155)).toBe(true); // Paladar Exigente
+    expect(unlockedSet.has(161)).toBe(true); // Cambio de Look
+    expect(unlockedSet.has(162)).toBe(true); // Con Honores
   });
 
-  it('controla flips únicos e Historiador Cervecero (#91) y Racha de Tres (#94)', async () => {
+  it('controla flips únicos, Primer Flip (#163), Historiador Cervecero (#164) y Racha de Tres (#168)', async () => {
     // Flip en cerveza bloqueada -> 403
     const lockedBeer = allSeededBeers.find(
       (b) => !estrellaBeers.some((e) => e.id === b.id) && b.id !== mahouLitrona?.id
@@ -630,10 +644,13 @@ describe('BeerDex Backend API & Achievement Engine', () => {
     ].slice(0, 10);
     expect(unlockedForA.length).toBe(10);
 
-    // Hacer flip repetido en la primera no sube de 1
-    await request(app)
+    // Hacer flip repetido en la primera no sube de 1 y desbloquea Primer Flip (#163)
+    const firstFlip = await request(app)
       .post(`/api/beers/${unlockedForA[0]}/flip`)
       .set('Authorization', `Bearer ${accessTokenA}`);
+    expect(
+      firstFlip.body.newlyUnlocked.some((a: { id: number }) => a.id === 163)
+    ).toBe(true);
     const dupFlip = await request(app)
       .post(`/api/beers/${unlockedForA[0]}/flip`)
       .set('Authorization', `Bearer ${accessTokenA}`);
@@ -647,10 +664,10 @@ describe('BeerDex Backend API & Achievement Engine', () => {
     }
     expect(lastFlipRes?.body.flipsReadCount).toBe(10);
     expect(
-      lastFlipRes?.body.newlyUnlocked.some((a: { id: number }) => a.id === 91)
+      lastFlipRes?.body.newlyUnlocked.some((a: { id: number }) => a.id === 164)
     ).toBe(true);
 
-    // Racha de 3 días consecutivos (#94) para usuario B
+    // Racha de 3 días consecutivos (#168) para usuario B
     const db = getDb();
     const now = new Date();
     const twoDaysAgo = new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000);
@@ -685,10 +702,10 @@ describe('BeerDex Backend API & Achievement Engine', () => {
     expect(regTodayB.status).toBe(201);
     trackUploadUrl(regTodayB.body.userBeer.photoUrl);
     expect(
-      regTodayB.body.newlyUnlocked.some((a: { id: number }) => a.id === 94)
+      regTodayB.body.newlyUnlocked.some((a: { id: number }) => a.id === 168)
     ).toBe(true);
     expect(
-      regTodayB.body.newlyUnlocked.some((a: { id: number }) => a.id === 98)
+      regTodayB.body.newlyUnlocked.some((a: { id: number }) => a.id === 173)
     ).toBe(true);
 
     // Media global solo visible en cervezas registradas (nunca en bloqueadas)
@@ -735,15 +752,15 @@ describe('BeerDex Backend API & Achievement Engine', () => {
     expect(pendingB.status).toBe(200);
     expect(pendingB.body.received).toHaveLength(1);
 
-    // B acepta -> desbloquea ¡Salud! (#75) y Rivalidad Sana (#81, porque A completó Estrella Galicia)
+    // B acepta -> desbloquea ¡Salud! (#139) y Rivalidad Sana (#146, porque A completó Estrella Galicia)
     const acceptRes = await request(app)
       .patch(`/api/friends/request/${friendshipId}`)
       .set('Authorization', `Bearer ${accessTokenB}`)
       .send({ action: 'accept' });
     expect(acceptRes.status).toBe(200);
     const bUnlocked = acceptRes.body.newlyUnlocked.map((a: { id: number }) => a.id);
-    expect(bUnlocked).toContain(75);
-    expect(bUnlocked).toContain(81);
+    expect(bUnlocked).toContain(139);
+    expect(bUnlocked).toContain(146);
 
     // A visita perfil de B -> incrementa profilesVisitedCount y devuelve comparativa + cosméticos
     const visitRes = await request(app)
@@ -751,7 +768,7 @@ describe('BeerDex Backend API & Achievement Engine', () => {
       .set('Authorization', `Bearer ${accessTokenA}`);
     expect(visitRes.status).toBe(200);
     expect(visitRes.body.isFriend).toBe(true);
-    expect(visitRes.body.achievements).toHaveLength(110);
+    expect(visitRes.body.achievements).toHaveLength(200);
     expect(visitRes.body.user.equippedFrame).toBeDefined();
     expect(visitRes.body.user.showcaseRelics).toHaveLength(3);
     expect(visitRes.body.comparison).toBeDefined();
@@ -799,16 +816,16 @@ describe('BeerDex Backend API & Achievement Engine', () => {
     expect(rejectRes.body.friendship.status).toBe('rejected');
   });
 
-  it('desbloquea Dios de la BeerDex (#100) al completar los otros 99 logros y habilita icono 13, título 10 y carta Oro Imperial', async () => {
+  it('desbloquea Dios de la BeerDex (#200) al completar los 174 logros individuales y habilita icono 13, título 10 y carta Oro Imperial', async () => {
     const db = getDb();
-    // Marcar los logros 1..99 como desbloqueados para userIdB y #100 bloqueado
+    // Marcar los logros individuales 1..174 como desbloqueados para userIdB y #200 bloqueado
     await db
       .update(schema.userAchievements)
       .set({ unlocked: true, currentProgress: 1, unlockedAt: new Date() })
       .where(
         and(
           eq(schema.userAchievements.userId, userIdB),
-          lte(schema.userAchievements.achievementId, 99)
+          lte(schema.userAchievements.achievementId, 174)
         )
       );
     await db
@@ -817,7 +834,7 @@ describe('BeerDex Backend API & Achievement Engine', () => {
       .where(
         and(
           eq(schema.userAchievements.userId, userIdB),
-          eq(schema.userAchievements.achievementId, 100)
+          eq(schema.userAchievements.achievementId, 200)
         )
       );
 
@@ -825,11 +842,11 @@ describe('BeerDex Backend API & Achievement Engine', () => {
       .get('/api/achievements')
       .set('Authorization', `Bearer ${accessTokenB}`);
     expect(achRes.status).toBe(200);
-    const ach100 = achRes.body.achievements.find((a: { id: number }) => a.id === 100);
-    expect(ach100.unlocked).toBe(true);
-    expect(ach100.currentProgress).toBe(99);
-    const ach101 = achRes.body.achievements.find((a: { id: number }) => a.id === 101);
-    expect(ach101.unlocked).toBe(false);
+    const ach200 = achRes.body.achievements.find((a: { id: number }) => a.id === 200);
+    expect(ach200.unlocked).toBe(true);
+    expect(ach200.currentProgress).toBe(174);
+    const ach175 = achRes.body.achievements.find((a: { id: number }) => a.id === 175);
+    expect(ach175.unlocked).toBe(false);
 
     // Equipar el icono exclusivo 13, título exclusivo 10 y carta 3D Oro Imperial (20)
     const equipExclusive = await request(app)
@@ -902,7 +919,7 @@ describe('BeerDex Backend API & Achievement Engine', () => {
     expect(sugRes.status).toBe(201);
     expect(sugRes.body.suggestion.status).toBe('pending');
     expect(
-      sugRes.body.newlyUnlocked.some((a: { id: number }) => a.id === 99)
+      sugRes.body.newlyUnlocked.some((a: { id: number }) => a.id === 174)
     ).toBe(true);
 
     const mineRes = await request(app)
@@ -1022,13 +1039,16 @@ describe('BeerDex Backend API & Achievement Engine', () => {
       .send({ equippedFrameId: 8 });
     expect(lockedFrameRes.status).toBe(403);
 
-    // Comprar Reliquia "Posavasos de Múnich" (id 32, 1200 Chapas)
+    // Comprar Reliquia "Posavasos de Múnich" (id 32, 1200 Chapas) -> desbloquea #119 (+25) y #123 (+40)
     const buyRelic = await request(app)
       .post('/api/shop/buy')
       .set('Authorization', `Bearer ${accessTokenA}`)
       .send({ itemType: 'relic', itemId: 32 });
     expect(buyRelic.status).toBe(200);
-    expect(buyRelic.body.newBalance).toBe(initialChapas - 1200);
+    const buyUnlockedIds = buyRelic.body.newlyUnlocked.map((a: { id: number }) => a.id);
+    expect(buyUnlockedIds).toContain(119);
+    expect(buyUnlockedIds).toContain(123);
+    expect(buyRelic.body.newBalance).toBe(initialChapas - 1200 + 65);
     expect(buyRelic.body.item.owned).toBe(true);
     expect(buyRelic.body.item.relicPower?.level).toBe(1);
 
@@ -1042,7 +1062,7 @@ describe('BeerDex Backend API & Achievement Engine', () => {
     const meAfterDup = await request(app)
       .get('/api/me')
       .set('Authorization', `Bearer ${accessTokenA}`);
-    expect(meAfterDup.body.user.chapas).toBe(initialChapas - 1200);
+    expect(meAfterDup.body.user.chapas).toBe(initialChapas - 1200 + 65);
 
     // Comprar un icono de tienda (Barril de Roble, id 24, 150 Chapas) y equiparlo
     const buyIcon = await request(app)
@@ -1544,6 +1564,10 @@ describe('BeerDex Backend API & Achievement Engine', () => {
       expect(upg.status).toBe(200);
       expect(upg.body.newLevel).toBe(i + 2);
       expect(upg.body.upgradeCostPaid).toBe(expectedCosts[i]);
+      const unlocked = (upg.body.newlyUnlocked || []).map((a: { id: number }) => a.id);
+      if (upg.body.newLevel === 2) expect(unlocked).toContain(130);
+      if (upg.body.newLevel === 3) expect(unlocked).toContain(131);
+      if (upg.body.newLevel === 5) expect(unlocked).toContain(132);
     }
 
     // Intentar superar Nv.5 -> 400
@@ -1579,6 +1603,12 @@ describe('BeerDex Backend API & Achievement Engine', () => {
     expect(equipShowcase.status).toBe(200);
     expect(equipShowcase.body.activeRelicsSummary?.activeCount).toBe(3);
     expect(equipShowcase.body.activeRelicsSummary?.fullShowcaseActive).toBe(true);
+    const showcaseUnlockedIds = equipShowcase.body.newlyUnlocked.map(
+      (a: { id: number }) => a.id
+    );
+    expect(showcaseUnlockedIds).toContain(128); // Vitrina Activa
+    expect(showcaseUnlockedIds).toContain(129); // Vitrina Completa
+    expect(showcaseUnlockedIds).toContain(134); // Sinergia Real (Corona Real 3/3)
 
     // Elegir 2 botellines Lager españoles (<7% ABV) de marcas con >2 cervezas (para completedBrandBonus = 0)
     const catalogRows = await db.select().from(schema.beers);
@@ -1608,9 +1638,9 @@ describe('BeerDex Backend API & Achievement Engine', () => {
     trackUploadUrl(regWithRelics.body.userBeer.photoUrl);
     // Cálculo: ((10 + 5) * (1 + 1.00)) * 1.15 = 30 * 1.15 = 34.5 -> 35 (+25 bonus de reliquias)
     expect(regWithRelics.body.relicBonusChapas).toBe(25);
-    // Logro #1 Primer Sorbo (15 base) * 1.15 global = 17.25 -> 17
-    expect(regWithRelics.body.achievementChapas).toBe(17);
-    expect(regWithRelics.body.chapasEarned).toBe(35 + 17);
+    // Logro #1 Primer Sorbo (20 * 1.15 = 23) + #54 Primer Botellín (15 * 1.15 = 17) = 40
+    expect(regWithRelics.body.achievementChapas).toBe(40);
+    expect(regWithRelics.body.chapasEarned).toBe(35 + 40);
 
     // Desequipar la vitrina y registrar el segundo botellín -> 0 bonus de reliquias
     const clearShowcase = await request(app)
@@ -1666,16 +1696,20 @@ describe('BeerDex Backend API & Achievement Engine', () => {
       .set('Authorization', `Bearer ${tokenTester}`)
       .send({ itemType: 'icon', itemId: 24 });
     expect(buyDiscountedIcon.status).toBe(200);
-    expect(buyDiscountedIcon.body.newBalance).toBe(balanceBeforeDiscountBuy - 143);
+    // 5.ª compra en tienda -> desbloquea #120 Cliente Habitual (+60 Ch.)
+    expect(
+      buyDiscountedIcon.body.newlyUnlocked.some((a: { id: number }) => a.id === 120)
+    ).toBe(true);
+    expect(buyDiscountedIcon.body.newBalance).toBe(balanceBeforeDiscountBuy - 143 + 60);
 
     // 7) Reliquia de logro desbloqueada (sin fila previa en user_cosmetics) mejora Nv.1 -> Nv.2 por 250 Chapas
     await db
       .update(schema.userAchievements)
-      .set({ currentProgress: 6, unlocked: true, unlockedAt: new Date() })
+      .set({ currentProgress: 10, unlocked: true, unlockedAt: new Date() })
       .where(
         and(
           eq(schema.userAchievements.userId, testerId),
-          eq(schema.userAchievements.achievementId, 62)
+          eq(schema.userAchievements.achievementId, 100)
         )
       );
 
@@ -2142,6 +2176,127 @@ describe('BeerDex Backend API & Achievement Engine', () => {
       setAntiCheatRandomForTest(null);
       setAntiCheatEvaluatorForTest(null);
       await db.delete(schema.users).where(eq(schema.users.id, adaptiveUserId));
+    }
+  });
+
+  it('evalúa los nuevos logros 200: La Bodega/Gala (#135-#138), Trapenses (#46), ABV 10° (#93), Asia (#114) y Criterio Equilibrado (#156)', async () => {
+    const db = getDb();
+    const regNew = await request(app).post('/api/auth/register').send({
+      email: 'ach200@beerdex.app',
+      username: 'Ach200Tester',
+      password: 'password123',
+    });
+    expect(regNew.status).toBe(201);
+    const tok = regNew.body.accessToken as string;
+    const uid = regNew.body.user.id as string;
+
+    try {
+      await db
+        .update(schema.users)
+        .set({ chapas: 20000 })
+        .where(eq(schema.users.id, uid));
+
+      // Comprar icono (24), título (25), marco (8), carta 3D (21), tema color (47) y 3 reliquias (32, 33, 34)
+      for (const item of [
+        { itemType: 'icon', itemId: 24 },
+        { itemType: 'title', itemId: 25 },
+        { itemType: 'frame', itemId: 8 },
+        { itemType: 'card_style', itemId: 21 },
+        { itemType: 'color_theme', itemId: 47 },
+        { itemType: 'relic', itemId: 32 },
+        { itemType: 'relic', itemId: 33 },
+        { itemType: 'relic', itemId: 34 },
+      ]) {
+        const buyRes = await request(app)
+          .post('/api/shop/buy')
+          .set('Authorization', `Bearer ${tok}`)
+          .send(item);
+        expect(buyRes.status).toBe(200);
+      }
+
+      // Equipar set completo no inicial + Vitrina 3/3 -> #135, #136, #137 y #138
+      const galaRes = await request(app)
+        .patch('/api/me')
+        .set('Authorization', `Bearer ${tok}`)
+        .send({
+          equippedIconId: 24,
+          equippedTitleId: 25,
+          equippedFrameId: 8,
+          equippedCardStyleId: 21,
+          equippedColorThemeId: 47,
+          showcaseSlot1Id: 32,
+          showcaseSlot2Id: 33,
+          showcaseSlot3Id: 34,
+        });
+      expect(galaRes.status).toBe(200);
+      const galaUnlocked = galaRes.body.newlyUnlocked.map((a: { id: number }) => a.id);
+      expect(galaUnlocked).toContain(135);
+      expect(galaUnlocked).toContain(136);
+      expect(galaUnlocked).toContain(137);
+      expect(galaUnlocked).toContain(138);
+
+      // Seleccionar cervezas reales para #93 (ABV >= 10), #46 (4 trapenses), #114 (3 países asiáticos) y #156 (1★ a 5★)
+      const joinedBeers = await db
+        .select({
+          id: schema.beers.id,
+          name: schema.beers.name,
+          abv: schema.beers.abv,
+          country: schema.beers.country,
+          brandName: schema.brands.name,
+        })
+        .from(schema.beers)
+        .innerJoin(schema.brands, eq(schema.beers.brandId, schema.brands.id));
+
+      const findBeer = (pred: (b: (typeof joinedBeers)[number]) => boolean, used: Set<number>) => {
+        const match = joinedBeers.find((b) => !used.has(b.id) && pred(b));
+        expect(match).toBeDefined();
+        used.add(match!.id);
+        return match!;
+      };
+
+      const used = new Set<number>();
+      const plan: Array<{ beer: (typeof joinedBeers)[number]; rating: number }> = [
+        // 3 cervezas ABV >= 10 (incluyendo 2 trapenses Chimay y Rochefort)
+        { beer: findBeer((b) => b.brandName === 'Chimay' && Number(b.abv) >= 10, used), rating: 1 },
+        { beer: findBeer((b) => b.brandName === 'Rochefort' && Number(b.abv) >= 10, used), rating: 2 },
+        { beer: findBeer((b) => b.brandName === 'Delirium Tremens' && Number(b.abv) >= 10, used), rating: 3 },
+        // Otras 2 casas trapenses/abadía (Leffe y Affligem) -> total 4 trapenses + notas 1..5
+        { beer: findBeer((b) => b.brandName === 'Leffe', used), rating: 4 },
+        { beer: findBeer((b) => b.brandName === 'Affligem', used), rating: 5 },
+        // 3 países asiáticos distintos (Japón, China, Singapur)
+        { beer: findBeer((b) => b.country === 'Japón', used), rating: 4 },
+        { beer: findBeer((b) => b.country === 'China', used), rating: 4 },
+        { beer: findBeer((b) => b.country === 'Singapur', used), rating: 5 },
+      ];
+
+      for (const entry of plan) {
+        const res = await request(app)
+          .post('/api/beers/register')
+          .set('Authorization', `Bearer ${tok}`)
+          .send({
+            beerId: entry.beer.id,
+            rating: entry.rating,
+            photoBase64: TINY_JPEG_BASE64,
+          });
+        expect(res.status).toBe(201);
+        trackUploadUrl(res.body.userBeer.photoUrl);
+      }
+
+      const achRes = await request(app)
+        .get('/api/achievements')
+        .set('Authorization', `Bearer ${tok}`);
+      expect(achRes.status).toBe(200);
+      const unlocked = new Set(
+        achRes.body.achievements
+          .filter((a: { unlocked: boolean }) => a.unlocked)
+          .map((a: { id: number }) => a.id)
+      );
+      expect(unlocked.has(46)).toBe(true); // Monasterio Trapense
+      expect(unlocked.has(93)).toBe(true); // Década Alcohólica (>= 10% ABV)
+      expect(unlocked.has(114)).toBe(true); // Lejano Oriente (3 países asiáticos)
+      expect(unlocked.has(156)).toBe(true); // Criterio Equilibrado (1★..5★)
+    } finally {
+      await db.delete(schema.users).where(eq(schema.users.id, uid));
     }
   });
 });

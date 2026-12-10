@@ -66,6 +66,14 @@ const ICON_ASSETS: Record<string, ImageSourcePropType> = {
 
   // Tabernas y Hermandad (1)
   'icon://tavern-brotherhood': require('../../assets/icons-profile/tavern-brotherhood.png'),
+  // Nuevos iconos 200 logros (7)
+  'icon://corona-imperial': require('../../assets/icons-profile/corona-imperial.png'),
+  'icon://lupulo-artesanal': require('../../assets/icons-profile/lupulo-artesanal.png'),
+  'icon://espiga-real': require('../../assets/icons-profile/espiga-real.png'),
+  'icon://toro-espiga': require('../../assets/icons-profile/toro-espiga.png'),
+  'icon://cofre-chapas': require('../../assets/icons-profile/cofre-chapas.png'),
+  'icon://codice-antiguo': require('../../assets/icons-profile/codice-antiguo.png'),
+  'icon://tridente-dorado': require('../../assets/icons-profile/tridente-dorado.png'),
 };
 
 const FRAME_ASSETS: Record<string, ImageSourcePropType> = {
@@ -170,6 +178,42 @@ const FRAME_PRESETS: Record<
     secondaryColor: '#E0A458',
     glowColor: 'rgba(139,90,43,0.45)',
     ringStyle: 'double',
+  },
+  frame_royal_gold: {
+    borderColor: '#FACC15',
+    secondaryColor: '#CA8A04',
+    glowColor: 'rgba(250,204,21,0.55)',
+    ringStyle: 'laurel',
+  },
+  frame_royal_crystal: {
+    borderColor: '#7DD3FC',
+    secondaryColor: '#E0F2FE',
+    glowColor: 'rgba(125,211,252,0.52)',
+    ringStyle: 'prism',
+  },
+  frame_liquid_fire: {
+    borderColor: '#FB923C',
+    secondaryColor: '#EF4444',
+    glowColor: 'rgba(251,146,60,0.6)',
+    ringStyle: 'neon',
+  },
+  frame_supreme_relic: {
+    borderColor: '#FDE047',
+    secondaryColor: '#A855F7',
+    glowColor: 'rgba(253,224,71,0.55)',
+    ringStyle: 'prism',
+  },
+  frame_golden_phoenix: {
+    borderColor: '#F59E0B',
+    secondaryColor: '#F97316',
+    glowColor: 'rgba(245,158,11,0.62)',
+    ringStyle: 'neon',
+  },
+  frame_year_crown: {
+    borderColor: '#FFD066',
+    secondaryColor: '#F472B6',
+    glowColor: 'rgba(255,208,102,0.55)',
+    ringStyle: 'laurel',
   },
 };
 

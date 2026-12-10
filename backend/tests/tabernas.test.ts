@@ -32,7 +32,7 @@ interface TestUser {
   username: string;
 }
 
-describe('Tabernas Multijugador API, Minijuegos y Logros 101-110', () => {
+describe('Tabernas Multijugador API, Minijuegos y Logros 175-199', () => {
   const users: TestUser[] = [];
   let allBeers: Array<typeof schema.beers.$inferSelect> = [];
 
@@ -70,7 +70,7 @@ describe('Tabernas Multijugador API, Minijuegos y Logros 101-110', () => {
     await closeDb();
   });
 
-  it('gestiona fundación (100 Ch.), nombre único, límite 5 Tabernas y aforo máx. 10 miembros + logros 101-103', async () => {
+  it('gestiona fundación (100 Ch.), nombre único, límite 5 Tabernas y aforo máx. 10 miembros + logros 175-179', async () => {
     const db = getDb();
     const uPoor = await registerTestUser(99, 50);
 
@@ -81,7 +81,7 @@ describe('Tabernas Multijugador API, Minijuegos y Logros 101-110', () => {
       .send({ name: 'SinFondos', description: 'Test', visibility: 'public', minBeers: 0 });
     expect(failCreate.status).toBe(400);
 
-    // Funda u0 (2000 Ch -> -100 + 150 logro #101 = 2050 Ch.)
+    // Funda u0 (2000 Ch -> -100 + 150 logro #175 = 2050 Ch.)
     const u0 = users[0];
     const c1 = await request(app)
       .post('/api/tabernas')
@@ -94,7 +94,7 @@ describe('Tabernas Multijugador API, Minijuegos y Logros 101-110', () => {
       });
     expect(c1.status).toBe(201);
     expect(c1.body.taberna.name).toBe('Orden del Lúpulo');
-    expect(c1.body.newlyUnlocked.some((a: { id: number }) => a.id === 101)).toBe(true);
+    expect(c1.body.newlyUnlocked.some((a: { id: number }) => a.id === 175)).toBe(true);
     expect(c1.body.newBalance).toBe(2050);
 
     const tabernaId = c1.body.taberna.id as string;
@@ -106,7 +106,7 @@ describe('Tabernas Multijugador API, Minijuegos y Logros 101-110', () => {
       .send({ name: 'orden del lúpulo', description: '', visibility: 'public', minBeers: 0 });
     expect(dup.status).toBe(409);
 
-    // u0 funda 4 Tabernas más hasta el límite de 5
+    // u0 funda 4 Tabernas más hasta el límite de 5 (desbloquea #178 y #179)
     for (let k = 2; k <= 5; k += 1) {
       const ck = await request(app)
         .post('/api/tabernas')
@@ -120,7 +120,7 @@ describe('Tabernas Multijugador API, Minijuegos y Logros 101-110', () => {
       .send({ name: 'Sexta Taberna', description: '', visibility: 'public', minBeers: 0 });
     expect(overLimit.status).toBe(400);
 
-    // Llenar 'Orden del Lúpulo' hasta 10 miembros (u0 + u1..u9) y comprobar logros 102 (5 miembros) y 103 (10 miembros)
+    // Llenar 'Orden del Lúpulo' hasta 10 miembros (u0 + u1..u9) y comprobar logros 176 (5 miembros) y 177 (10 miembros)
     for (let i = 1; i <= 9; i += 1) {
       const j = await request(app)
         .post(`/api/tabernas/${tabernaId}/join`)
@@ -135,16 +135,18 @@ describe('Tabernas Multijugador API, Minijuegos y Logros 101-110', () => {
       .set('Authorization', `Bearer ${users[10].token}`);
     expect(fullErr.status).toBe(409);
 
-    // Comprobar #102 (Tabernero Mayor, fundador con 5+ miembros) y #103 (Hermandad Completa, 10 miembros)
+    // Comprobar #176 (Tabernero Mayor), #177 (Hermandad Completa), #178 (3 Tabernas) y #179 (5 Tabernas)
     const achU0 = await request(app)
       .get('/api/achievements')
       .set('Authorization', `Bearer ${u0.token}`);
     const unlockedU0 = new Set(
       achU0.body.achievements.filter((a: { unlocked: boolean }) => a.unlocked).map((a: { id: number }) => a.id)
     );
-    expect(unlockedU0.has(101)).toBe(true);
-    expect(unlockedU0.has(102)).toBe(true);
-    expect(unlockedU0.has(103)).toBe(true);
+    expect(unlockedU0.has(175)).toBe(true);
+    expect(unlockedU0.has(176)).toBe(true);
+    expect(unlockedU0.has(177)).toBe(true);
+    expect(unlockedU0.has(178)).toBe(true);
+    expect(unlockedU0.has(179)).toBe(true);
 
     // Limpiar expulsando o dejando espacio: comprobar cooldown 24h al expulsar
     const kickRes = await request(app)
@@ -335,7 +337,7 @@ describe('Tabernas Multijugador API, Minijuegos y Logros 101-110', () => {
     setAntiCheatEvaluatorForTest(null);
   });
 
-  it('completa Bingo 3×3: línea (+100 Ch. aportadores, +150 pts, #104) y cartón completo (+500 Ch., +500 pts, #105, subida de nivel)', async () => {
+  it('completa Bingo 3×3: línea (+100 Ch. aportadores, +150 pts, #184) y cartón completo (+500 Ch., +500 pts, #185, subida de nivel)', async () => {
     const db = getDb();
     const uA = users[3];
     const uB = users[4];
@@ -376,7 +378,7 @@ describe('Tabernas Multijugador API, Minijuegos y Logros 101-110', () => {
       if (idx === 2) {
         expect(r.body.pointsAwarded).toBe(150);
         expect(r.body.chapasEarned).toBeGreaterThanOrEqual(100);
-        expect(r.body.newlyUnlocked.some((a: { id: number }) => a.id === 104)).toBe(true);
+        expect(r.body.newlyUnlocked.some((a: { id: number }) => a.id === 184)).toBe(true);
       }
     }
 
@@ -400,16 +402,17 @@ describe('Tabernas Multijugador API, Minijuegos y Logros 101-110', () => {
     expect(detail.body.taberna.level).toBe(4);
     expect(detail.body.mission.progress.flawless).toBe(true);
 
-    // Comprobar logros #105 y #107 para uB también
+    // Comprobar logros #180, #184, #185 y #195 para uB también
     const achB = await request(app)
       .get('/api/achievements')
       .set('Authorization', `Bearer ${uB.token}`);
     const setB = new Set(
       achB.body.achievements.filter((a: { unlocked: boolean }) => a.unlocked).map((a: { id: number }) => a.id)
     );
-    expect(setB.has(104)).toBe(true);
-    expect(setB.has(105)).toBe(true);
-    expect(setB.has(107)).toBe(true);
+    expect(setB.has(180)).toBe(true);
+    expect(setB.has(184)).toBe(true);
+    expect(setB.has(185)).toBe(true);
+    expect(setB.has(195)).toBe(true);
   });
 
   it('completa Escalera del Grado en orden estricto (invalid si adelantado, already si pasado, 50% y 100%)', async () => {
@@ -473,6 +476,7 @@ describe('Tabernas Multijugador API, Minijuegos y Logros 101-110', () => {
     expect(r4.body.pointsAwarded).toBe(350);
     expect(r4.body.mission.status).toBe('completed');
     expect(r4.body.chapasEarned).toBeGreaterThanOrEqual(400);
+    expect(r4.body.newlyUnlocked.some((a: { id: number }) => a.id === 186)).toBe(true);
   });
 
   it('completa Ruta Internacional (50% y 100%)', async () => {
@@ -506,6 +510,7 @@ describe('Tabernas Multijugador API, Minijuegos y Logros 101-110', () => {
       if (i === countries.length - 1) {
         expect(r.body.mission.status).toBe('completed');
         expect(r.body.pointsAwarded).toBe(350);
+        expect(r.body.newlyUnlocked.some((a: { id: number }) => a.id === 187)).toBe(true);
       }
     }
   });
@@ -552,35 +557,49 @@ describe('Tabernas Multijugador API, Minijuegos y Logros 101-110', () => {
       })!;
     };
 
-    // u1 completa sus 3 retos -> mitad de 2 miembros -> +150 Ch.
+    const rank: Record<string, number> = {
+      style: 1,
+      abv_gte: 2,
+      country_not_spain: 3,
+      format: 4,
+    };
+    const orderedChallenges = [...challenges].sort(
+      (a, b) => (rank[a.ruleType] ?? 9) - (rank[b.ruleType] ?? 9)
+    );
+
+    // u1 completa sus 3 retos -> mitad de 2 miembros (+150 Ch.) + logro #188 (+400 Ch.) = 550 Ch.
     const usedU1 = new Set<number>();
-    for (let i = 0; i < challenges.length; i += 1) {
-      const b = findBeerForChallenge(challenges[i], usedU1);
+    for (let i = 0; i < orderedChallenges.length; i += 1) {
+      const b = findBeerForChallenge(orderedChallenges[i], usedU1);
       usedU1.add(b.id);
       const r = await request(app)
         .post(`/api/tabernas/${tid}/scan`)
         .set('Authorization', `Bearer ${u1.token}`)
         .send({ beerId: b.id });
       expect(r.body.status).toBe('valid');
-      if (i === challenges.length - 1) {
-        expect(r.body.chapasEarned).toBe(150);
+      if (i === orderedChallenges.length - 1) {
+        expect(r.body.chapasEarned).toBe(550);
+        expect(r.body.newlyUnlocked.some((a: { id: number }) => a.id === 188)).toBe(true);
       }
     }
 
-    // u2 completa sus 3 retos -> cobra +150 (hito mitad al completarlo) y +400 (100%) + 350 pts + logro #107
+    // u2 completa sus 3 retos -> cobra +150 (hito mitad al completarlo) y +400 (100%) + 350 pts + logros #188, #189 y #195
     const usedU2 = new Set<number>();
-    for (let i = 0; i < challenges.length; i += 1) {
-      const b = findBeerForChallenge(challenges[i], usedU2);
+    for (let i = 0; i < orderedChallenges.length; i += 1) {
+      const b = findBeerForChallenge(orderedChallenges[i], usedU2);
       usedU2.add(b.id);
       const r = await request(app)
         .post(`/api/tabernas/${tid}/scan`)
         .set('Authorization', `Bearer ${u2.token}`)
         .send({ beerId: b.id });
       expect(r.body.status).toBe('valid');
-      if (i === challenges.length - 1) {
+      if (i === orderedChallenges.length - 1) {
         expect(r.body.pointsAwarded).toBe(350);
         expect(r.body.mission.status).toBe('completed');
-        expect(r.body.newlyUnlocked.some((a: { id: number }) => a.id === 107)).toBe(true);
+        const unlockedIds = r.body.newlyUnlocked.map((a: { id: number }) => a.id);
+        expect(unlockedIds).toContain(188);
+        expect(unlockedIds).toContain(189);
+        expect(unlockedIds).toContain(195);
       }
     }
   });
@@ -638,12 +657,22 @@ describe('Tabernas Multijugador API, Minijuegos y Logros 101-110', () => {
       (u: { tabernaId: string }) => u.tabernaId === tid
     );
     expect(updateEntry).toBeTruthy();
-    // u1 es Top 1 (+200 extra) + meta (+400) = 600 (+ bonus nivel si sube)
+    // u1 es Top 1 (+200 extra) + meta (+400) = 600 (+ bonus nivel si sube) + logros #190 y #191
     expect(updateEntry.chapasEarned).toBeGreaterThanOrEqual(600);
     expect(updateEntry.pointsAwarded).toBe(350);
+    const cataAch = await request(app)
+      .get('/api/achievements')
+      .set('Authorization', `Bearer ${u1.token}`);
+    const cataUnlocked = new Set(
+      cataAch.body.achievements
+        .filter((a: { unlocked: boolean }) => a.unlocked)
+        .map((a: { id: number }) => a.id)
+    );
+    expect(cataUnlocked.has(190)).toBe(true); // Maestro de Cata
+    expect(cataUnlocked.has(191)).toBe(true); // Rey de la Cata
   });
 
-  it('evalúa niveles 5/10 (#108/#109), 3 meses distintos (#106), rollover mensual sin repetir juego y Top 3 (#110)', async () => {
+  it('evalúa niveles 5/10/20 (#196-#198), 3 meses distintos (#192), rollover mensual sin repetir juego y Top 3 (#199)', async () => {
     const db = getDb();
     const u = users[5];
     const cRes = await request(app)
@@ -695,7 +724,7 @@ describe('Tabernas Multijugador API, Minijuegos y Logros 101-110', () => {
       .set({ level: 10, points: 4500 })
       .where(eq(schema.tabernas.id, tid));
 
-    // Al asegurar misión del mes actual, debe cerrar prevMonth, expirar su misión activa, no repetir 'cata', y otorgar #110
+    // Al asegurar misión del mes actual, debe cerrar prevMonth, expirar su misión activa, no repetir 'cata', y otorgar #199
     await closePreviousMonthIfNeeded(db, currentMonth);
     const newMission = await ensureCurrentMission(db, tid, { month: currentMonth });
     expect(newMission.gameType).not.toBe('cata');
@@ -727,10 +756,18 @@ describe('Tabernas Multijugador API, Minijuegos y Logros 101-110', () => {
         .filter((a: { unlocked: boolean }) => a.unlocked)
         .map((a: { id: number }) => a.id)
     );
-    expect(unlockedIds.has(106)).toBe(true); // 3 meses distintos completados
-    expect(unlockedIds.has(108)).toBe(true); // Nivel 5
-    expect(unlockedIds.has(109)).toBe(true); // Nivel 10
-    expect(unlockedIds.has(110)).toBe(true); // Top 3 mensual
+    expect(unlockedIds.has(192)).toBe(true); // 3 meses distintos completados
+    expect(unlockedIds.has(196)).toBe(true); // Nivel 5
+    expect(unlockedIds.has(197)).toBe(true); // Nivel 10
+    expect(unlockedIds.has(199)).toBe(true); // Top 3 mensual
+
+    // Subir Taberna a nivel máximo 20 -> desbloquea Fortaleza Suprema (#198)
+    await db
+      .update(schema.tabernas)
+      .set({ level: 20, points: 25000 })
+      .where(eq(schema.tabernas.id, tid));
+    const maxLvlUnlocked = await evaluateTabernaAchievements(db, u.id);
+    expect(maxLvlUnlocked.some((a) => a.id === 198)).toBe(true);
 
     // Verificar endpoints de ranking Global y Mensual
     const globalRank = await request(app)

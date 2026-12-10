@@ -20,6 +20,7 @@ import { RelicIcon } from '../../components/RelicIcon';
 import { useAppAlert } from '../../context/AlertContext';
 import { useAuth } from '../../context/AuthContext';
 import { useAppTheme } from '../../context/ThemeContext';
+import { useAchievementToast } from '../../context/ToastContext';
 import { meApi, shopApi } from '../../services/api';
 import {
   COLORS,
@@ -65,6 +66,7 @@ export default function ShopScreen() {
   const { width } = useWindowDimensions();
   const { user, offlineMode, applyMeProfile, refreshMe } = useAuth();
   const { showAlert } = useAppAlert();
+  const { showAchievements } = useAchievementToast();
   const theme = useAppTheme();
 
   const [data, setData] = useState<ShopResponse | null>(null);
@@ -136,12 +138,15 @@ export default function ShopScreen() {
     if (!confirmItem || buying) return;
     setBuying(true);
     try {
-      await shopApi.buy({
+      const res = await shopApi.buy({
         itemType: confirmItem.itemType,
         itemId: confirmItem.id,
       });
       setConfirmItem(null);
       await Promise.all([loadShop(), refreshMe()]);
+      if (res.newlyUnlocked?.length) {
+        showAchievements(res.newlyUnlocked);
+      }
       showAlert(
         '¡Compra realizada!',
         `"${confirmItem.name}" ya está en tu colección. Puedes equiparlo cuando quieras.`

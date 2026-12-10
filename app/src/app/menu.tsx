@@ -38,7 +38,7 @@ export default function MenuScreen() {
   const beersRegistered = meProfile?.stats.beersRegistered ?? 0;
   const beersTotal = meProfile?.stats.beersTotal ?? 675;
   const achUnlocked = meProfile?.stats.achievementsUnlocked ?? 0;
-  const achTotal = meProfile?.stats.achievementsTotal ?? 110;
+  const achTotal = meProfile?.stats.achievementsTotal ?? 200;
   const chapasBalance = user?.chapas ?? 0;
   const beersPct = beersTotal > 0 ? Math.min(100, Math.round((beersRegistered / beersTotal) * 100)) : 0;
   const achPct = achTotal > 0 ? Math.min(100, Math.round((achUnlocked / achTotal) * 100)) : 0;

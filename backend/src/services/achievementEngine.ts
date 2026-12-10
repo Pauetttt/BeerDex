@@ -3,6 +3,7 @@ import { AppDatabase, schema } from '../db';
 import {
   getCachedAchievements,
   getCachedBeers,
+  getCachedBrands,
   getCachedCosmetics,
   getCachedIcons,
   getCachedTitles,
@@ -10,6 +11,7 @@ import {
 import {
   ActiveRelicInstance,
   calculateAchievementRewardChapas,
+  clampRelicLevel,
   getActiveUserRelics,
 } from './relicService';
 
@@ -29,6 +31,31 @@ export interface NewlyUnlockedAchievement {
     previewKey: string;
   } | null;
 }
+
+const ARTISANAL_ES_BRANDS = new Set([
+  'La Virgen',
+  'La Sagra',
+  "DouGall's",
+  'Arriaca',
+  'La Cibeles',
+  'Tyris',
+  'Basqueland',
+  'La Salve',
+]);
+
+const TRAPPIST_ABBEY_BRANDS = new Set([
+  'Leffe',
+  'Grimbergen',
+  'Chimay',
+  'Affligem',
+  'Tripel Karmeliet',
+  'Pauwel Kwak',
+  'Westmalle',
+  'Rochefort',
+]);
+
+const ASIAN_COUNTRIES = new Set(['japon', 'china', 'singapur', 'tailandia']);
+const LATAM_COUNTRIES = new Set(['mexico', 'argentina', 'peru']);
 
 export function computeMaxConsecutiveDays(dates: Date[]): number {
   if (dates.length === 0) return 0;
@@ -57,6 +84,31 @@ export function computeMaxConsecutiveDays(dates: Date[]): number {
   }
 
   return maxStreak;
+}
+
+function computeMaxInSameIsoWeek(dates: Date[]): number {
+  if (dates.length === 0) return 0;
+  const counts = new Map<string, number>();
+  for (const dt of dates) {
+    const d = new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate()));
+    const dayNum = d.getUTCDay() || 7;
+    d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+    const weekNo = Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+    const key = `${d.getUTCFullYear()}-W${weekNo}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return Math.max(...counts.values());
+}
+
+function computeMaxInSameMonth(dates: Date[]): number {
+  if (dates.length === 0) return 0;
+  const counts = new Map<string, number>();
+  for (const dt of dates) {
+    const key = `${dt.getUTCFullYear()}-${dt.getUTCMonth() + 1}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return Math.max(...counts.values());
 }
 
 export async function ensureUserAchievements(db: AppDatabase, userId: string): Promise<void> {
@@ -113,6 +165,70 @@ function normalizeCountry(country: string): string {
     .trim();
 }
 
+function normalizeCanonicalStyle(styleRaw: string, abvNum: number): string {
+  const s = styleRaw.toLowerCase().trim();
+  if (abvNum === 0 || s.includes('0,0') || s.includes('0.0') || s.includes('sin alcohol')) {
+    return '0,0%';
+  }
+  if (s.includes('ipa')) return 'IPA';
+  if (s.includes('negra')) return 'Negra';
+  if (s.includes('tostada')) return 'Tostada';
+  if (s.includes('trigo')) return 'Trigo';
+  if (s.includes('lager')) return 'Lager';
+  return styleRaw.trim();
+}
+
+function buildNewlyUnlockedItem(
+  ach: {
+    id: number;
+    code: string;
+    name: string;
+    description: string;
+    rewardTitleId: number | null;
+    rewardIconId: number | null;
+    rewardCosmeticId: number | null;
+  },
+  rewardChapas: number,
+  titleById: Map<number, { id: number; name: string }>,
+  iconById: Map<number, { id: number; name: string; imageUrl: string }>,
+  cosmeticById: Map<
+    number,
+    {
+      id: number;
+      code: string;
+      type: 'frame' | 'card_style' | 'relic' | 'color_theme';
+      name: string;
+      previewKey: string;
+    }
+  >
+): NewlyUnlockedAchievement {
+  const rTitle = ach.rewardTitleId ? titleById.get(ach.rewardTitleId) : undefined;
+  const rIcon = ach.rewardIconId ? iconById.get(ach.rewardIconId) : undefined;
+  const rCosmetic = ach.rewardCosmeticId
+    ? cosmeticById.get(ach.rewardCosmeticId)
+    : undefined;
+  return {
+    id: ach.id,
+    code: ach.code,
+    name: ach.name,
+    description: ach.description,
+    rewardChapas,
+    rewardTitle: rTitle ? { id: rTitle.id, name: rTitle.name } : null,
+    rewardIcon: rIcon
+      ? { id: rIcon.id, name: rIcon.name, imageUrl: rIcon.imageUrl }
+      : null,
+    rewardCosmetic: rCosmetic
+      ? {
+          id: rCosmetic.id,
+          code: rCosmetic.code,
+          type: rCosmetic.type,
+          name: rCosmetic.name,
+          previewKey: rCosmetic.previewKey,
+        }
+      : null,
+  };
+}
+
 export async function evaluateAchievements(
   db: AppDatabase,
   userId: string,
@@ -124,11 +240,15 @@ export async function evaluateAchievements(
     allTitles,
     allIcons,
     allCosmetics,
+    allBrands,
     allCatalogBeers,
     userBeerRows,
     existingRows,
     flipRows,
     visitRows,
+    userIconRows,
+    userTitleRows,
+    userCosmeticRows,
     acceptedFriendIds,
   ] = await Promise.all([
     db.select().from(schema.users).where(eq(schema.users.id, userId)),
@@ -136,6 +256,7 @@ export async function evaluateAchievements(
     getCachedTitles(db),
     getCachedIcons(db),
     getCachedCosmetics(db),
+    getCachedBrands(db),
     getCachedBeers(db),
     db
       .select({
@@ -163,6 +284,21 @@ export async function evaluateAchievements(
       .select({ visitedUserId: schema.userProfileVisits.visitedUserId })
       .from(schema.userProfileVisits)
       .where(eq(schema.userProfileVisits.visitorId, userId)),
+    db
+      .select({ iconId: schema.userIcons.iconId })
+      .from(schema.userIcons)
+      .where(eq(schema.userIcons.userId, userId)),
+    db
+      .select({ titleId: schema.userTitles.titleId })
+      .from(schema.userTitles)
+      .where(eq(schema.userTitles.userId, userId)),
+    db
+      .select({
+        cosmeticId: schema.userCosmetics.cosmeticId,
+        level: schema.userCosmetics.level,
+      })
+      .from(schema.userCosmetics)
+      .where(eq(schema.userCosmetics.userId, userId)),
     getAcceptedFriendIds(db, userId),
   ]);
 
@@ -183,185 +319,242 @@ export async function evaluateAchievements(
   const titleById = new Map(allTitles.map((t) => [t.id, t]));
   const iconById = new Map(allIcons.map((i) => [i.id, i]));
   const cosmeticById = new Map(allCosmetics.map((c) => [c.id, c]));
+  const brandNameById = new Map(allBrands.map((b) => [b.id, b.name]));
   const existingByAchId = new Map(resolvedExistingRows.map((r) => [r.achievementId, r]));
 
-  // Totales por marca en catálogo
-  const brandTotalMap = new Map<number, number>();
+  // Totales del catálogo por marca
+  const totalBeersByBrand = new Map<number, number>();
   for (const beer of allCatalogBeers) {
-    brandTotalMap.set(beer.brandId, (brandTotalMap.get(beer.brandId) || 0) + 1);
+    totalBeersByBrand.set(beer.brandId, (totalBeersByBrand.get(beer.brandId) ?? 0) + 1);
   }
 
-  // Contadores del usuario
+  // Métricas de colección del usuario
   const totalUserBeers = userBeerRows.length;
-  const userBrandCounts = new Map<number, number>();
-  const formatsSeen = new Set<string>();
-  const distinctStyles = new Set<string>();
-  const distinctCountries = new Set<string>();
-
+  const registeredByBrand = new Map<number, number>();
   let lataCount = 0;
   let botellinCount = 0;
   let litronaCount = 0;
-  let zeroAlcoholCount = 0;
-  let styleExplorerCount = 0;
+  let alcoholFreeCount = 0;
   let lagerCount = 0;
   let tostadaCount = 0;
   let negraCount = 0;
   let ipaCount = 0;
   let trigoCount = 0;
-  let highAbvCount = 0;
-  let lowAbvCount = 0;
+  let highAbv7Count = 0;
+  let highAbv8Count = 0;
+  let highAbv10Count = 0;
+  let lowAbvLightCount = 0;
 
   let spainCount = 0;
   let portugalCount = 0;
   let belgiumCount = 0;
   let germanyCount = 0;
   let ukIrelandCount = 0;
+  let italyCount = 0;
+  let franceCount = 0;
+  let beneluxNordicCount = 0;
+  let czechCount = 0;
+  let usaCount = 0;
   let mexicoCount = 0;
+  let latamCount = 0;
   let japanCount = 0;
 
-  let hasFiveStar = false;
-  let hasOneStar = false;
+  const styleCounts = new Map<string, number>();
+  const asianCountriesSet = new Set<string>();
+  const distinctCountriesSet = new Set<string>();
+
+  let fiveStarCount = 0;
+  let oneStarCount = 0;
+  let ratedBeersCount = 0;
+  const distinctRatingsSet = new Set<number>();
   const registeredDates: Date[] = [];
 
   for (const ub of userBeerRows) {
-    userBrandCounts.set(ub.brandId, (userBrandCounts.get(ub.brandId) || 0) + 1);
-    formatsSeen.add(ub.format);
+    registeredByBrand.set(ub.brandId, (registeredByBrand.get(ub.brandId) ?? 0) + 1);
+
     if (ub.format === 'lata') lataCount += 1;
-    if (ub.format === 'botellin') botellinCount += 1;
-    if (ub.format === 'litrona') litronaCount += 1;
+    else if (ub.format === 'botellin') botellinCount += 1;
+    else if (ub.format === 'litrona') litronaCount += 1;
 
     const abvNum = Number(ub.abv);
-    const isZero = abvNum === 0 || /0[,.]0|sin alcohol/i.test(ub.style);
-    if (isZero) {
-      zeroAlcoholCount += 1;
-      distinctStyles.add('0,0%');
-    }
-    if (/negra|tostada|ipa/i.test(ub.style)) {
-      styleExplorerCount += 1;
-    }
-    if (/lager/i.test(ub.style)) {
-      lagerCount += 1;
-      distinctStyles.add('Lager');
-    }
-    if (/tostada/i.test(ub.style)) {
-      tostadaCount += 1;
-      distinctStyles.add('Tostada');
-    }
-    if (/negra|stout|porter/i.test(ub.style)) {
-      negraCount += 1;
-      distinctStyles.add('Negra');
-    }
-    if (/ipa/i.test(ub.style)) {
-      ipaCount += 1;
-      distinctStyles.add('IPA');
-    }
-    if (/trigo|weizen|wheat/i.test(ub.style)) {
-      trigoCount += 1;
-      distinctStyles.add('Trigo');
-    }
+    const canonicalStyle = normalizeCanonicalStyle(ub.style, abvNum);
+    styleCounts.set(canonicalStyle, (styleCounts.get(canonicalStyle) ?? 0) + 1);
 
-    if (abvNum >= 7.0) {
-      highAbvCount += 1;
-    }
-    if (abvNum > 0 && abvNum <= 3.5) {
-      lowAbvCount += 1;
+    if (canonicalStyle === '0,0%') alcoholFreeCount += 1;
+    else if (canonicalStyle === 'Lager') lagerCount += 1;
+    else if (canonicalStyle === 'Tostada') tostadaCount += 1;
+    else if (canonicalStyle === 'Negra') negraCount += 1;
+    else if (canonicalStyle === 'IPA') ipaCount += 1;
+    else if (canonicalStyle === 'Trigo') trigoCount += 1;
+
+    if (Number.isFinite(abvNum)) {
+      if (abvNum >= 7) highAbv7Count += 1;
+      if (abvNum >= 8) highAbv8Count += 1;
+      if (abvNum >= 10) highAbv10Count += 1;
+      if (abvNum > 0 && abvNum <= 3.5) lowAbvLightCount += 1;
     }
 
     const normCountry = normalizeCountry(ub.country);
-    if (normCountry) {
-      distinctCountries.add(normCountry);
-    }
-    if (normCountry === 'espana') spainCount += 1;
-    if (normCountry === 'portugal') portugalCount += 1;
-    if (normCountry === 'belgica') belgiumCount += 1;
-    if (normCountry === 'alemania') germanyCount += 1;
-    if (normCountry === 'reino unido' || normCountry === 'irlanda') ukIrelandCount += 1;
-    if (normCountry === 'mexico') mexicoCount += 1;
-    if (normCountry === 'japon') japanCount += 1;
+    if (normCountry) distinctCountriesSet.add(normCountry);
 
-    if (ub.rating === 5) hasFiveStar = true;
-    if (ub.rating === 1) hasOneStar = true;
+    if (normCountry === 'espana') spainCount += 1;
+    else if (normCountry === 'portugal') portugalCount += 1;
+    else if (normCountry === 'belgica') belgiumCount += 1;
+    else if (normCountry === 'alemania') germanyCount += 1;
+    else if (normCountry === 'reino unido' || normCountry === 'irlanda') ukIrelandCount += 1;
+    else if (normCountry === 'italia') italyCount += 1;
+    else if (normCountry === 'francia') franceCount += 1;
+    else if (normCountry === 'paises bajos' || normCountry === 'dinamarca') beneluxNordicCount += 1;
+    else if (normCountry === 'republica checa') czechCount += 1;
+    else if (normCountry === 'estados unidos') usaCount += 1;
+    else if (normCountry === 'mexico') mexicoCount += 1;
+    else if (normCountry === 'japon') japanCount += 1;
+
+    if (LATAM_COUNTRIES.has(normCountry)) latamCount += 1;
+    if (ASIAN_COUNTRIES.has(normCountry)) asianCountriesSet.add(normCountry);
+
+    if (typeof ub.rating === 'number' && ub.rating >= 1 && ub.rating <= 5) {
+      ratedBeersCount += 1;
+      const rounded = Math.round(ub.rating);
+      if (rounded >= 1 && rounded <= 5) {
+        distinctRatingsSet.add(rounded);
+      }
+      if (ub.rating === 5) fiveStarCount += 1;
+      if (ub.rating === 1) oneStarCount += 1;
+    }
+
     registeredDates.push(new Date(ub.registeredAt));
   }
 
   let completedBrandsCount = 0;
-  for (const [brandId, totalInBrand] of brandTotalMap.entries()) {
-    if (totalInBrand > 0 && (userBrandCounts.get(brandId) || 0) >= totalInBrand) {
+  let completedArtisanalEsBrandsCount = 0;
+  let registeredTrappistBrandsCount = 0;
+
+  for (const [brandId, count] of registeredByBrand.entries()) {
+    const brandName = brandNameById.get(brandId) ?? '';
+    if (count >= 1 && TRAPPIST_ABBEY_BRANDS.has(brandName)) {
+      registeredTrappistBrandsCount += 1;
+    }
+    const total = totalBeersByBrand.get(brandId) ?? 0;
+    if (total > 0 && count >= total) {
       completedBrandsCount += 1;
-    }
-  }
-  const distinctBrandsCount = userBrandCounts.size;
-
-  // Amigos y visitas
-  const acceptedFriendSet = new Set(acceptedFriendIds);
-  const visitedFriendsCount = visitRows.filter((v) =>
-    acceptedFriendSet.has(v.visitedUserId)
-  ).length;
-
-  let friendsWithCompletedBrandCount = 0;
-  let surpassedFriend = false;
-  let friendsWith10BeersCount = 0;
-
-  if (acceptedFriendIds.length > 0) {
-    const friendBeers = await db
-      .select({
-        userId: schema.userBeers.userId,
-        brandId: schema.beers.brandId,
-      })
-      .from(schema.userBeers)
-      .innerJoin(schema.beers, eq(schema.userBeers.beerId, schema.beers.id))
-      .where(inArray(schema.userBeers.userId, acceptedFriendIds));
-
-    const friendBrandMap = new Map<string, Map<number, number>>();
-    const friendTotalBeersMap = new Map<string, number>();
-
-    for (const row of friendBeers) {
-      friendTotalBeersMap.set(
-        row.userId,
-        (friendTotalBeersMap.get(row.userId) || 0) + 1
-      );
-      let bMap = friendBrandMap.get(row.userId);
-      if (!bMap) {
-        bMap = new Map<number, number>();
-        friendBrandMap.set(row.userId, bMap);
-      }
-      bMap.set(row.brandId, (bMap.get(row.brandId) || 0) + 1);
-    }
-
-    for (const fid of acceptedFriendIds) {
-      const fTotal = friendTotalBeersMap.get(fid) || 0;
-      if (totalUserBeers > fTotal) {
-        surpassedFriend = true;
-      }
-      if (fTotal >= 10) {
-        friendsWith10BeersCount += 1;
-      }
-      const bMap = friendBrandMap.get(fid);
-      if (bMap) {
-        let hasCompleted = false;
-        for (const [brandId, count] of bMap.entries()) {
-          const totalInBrand = brandTotalMap.get(brandId) || 0;
-          if (totalInBrand > 0 && count >= totalInBrand) {
-            hasCompleted = true;
-            break;
-          }
-        }
-        if (hasCompleted) {
-          friendsWithCompletedBrandCount += 1;
-        }
+      if (ARTISANAL_ES_BRANDS.has(brandName)) {
+        completedArtisanalEsBrandsCount += 1;
       }
     }
   }
 
-  const flipsCount = flipRows.length;
+  const registeredBrandsCount = registeredByBrand.size;
+  const maxInSameWeek = computeMaxInSameIsoWeek(registeredDates);
+  const maxInSameMonth = computeMaxInSameMonth(registeredDates);
   const maxStreak = computeMaxConsecutiveDays(registeredDates);
-  const equilibriumProgress =
+  const flipsCount = flipRows.length;
+
+  const formatBalanceProgress =
     (lataCount >= 10 ? 1 : 0) +
     (botellinCount >= 10 ? 1 : 0) +
     (litronaCount >= 5 ? 1 : 0);
 
+  const canonicalStyleKeys = ['0,0%', 'Lager', 'Tostada', 'Negra', 'IPA', 'Trigo'];
+  const distinctStylesCount = canonicalStyleKeys.filter(
+    (k) => (styleCounts.get(k) ?? 0) >= 1
+  ).length;
+  const stylesWith5Count = canonicalStyleKeys.filter(
+    (k) => (styleCounts.get(k) ?? 0) >= 5
+  ).length;
+
+  // Amigos, visitas y vitrinas visitadas
+  const acceptedFriendSet = new Set(acceptedFriendIds);
+  const visitedFriendIds = visitRows
+    .map((v) => v.visitedUserId)
+    .filter((id) => acceptedFriendSet.has(id));
+  const visitedFriendsCount = visitedFriendIds.length;
+
+  let friendsWithCompletedBrandCount = 0;
+  let friendsWith10BeersCount = 0;
+  let friendsWith50BeersCount = 0;
+  let surpassedFriendCount = 0;
+  let maxFriendBeers = -1;
+  let visitedFriendsWithFullShowcaseCount = 0;
+
+  if (acceptedFriendIds.length > 0) {
+    const [friendBeers, visitedFriendUsers] = await Promise.all([
+      db
+        .select({
+          userId: schema.userBeers.userId,
+          brandId: schema.beers.brandId,
+        })
+        .from(schema.userBeers)
+        .innerJoin(schema.beers, eq(schema.userBeers.beerId, schema.beers.id))
+        .where(inArray(schema.userBeers.userId, acceptedFriendIds)),
+      visitedFriendIds.length > 0
+        ? db
+            .select({
+              id: schema.users.id,
+              slot1: schema.users.showcaseSlot1Id,
+              slot2: schema.users.showcaseSlot2Id,
+              slot3: schema.users.showcaseSlot3Id,
+            })
+            .from(schema.users)
+            .where(inArray(schema.users.id, visitedFriendIds))
+        : Promise.resolve([]),
+    ]);
+
+    const friendTotalBeersMap = new Map<string, number>();
+    const friendBrandCountsMap = new Map<string, Map<number, number>>();
+
+    for (const row of friendBeers) {
+      friendTotalBeersMap.set(
+        row.userId,
+        (friendTotalBeersMap.get(row.userId) ?? 0) + 1
+      );
+      let brandMap = friendBrandCountsMap.get(row.userId);
+      if (!brandMap) {
+        brandMap = new Map<number, number>();
+        friendBrandCountsMap.set(row.userId, brandMap);
+      }
+      brandMap.set(row.brandId, (brandMap.get(row.brandId) ?? 0) + 1);
+    }
+
+    for (const friendId of acceptedFriendIds) {
+      const fTotal = friendTotalBeersMap.get(friendId) ?? 0;
+      if (fTotal > maxFriendBeers) maxFriendBeers = fTotal;
+      if (fTotal >= 10) friendsWith10BeersCount += 1;
+      if (fTotal >= 50) friendsWith50BeersCount += 1;
+      if (totalUserBeers > fTotal) surpassedFriendCount = 1;
+
+      const fBrands = friendBrandCountsMap.get(friendId);
+      if (fBrands) {
+        let hasCompleted = false;
+        for (const [brandId, cnt] of fBrands.entries()) {
+          const total = totalBeersByBrand.get(brandId) ?? 0;
+          if (total > 0 && cnt >= total) {
+            hasCompleted = true;
+            break;
+          }
+        }
+        if (hasCompleted) friendsWithCompletedBrandCount += 1;
+      }
+    }
+
+    for (const u of visitedFriendUsers) {
+      if (
+        u.slot1 !== null &&
+        u.slot2 !== null &&
+        u.slot3 !== null &&
+        new Set([u.slot1, u.slot2, u.slot3]).size === 3
+      ) {
+        visitedFriendsWithFullShowcaseCount += 1;
+      }
+    }
+  }
+
+  const isGroupLeader =
+    acceptedFriendIds.length >= 3 && totalUserBeers > maxFriendBeers ? 1 : 0;
+
+  // Primer bloque de progresos (#1–#118 y #139–#174) antes de evaluar La Bodega y Reliquias (#119–#138)
   const rawProgressById: Record<number, number> = {
-    // A. Colección de Cervezas (1-16)
+    // 1. Colección de Cervezas (1–24)
     1: totalUserBeers,
     2: totalUserBeers,
     3: totalUserBeers,
@@ -378,113 +571,272 @@ export async function evaluateAchievements(
     14: totalUserBeers,
     15: totalUserBeers,
     16: totalUserBeers,
+    17: totalUserBeers,
+    18: totalUserBeers,
+    19: totalUserBeers,
+    20: totalUserBeers,
+    21: totalUserBeers,
+    22: totalUserBeers,
+    23: maxInSameWeek,
+    24: maxInSameMonth,
 
-    // B. Marcas Completadas y Descubrimiento (17-32)
-    17: completedBrandsCount,
-    18: completedBrandsCount,
-    19: completedBrandsCount,
-    20: completedBrandsCount,
-    21: completedBrandsCount,
-    22: completedBrandsCount,
-    23: completedBrandsCount,
-    24: completedBrandsCount,
+    // 2. Marcas y Descubrimiento (25–46)
     25: completedBrandsCount,
     26: completedBrandsCount,
-    27: distinctBrandsCount,
-    28: distinctBrandsCount,
-    29: distinctBrandsCount,
-    30: distinctBrandsCount,
-    31: distinctBrandsCount,
-    32: distinctBrandsCount,
+    27: completedBrandsCount,
+    28: completedBrandsCount,
+    29: completedBrandsCount,
+    30: completedBrandsCount,
+    31: completedBrandsCount,
+    32: completedBrandsCount,
+    33: completedBrandsCount,
+    34: completedBrandsCount,
+    35: completedBrandsCount,
+    36: completedBrandsCount,
+    37: registeredBrandsCount,
+    38: registeredBrandsCount,
+    39: registeredBrandsCount,
+    40: registeredBrandsCount,
+    41: registeredBrandsCount,
+    42: registeredBrandsCount,
+    43: registeredBrandsCount,
+    44: registeredBrandsCount,
+    45: completedArtisanalEsBrandsCount,
+    46: registeredTrappistBrandsCount,
 
-    // C. Formatos (33-47)
-    33: lataCount,
-    34: lataCount,
-    35: lataCount,
-    36: lataCount,
-    37: lataCount,
-    38: botellinCount,
-    39: botellinCount,
-    40: botellinCount,
-    41: botellinCount,
-    42: botellinCount,
-    43: litronaCount,
-    44: litronaCount,
-    45: litronaCount,
-    46: formatsSeen.size,
-    47: equilibriumProgress,
+    // 3. Formatos (47–66)
+    47: lataCount,
+    48: lataCount,
+    49: lataCount,
+    50: lataCount,
+    51: lataCount,
+    52: lataCount,
+    53: lataCount,
+    54: botellinCount,
+    55: botellinCount,
+    56: botellinCount,
+    57: botellinCount,
+    58: botellinCount,
+    59: botellinCount,
+    60: botellinCount,
+    61: botellinCount,
+    62: litronaCount,
+    63: litronaCount,
+    64: litronaCount,
+    65: litronaCount,
+    66: formatBalanceProgress,
 
-    // D. Estilos y Graduación (48-64)
-    48: zeroAlcoholCount,
-    49: zeroAlcoholCount,
-    50: zeroAlcoholCount,
-    51: styleExplorerCount,
-    52: lagerCount,
-    53: lagerCount,
-    54: tostadaCount,
-    55: tostadaCount,
-    56: negraCount,
-    57: negraCount,
-    58: ipaCount,
-    59: ipaCount,
-    60: trigoCount,
-    61: trigoCount,
-    62: distinctStyles.size,
-    63: highAbvCount,
-    64: lowAbvCount,
+    // 4. Estilos y Graduación (67–94)
+    67: alcoholFreeCount,
+    68: alcoholFreeCount,
+    69: alcoholFreeCount,
+    70: alcoholFreeCount,
+    71: alcoholFreeCount,
+    72: negraCount + tostadaCount + ipaCount,
+    73: lagerCount,
+    74: lagerCount,
+    75: lagerCount,
+    76: tostadaCount,
+    77: tostadaCount,
+    78: tostadaCount,
+    79: negraCount,
+    80: negraCount,
+    81: negraCount,
+    82: ipaCount,
+    83: ipaCount,
+    84: ipaCount,
+    85: trigoCount,
+    86: trigoCount,
+    87: trigoCount,
+    88: distinctStylesCount,
+    89: stylesWith5Count,
+    90: highAbv7Count,
+    91: highAbv7Count,
+    92: highAbv8Count,
+    93: highAbv10Count,
+    94: lowAbvLightCount,
 
-    // E. Geografía y Rutas (65-74)
-    65: spainCount,
-    66: spainCount,
-    67: portugalCount,
-    68: belgiumCount,
-    69: germanyCount,
-    70: ukIrelandCount,
-    71: mexicoCount,
-    72: japanCount,
-    73: distinctCountries.size,
-    74: distinctCountries.size,
+    // 5. Geografía y Rutas (95–118)
+    95: spainCount,
+    96: spainCount,
+    97: spainCount,
+    98: portugalCount,
+    99: portugalCount,
+    100: belgiumCount,
+    101: belgiumCount,
+    102: germanyCount,
+    103: germanyCount,
+    104: ukIrelandCount,
+    105: ukIrelandCount,
+    106: italyCount,
+    107: franceCount,
+    108: beneluxNordicCount,
+    109: czechCount,
+    110: usaCount,
+    111: mexicoCount,
+    112: latamCount,
+    113: japanCount,
+    114: asianCountriesSet.size,
+    115: distinctCountriesSet.size,
+    116: distinctCountriesSet.size,
+    117: distinctCountriesSet.size,
+    118: distinctCountriesSet.size,
 
-    // F. Social y Amigos (75-84)
-    75: acceptedFriendIds.length,
-    76: acceptedFriendIds.length,
-    77: acceptedFriendIds.length,
-    78: acceptedFriendIds.length,
-    79: visitedFriendsCount,
-    80: visitedFriendsCount,
-    81: friendsWithCompletedBrandCount,
-    82: friendsWithCompletedBrandCount,
-    83: surpassedFriend ? 1 : 0,
-    84: friendsWith10BeersCount,
+    // 7. Social y Amigos (139–152)
+    139: acceptedFriendIds.length,
+    140: acceptedFriendIds.length,
+    141: acceptedFriendIds.length,
+    142: acceptedFriendIds.length,
+    143: acceptedFriendIds.length,
+    144: visitedFriendsCount,
+    145: visitedFriendsCount,
+    146: friendsWithCompletedBrandCount,
+    147: friendsWithCompletedBrandCount,
+    148: surpassedFriendCount,
+    149: isGroupLeader,
+    150: friendsWith10BeersCount,
+    151: friendsWith50BeersCount,
+    152: visitedFriendsWithFullShowcaseCount,
 
-    // G. Valoraciones, Perfil, Constancia y Curiosidad (85-99)
-    85: hasFiveStar ? 1 : 0,
-    86: hasOneStar ? 1 : 0,
-    87: totalUserBeers,
-    88: totalUserBeers,
-    89: userRow.hasChangedIcon ? 1 : 0,
-    90: userRow.hasEquippedUnlockedTitle ? 1 : 0,
-    91: flipsCount,
-    92: flipsCount,
-    93: flipsCount,
-    94: maxStreak,
-    95: maxStreak,
-    96: maxStreak,
-    97: maxStreak,
-    98: userRow.hasRegisteredPack ? 1 : 0,
-    99: userRow.hasSubmittedSuggestion ? 1 : 0,
+    // 8. Perfil y Constancia (153–174)
+    153: fiveStarCount,
+    154: fiveStarCount,
+    155: oneStarCount,
+    156: distinctRatingsSet.size,
+    157: ratedBeersCount,
+    158: ratedBeersCount,
+    159: ratedBeersCount,
+    160: ratedBeersCount,
+    161: userRow.hasChangedIcon ? 1 : 0,
+    162: userRow.hasEquippedUnlockedTitle ? 1 : 0,
+    163: flipsCount,
+    164: flipsCount,
+    165: flipsCount,
+    166: flipsCount,
+    167: flipsCount,
+    168: maxStreak,
+    169: maxStreak,
+    170: maxStreak,
+    171: maxStreak,
+    172: maxStreak,
+    173: userRow.hasRegisteredPack ? 1 : 0,
+    174: userRow.hasSubmittedSuggestion ? 1 : 0,
   };
+
+  // Determinar logros desbloqueados de forma efectiva (#1–#118 y previos) para contabilizar reliquias por logro
+  const achById = new Map(allAchievements.map((a) => [a.id, a]));
+  const effectiveUnlockedAchIds = new Set<number>(
+    resolvedExistingRows.filter((r) => r.unlocked).map((r) => r.achievementId)
+  );
+  for (const [idStr, val] of Object.entries(rawProgressById)) {
+    const id = Number(idStr);
+    const ach = achById.get(id);
+    if (ach && val >= ach.targetValue) {
+      effectiveUnlockedAchIds.add(id);
+    }
+  }
+
+  // 6. La Bodega y Reliquias (119–138)
+  const activeRelics = options?.activeRelics ?? (await getActiveUserRelics(db, userId));
+
+  const shopPurchasesCount =
+    userIconRows.filter((r) => iconById.get(r.iconId)?.source === 'shop').length +
+    userTitleRows.filter((r) => titleById.get(r.titleId)?.source === 'shop').length +
+    userCosmeticRows.filter((r) => cosmeticById.get(r.cosmeticId)?.source === 'shop')
+      .length;
+
+  const ownedCosmeticLevelMap = new Map(
+    userCosmeticRows.map((r) => [r.cosmeticId, clampRelicLevel(r.level)])
+  );
+
+  let ownedRelicsCount = 0;
+  let maxRelicLevel = 0;
+  for (const cos of allCosmetics) {
+    if (cos.type !== 'relic') continue;
+    const isOwned =
+      ownedCosmeticLevelMap.has(cos.id) ||
+      (cos.unlockAchievementId !== null &&
+        effectiveUnlockedAchIds.has(cos.unlockAchievementId));
+    if (isOwned) {
+      ownedRelicsCount += 1;
+      const lvl = clampRelicLevel(ownedCosmeticLevelMap.get(cos.id) ?? 1);
+      if (lvl > maxRelicLevel) maxRelicLevel = lvl;
+    }
+  }
+
+  const activeRelicsAtMaxLevelCount = activeRelics.filter((r) => r.level >= 5).length;
+  const hasRoyalCrownSynergy =
+    activeRelics.length === 3 && activeRelics.some((r) => r.code === 'relic_royal_crown')
+      ? 1
+      : 0;
+
+  const defaultIconIds = new Set(allIcons.filter((i) => i.isDefault).map((i) => i.id));
+  const defaultTitleIds = new Set(allTitles.filter((t) => t.isDefault).map((t) => t.id));
+  const defaultFrameIds = new Set(
+    allCosmetics.filter((c) => c.type === 'frame' && c.source === 'default').map((c) => c.id)
+  );
+  const defaultCardStyleIds = new Set(
+    allCosmetics
+      .filter((c) => c.type === 'card_style' && c.source === 'default')
+      .map((c) => c.id)
+  );
+  const defaultColorThemeIds = new Set(
+    allCosmetics
+      .filter((c) => c.type === 'color_theme' && c.source === 'default')
+      .map((c) => c.id)
+  );
+
+  const hasCustomIcon = !defaultIconIds.has(userRow.equippedIconId);
+  const hasCustomTitle = !defaultTitleIds.has(userRow.equippedTitleId);
+  const hasCustomFrame =
+    userRow.equippedFrameId !== null && !defaultFrameIds.has(userRow.equippedFrameId);
+  const hasCustomCardStyle =
+    userRow.equippedCardStyleId !== null &&
+    !defaultCardStyleIds.has(userRow.equippedCardStyleId);
+  const hasCustomColorTheme =
+    userRow.equippedColorThemeId !== null &&
+    !defaultColorThemeIds.has(userRow.equippedColorThemeId);
+
+  const galaCustomPartsCount =
+    (hasCustomIcon ? 1 : 0) +
+    (hasCustomTitle ? 1 : 0) +
+    (hasCustomFrame ? 1 : 0) +
+    (hasCustomCardStyle ? 1 : 0) +
+    (hasCustomColorTheme ? 1 : 0) +
+    (activeRelics.length === 3 ? 1 : 0);
+
+  rawProgressById[119] = shopPurchasesCount;
+  rawProgressById[120] = shopPurchasesCount;
+  rawProgressById[121] = shopPurchasesCount;
+  rawProgressById[122] = shopPurchasesCount;
+  rawProgressById[123] = ownedRelicsCount;
+  rawProgressById[124] = ownedRelicsCount;
+  rawProgressById[125] = ownedRelicsCount;
+  rawProgressById[126] = ownedRelicsCount;
+  rawProgressById[127] = ownedRelicsCount;
+  rawProgressById[128] = activeRelics.length;
+  rawProgressById[129] = activeRelics.length;
+  rawProgressById[130] = maxRelicLevel;
+  rawProgressById[131] = maxRelicLevel;
+  rawProgressById[132] = maxRelicLevel;
+  rawProgressById[133] = activeRelicsAtMaxLevelCount;
+  rawProgressById[134] = hasRoyalCrownSynergy;
+  rawProgressById[135] = hasCustomFrame ? 1 : 0;
+  rawProgressById[136] = hasCustomCardStyle ? 1 : 0;
+  rawProgressById[137] = hasCustomColorTheme ? 1 : 0;
+  rawProgressById[138] = galaCustomPartsCount;
 
   const now = new Date();
   const newlyUnlocked: NewlyUnlockedAchievement[] = [];
-  let unlocked99Count = 0;
+  let unlockedIndividualCount = 0;
   let totalChapasAwarded = 0;
-  const activeRelics = options?.activeRelics ?? (await getActiveUserRelics(db, userId));
 
-  // Sólo los 99 logros originales cuentan para «Dios de la BeerDex» (#100).
-  // Los logros ≥101 (Tabernas y Hermandad) los gestiona tabernaService.
-  const first99 = allAchievements.filter((a) => a.id < 100).sort((a, b) => a.id - b.id);
-  const ultimateAch = allAchievements.find((a) => a.id === 100);
+  // Sólo los 174 logros individuales (#1–#174) cuentan para «Dios de la BeerDex» (#200).
+  // Los logros #175–#199 (Tabernas y Hermandad) los gestiona tabernaMissionEngine.
+  const individualAchs = allAchievements
+    .filter((a) => a.id >= 1 && a.id <= 174)
+    .sort((a, b) => a.id - b.id);
+  const ultimateAch = allAchievements.find((a) => a.id === 200);
   const rowsToUpsert: Array<{
     userId: string;
     achievementId: number;
@@ -493,7 +845,7 @@ export async function evaluateAchievements(
     unlockedAt: Date | null;
   }> = [];
 
-  for (const ach of first99) {
+  for (const ach of individualAchs) {
     const existing = existingByAchId.get(ach.id);
     const raw = rawProgressById[ach.id] ?? 0;
     const wasUnlocked = existing?.unlocked ?? false;
@@ -508,7 +860,7 @@ export async function evaluateAchievements(
       : null;
 
     if (isNowUnlocked) {
-      unlocked99Count += 1;
+      unlockedIndividualCount += 1;
     }
 
     if (
@@ -532,41 +884,26 @@ export async function evaluateAchievements(
         activeRelics
       );
       totalChapasAwarded += rewardCalc.totalRewardChapas;
-      const rTitle = ach.rewardTitleId ? titleById.get(ach.rewardTitleId) : undefined;
-      const rIcon = ach.rewardIconId ? iconById.get(ach.rewardIconId) : undefined;
-      const rCosmetic = ach.rewardCosmeticId
-        ? cosmeticById.get(ach.rewardCosmeticId)
-        : undefined;
-      newlyUnlocked.push({
-        id: ach.id,
-        code: ach.code,
-        name: ach.name,
-        description: ach.description,
-        rewardChapas: rewardCalc.totalRewardChapas,
-        rewardTitle: rTitle ? { id: rTitle.id, name: rTitle.name } : null,
-        rewardIcon: rIcon
-          ? { id: rIcon.id, name: rIcon.name, imageUrl: rIcon.imageUrl }
-          : null,
-        rewardCosmetic: rCosmetic
-          ? {
-              id: rCosmetic.id,
-              code: rCosmetic.code,
-              type: rCosmetic.type,
-              name: rCosmetic.name,
-              previewKey: rCosmetic.previewKey,
-            }
-          : null,
-      });
+      newlyUnlocked.push(
+        buildNewlyUnlockedItem(
+          ach,
+          rewardCalc.totalRewardChapas,
+          titleById,
+          iconById,
+          cosmeticById
+        )
+      );
     }
   }
 
   if (ultimateAch) {
-    const existing = existingByAchId.get(100);
+    const existing = existingByAchId.get(200);
     const wasUnlocked = existing?.unlocked ?? false;
-    const isNowUnlocked = wasUnlocked || unlocked99Count >= ultimateAch.targetValue;
+    const isNowUnlocked =
+      wasUnlocked || unlockedIndividualCount >= ultimateAch.targetValue;
     const clampedProgress = isNowUnlocked
       ? ultimateAch.targetValue
-      : Math.min(unlocked99Count, ultimateAch.targetValue);
+      : Math.min(unlockedIndividualCount, ultimateAch.targetValue);
     const unlockedAt = wasUnlocked
       ? existing?.unlockedAt ?? now
       : isNowUnlocked
@@ -580,7 +917,7 @@ export async function evaluateAchievements(
     ) {
       rowsToUpsert.push({
         userId,
-        achievementId: 100,
+        achievementId: 200,
         currentProgress: clampedProgress,
         unlocked: isNowUnlocked,
         unlockedAt,
@@ -594,35 +931,15 @@ export async function evaluateAchievements(
         activeRelics
       );
       totalChapasAwarded += rewardCalc.totalRewardChapas;
-      const rTitle = ultimateAch.rewardTitleId
-        ? titleById.get(ultimateAch.rewardTitleId)
-        : undefined;
-      const rIcon = ultimateAch.rewardIconId
-        ? iconById.get(ultimateAch.rewardIconId)
-        : undefined;
-      const rCosmetic = ultimateAch.rewardCosmeticId
-        ? cosmeticById.get(ultimateAch.rewardCosmeticId)
-        : undefined;
-      newlyUnlocked.push({
-        id: ultimateAch.id,
-        code: ultimateAch.code,
-        name: ultimateAch.name,
-        description: ultimateAch.description,
-        rewardChapas: rewardCalc.totalRewardChapas,
-        rewardTitle: rTitle ? { id: rTitle.id, name: rTitle.name } : null,
-        rewardIcon: rIcon
-          ? { id: rIcon.id, name: rIcon.name, imageUrl: rIcon.imageUrl }
-          : null,
-        rewardCosmetic: rCosmetic
-          ? {
-              id: rCosmetic.id,
-              code: rCosmetic.code,
-              type: rCosmetic.type,
-              name: rCosmetic.name,
-              previewKey: rCosmetic.previewKey,
-            }
-          : null,
-      });
+      newlyUnlocked.push(
+        buildNewlyUnlockedItem(
+          ultimateAch,
+          rewardCalc.totalRewardChapas,
+          titleById,
+          iconById,
+          cosmeticById
+        )
+      );
     }
   }
 
@@ -653,7 +970,7 @@ export async function evaluateAchievements(
 }
 
 /**
- * Actualiza de forma monótona e idempotente un subconjunto de logros (p. ej. 101-110)
+ * Actualiza de forma monótona e idempotente un subconjunto de logros (p. ej. 175-199)
  * otorgando sus recompensas exactamente una vez.
  */
 export async function applyAchievementProgressUpdates(
@@ -762,31 +1079,15 @@ export async function applyAchievementProgressUpdates(
           activeRelics
         );
         totalChapasAwarded += rewardCalc.totalRewardChapas;
-        const rTitle = ach.rewardTitleId ? titleById.get(ach.rewardTitleId) : undefined;
-        const rIcon = ach.rewardIconId ? iconById.get(ach.rewardIconId) : undefined;
-        const rCosmetic = ach.rewardCosmeticId
-          ? cosmeticById.get(ach.rewardCosmeticId)
-          : undefined;
-        newlyUnlocked.push({
-          id: ach.id,
-          code: ach.code,
-          name: ach.name,
-          description: ach.description,
-          rewardChapas: rewardCalc.totalRewardChapas,
-          rewardTitle: rTitle ? { id: rTitle.id, name: rTitle.name } : null,
-          rewardIcon: rIcon
-            ? { id: rIcon.id, name: rIcon.name, imageUrl: rIcon.imageUrl }
-            : null,
-          rewardCosmetic: rCosmetic
-            ? {
-                id: rCosmetic.id,
-                code: rCosmetic.code,
-                type: rCosmetic.type,
-                name: rCosmetic.name,
-                previewKey: rCosmetic.previewKey,
-              }
-            : null,
-        });
+        newlyUnlocked.push(
+          buildNewlyUnlockedItem(
+            ach,
+            rewardCalc.totalRewardChapas,
+            titleById,
+            iconById,
+            cosmeticById
+          )
+        );
       }
     } else if (!wasUnlocked && (!existing || existing.currentProgress !== clampedProgress)) {
       progressRowsToUpsert.push({

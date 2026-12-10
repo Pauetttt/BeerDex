@@ -1,6 +1,6 @@
 # 🍺 BeerDex
 
-> **La "Pokédex" de la cerveza en la vida real.** Escanea códigos de barras en tiempo real, colecciona cartas 3D estilo códice medieval, únete a **Tabernas** multijugador, desbloquea 110 logros, gana chapas y compite con tus amigos.
+> **La "Pokédex" de la cerveza en la vida real.** Escanea códigos de barras en tiempo real, colecciona cartas 3D estilo códice medieval, únete a **Tabernas** multijugador, desbloquea 200 logros, gana chapas y compite con tus amigos.
 
 🌐 **App en vivo (PWA):** https://beerdex-app-sigma.vercel.app
 
@@ -18,8 +18,8 @@
   Fichas coleccionables interactivas con filigrana botánica de lúpulo y cebada, reverso con la *Crónica Cervecera*, estilo, graduación, valoración, zoom en tu foto personal e historia completa deslizable en cada marca.
 - 📚 **Catálogo Oficial:**
   **100 marcas** y **675 cervezas** (nacionales, regionales e internacionales) en formatos `botellín`, `lata` y `litrona`, con resolución auxiliar vía Open Food Facts y sugerencias de catálogo desde el escáner.
-- 🏆 **110 Logros y Personalización:**
-  Desbloquea **39 títulos**, **38 iconos 3D**, **13 marcos**, **50 cosméticos**, estilos de carta y temas de color (incluidos los 10 logros de la categoría *Tabernas y Hermandad*).
+- 🏆 **200 Logros y Personalización:**
+  Desbloquea **64 títulos**, **45 iconos 3D**, **19 marcos**, **65 cosméticos**, estilos de carta y temas de color (incluidos los 25 logros de la categoría *Tabernas y Hermandad*).
 - 🪙 **Economía de Chapas, La Bodega y Tesorería:**
   Gana chapas con cada registro, al completar el 100 % de una marca o en misiones de Taberna, compra cosméticos en *La Bodega* y mejora tus reliquias del Nv. 1 al 5 en *Tesorería*.
 - 👥 **Sistema Social:**
@@ -60,7 +60,7 @@ npm install
 npm run dev
 ```
 
-* Si `DATABASE_URL` está vacío, arranca automáticamente con **PGlite** (`backend/.pglite`), aplica las migraciones de `backend/drizzle/` y carga el catálogo semilla (**100 marcas, 675 cervezas, 110 logros**).
+* Si `DATABASE_URL` está vacío, arranca automáticamente con **PGlite** (`backend/.pglite`), aplica las migraciones de `backend/drizzle/` y carga el catálogo semilla (**100 marcas, 675 cervezas, 200 logros**).
 * Tests de integración: `npm test` (31/31 en verde).
 
 ### 2. Frontend (Web / Expo)
