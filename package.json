@@ -8,6 +8,10 @@
     "build:cf": "npm run build:web && cf build",
     "dev:cf": "cf dev",
     "deploy:cf": "npm run build:web && cf deploy",
+    "deploy:vercel:api": "cd backend && vercel deploy --prod --yes",
+    "deploy:vercel:app": "cd app && vercel deploy --prod --yes",
+    "deploy:vercel": "npm run deploy:vercel:api && npm run deploy:vercel:app",
+    "db:migrate:neon": "npm --prefix backend run db:apply-sql",
     "test:backend": "npm --prefix backend test"
   },
   "devDependencies": {

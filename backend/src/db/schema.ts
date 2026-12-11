@@ -137,6 +137,9 @@ export const users = pgTable('users', {
   antiCheatWatchUntil: timestamp('anti_cheat_watch_until', { withTimezone: true }),
   lastScanVerifiedAt: timestamp('last_scan_verified_at', { withTimezone: true }),
   recentScanWindowCount: integer('recent_scan_window_count').default(0).notNull(),
+  friendInviteCode: varchar('friend_invite_code', { length: 16 }).unique(),
+  pushEnabled: boolean('push_enabled').default(true).notNull(),
+  isAdmin: boolean('is_admin').default(false).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
@@ -177,10 +180,19 @@ export const userBeers = pgTable(
       .references(() => beers.id, { onDelete: 'cascade' }),
     photoUrl: text('photo_url').notNull(),
     rating: integer('rating').notNull(),
+    tastingNotes: varchar('tasting_notes', { length: 280 }),
+    clientRequestId: varchar('client_request_id', { length: 64 }),
+    photoSha256: varchar('photo_sha256', { length: 64 }),
     registeredAt: timestamp('registered_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
     unique('user_beers_user_beer_unique').on(table.userId, table.beerId),
+    uniqueIndex('user_beers_user_client_req_unique')
+      .on(table.userId, table.clientRequestId)
+      .where(sql`${table.clientRequestId} IS NOT NULL`),
+    uniqueIndex('user_beers_user_photo_sha256_unique')
+      .on(table.userId, table.photoSha256)
+      .where(sql`${table.photoSha256} IS NOT NULL`),
     check('user_beers_rating_check', sql`${table.rating} >= 1 AND ${table.rating} <= 5`),
     index('user_beers_user_id_idx').on(table.userId),
   ]
@@ -293,12 +305,31 @@ export const beerSuggestions = pgTable(
     format: beerFormatEnum('format').notNull(),
     notes: text('notes'),
     status: varchar('status', { length: 20 }).default('pending').notNull(),
+    adminNotes: text('admin_notes'),
+    reviewedBy: uuid('reviewed_by').references(() => users.id, { onDelete: 'set null' }),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    resolvedBeerId: integer('resolved_beer_id').references(() => beers.id, {
+      onDelete: 'set null',
+    }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
     index('beer_suggestions_barcode_idx').on(table.barcode),
     index('beer_suggestions_user_id_idx').on(table.userId),
   ]
+);
+
+export const beerExtraBarcodes = pgTable(
+  'beer_extra_barcodes',
+  {
+    barcode: varchar('barcode', { length: 14 }).primaryKey(),
+    beerId: integer('beer_id')
+      .notNull()
+      .references(() => beers.id, { onDelete: 'cascade' }),
+    isPack: boolean('is_pack').default(false).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('beer_extra_barcodes_beer_id_idx').on(table.beerId)]
 );
 
 export const userCosmetics = pgTable(
@@ -398,6 +429,7 @@ export const tabernas = pgTable(
     founderId: uuid('founder_id').references(() => users.id, { onDelete: 'set null' }),
     level: integer('level').default(1).notNull(),
     points: integer('points').default(0).notNull(),
+    inviteCode: varchar('invite_code', { length: 16 }).unique(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
@@ -573,3 +605,119 @@ export const tabernaMonthClosures = pgTable('taberna_month_closures', {
   month: varchar('month', { length: 7 }).primaryKey(),
   closedAt: timestamp('closed_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+// ======================= FASE 4 (social, feed, muro, push) =======================
+
+export const activityEvents = pgTable(
+  'activity_events',
+  {
+    id: serial('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    tabernaId: uuid('taberna_id').references(() => tabernas.id, { onDelete: 'cascade' }),
+    eventType: varchar('event_type', { length: 40 }).notNull(),
+    payloadJson: jsonb('payload_json').$type<Record<string, unknown>>().default({}).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('activity_events_user_created_idx').on(table.userId, table.createdAt),
+    index('activity_events_taberna_created_idx').on(table.tabernaId, table.createdAt),
+  ]
+);
+
+export const activityCheers = pgTable(
+  'activity_cheers',
+  {
+    eventId: integer('event_id')
+      .notNull()
+      .references(() => activityEvents.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    reaction: varchar('reaction', { length: 16 }).default('beer').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({
+      name: 'activity_cheers_pk',
+      columns: [table.eventId, table.userId],
+    }),
+  ]
+);
+
+export const tabernaMessages = pgTable(
+  'taberna_messages',
+  {
+    id: serial('id').primaryKey(),
+    tabernaId: uuid('taberna_id')
+      .notNull()
+      .references(() => tabernas.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    message: varchar('message', { length: 240 }).notNull(),
+    pinned: boolean('pinned').default(false).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('taberna_messages_taberna_created_idx').on(table.tabernaId, table.createdAt),
+  ]
+);
+
+export const pushSubscriptions = pgTable(
+  'push_subscriptions',
+  {
+    id: serial('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    endpoint: text('endpoint').notNull().unique(),
+    p256dh: text('p256dh').notNull(),
+    auth: text('auth').notNull(),
+    userAgent: text('user_agent'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('push_subscriptions_user_id_idx').on(table.userId)]
+);
+
+export const scanVerificationTokens = pgTable(
+  'scan_verification_tokens',
+  {
+    jti: uuid('jti').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    purpose: varchar('purpose', { length: 24 }).notNull(),
+    barcode: varchar('barcode', { length: 20 }).notNull(),
+    allowedBrandIds: jsonb('allowed_brand_ids').$type<number[]>().default([]).notNull(),
+    allowedBeerId: integer('allowed_beer_id'),
+    frameSha256: varchar('frame_sha256', { length: 64 }),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('scan_tokens_user_created_idx').on(table.userId, table.createdAt),
+    index('scan_tokens_user_frame_idx')
+      .on(table.userId, table.frameSha256)
+      .where(sql`${table.frameSha256} IS NOT NULL`),
+  ]
+);
+
+export const rateLimitEvents = pgTable(
+  'rate_limit_events',
+  {
+    id: serial('id').primaryKey(),
+    scope: varchar('scope', { length: 40 }).notNull(),
+    subjectKey: varchar('subject_key', { length: 128 }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('rate_limit_events_scope_subject_idx').on(
+      table.scope,
+      table.subjectKey,
+      table.createdAt
+    ),
+  ]
+);

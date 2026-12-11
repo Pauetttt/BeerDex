@@ -1,30 +1,33 @@
 # 🍺 BeerDex
 
-> **La "Pokédex" de la cerveza en la vida real.** Escanea códigos de barras en tiempo real, colecciona cartas 3D estilo códice medieval, únete a **Tabernas** multijugador, desbloquea **200 logros**, gana chapas y compite con tus amigos.
+> **La "Pokédex" de la cerveza en la vida real.** Escanea códigos de barras en tiempo real, colecciona cartas 3D estilo códice medieval, explora tu Atlas Mundial, únete a **Tabernas** multijugador, desbloquea **200 logros**, gana chapas y compite con tus amigos.
 
 🌐 **App en vivo (Vercel PWA):** https://beerdex-app-sigma.vercel.app  
-☁️ **App + API unificada (Cloudflare Workers):** https://beerdex.pauagurei.workers.dev
+⚡ **API en producción (Vercel):** https://beerdex-api.vercel.app  
+☁️ **Alternativa unificada (Cloudflare Workers):** https://beerdex.pauagurei.workers.dev
 
 ---
 
 ## ✨ Características Principales
 
-- ⚡ **Escáner en tiempo real a 30 FPS + IA Antitrampas Adaptativa:**
-  Detección instantánea de códigos EAN-8 / EAN-13 / UPC / GTIN-14 desde la cámara del móvil (`BarcodeDetector` / ZXing) con feedback háptico/sonoro, captura automática del fotograma y validación visual adaptativa por riesgo con cascada gratuita (**Gemini Flash** -> **Cloudflare Workers AI `@cf/google/gemma-4-26b-a4b-it`**) y penalización persistente de **1 hora** tras 5 intentos falsos seguidos.
-- 📴 **Modo Lectura Offline:**
-  Persistencia local en `AsyncStorage` de tu último perfil y colección BeerDex para consultar fichas e historial sin cobertura, con banner de estado y reconexión en un toque.
-- 🍻 **Tabernas Multijugador y Minijuegos Mensuales:**
-  Hermandades de hasta **10 jugadores** (máx. 5 por usuario) con 5 minijuegos mensuales aleatorios (*Bingo 3×3*, *Escalera del Grado*, *Ruta Internacional*, *Tridente de la Peña* y *Cata Temática*), botón directo **«Escanear para la Taberna»** (sin foto ni valoración, independiente de tu BeerDex personal), niveles hasta el 20 y ranking Global/Mensual.
+- ⚡ **Escáner en tiempo real a 30 FPS + IA Antitrampas Fail-Closed:**
+  Detección instantánea de códigos EAN-8 / EAN-13 / UPC / GTIN-14 desde la cámara del móvil (`BarcodeDetector` / ZXing) con feedback háptico y captura automática del fotograma. Verificación visual estricta (**fail-closed**: `ANTI_CHEAT_STRICT=true`, `ANTI_CHEAT_ADAPTIVE=false`) mediante cascada gratuita (**Google AI Studio Gemini** -> **Cloudflare Workers AI `@cf/google/gemma-4-26b-a4b-it`**) que exige un envase físico real (`botella`, `lata`, `litrona`, `caja`, `pack`) y bloquea `pantalla`, `papel_plano` y `otro`; validación por *magic bytes* y tamaño mínimo (`1024` B en producción); **tokens de un solo uso** persistidos en Neon (`scan_verification_tokens`); deduplicación SHA-256 de fotogramas y fotos (`user_beers.photo_sha256`); revalidación IA de la foto del paso 2 si difiere del frame escaneado; bloqueo de **1 hora** tras 5 intentos falsos seguidos y **rate limiting persistente en PostgreSQL** (`rate_limit_events`).
+- 📚 **Catálogo Oficial y Códigos de Barras Verificados:**
+  **100 marcas**, **675 cervezas** de **20 países** en **6 estilos** (`Lager`, `Tostada`, `Negra`, `IPA`, `Trigo`, `0,0%`), formatos `botellín`, `lata` y `litrona`, y **1.812 códigos verificados** (`675` principales + `1.137` extras), con resolución auxiliar en **Open Food Facts + Open Products Facts** (`?product_type=all`), sub-prefijos GS1 específicos y selector multimarca con chips por marca y confirmación obligatoria cuando un fabricante comparte prefijo.
+- 🗺️ **Atlas Mundial, Notas de Cata y Filtros Avanzados:**
+  Pantalla `/atlas` con progreso por países y regiones geográficas, notas de cata editables por cerveza, estadísticas detalladas en perfil, buscador y filtros en `BeerDex` con conmutación automática entre vista `Marcas` y `Cervezas`, chips removibles, `Abrir todas / Cerrar todas` y toggle de visibilidad en contraseñas (`PasswordInput`).
+- 📴 **Modo Offline y Cola de Sincronización:**
+  Persistencia local en `AsyncStorage` para consultar tu colección sin cobertura y cola de escaneos offline (`offlineQueue.ts`) con idempotencia (`clientRequestId`) y renovación automática del token de verificación al recuperar conexión.
+- 🍻 **Tabernas Multijugador y Sistema Social:**
+  Hermandades de hasta **10 jugadores** (máx. 5 por usuario) con 5 minijuegos mensuales aleatorios (*Bingo 3×3*, *Escalera del Grado*, *Ruta Internacional*, *Tridente de la Peña* y *Cata Temática*), botón directo **«Escanear para la Taberna»** (también protegido por antitrampas en `POST /api/tabernas/:id/scan`), niveles hasta el 20, ranking Global/Mensual, invitaciones por **código QR** (amistad y Tabernas privadas), **Feed de actividad con Brindis**, **Muro de Taberna** y notificaciones **Web Push** (`VAPID`).
 - 🎴 **Cartas 3D estilo Códice Medieval:**
-  Fichas coleccionables interactivas con filigrana botánica de lúpulo y cebada, reverso con la *Crónica Cervecera*, estilo, graduación, valoración personal y media global de la comunidad (en cervezas desbloqueadas), zoom en tu foto personal e historia completa deslizable en cada marca.
-- 📚 **Catálogo Oficial:**
-  **100 marcas**, **675 cervezas** de **20 países** en **6 estilos** (`Lager`, `Tostada`, `Negra`, `IPA`, `Trigo`, `0,0%`) y formatos `botellín`, `lata` y `litrona`, con códigos de barras EAN-8 / EAN-13 auditados, resolución auxiliar vía Open Food Facts y sugerencias de catálogo desde el escáner.
+  Fichas coleccionables interactivas con filigrana botánica de lúpulo y cebada, reverso con la *Crónica Cervecera*, estilo, graduación, valoración personal, notas de cata y media global de la comunidad (en cervezas desbloqueadas), zoom en tu foto personal e historia completa deslizable en cada marca.
 - 🏆 **200 Logros y Personalización:**
   **200 logros** distribuidos en **10 categorías** (`174` individuales, `25` de *Tabernas y Hermandad* y `#200 Dios de la BeerDex`), con **64 títulos**, **45 iconos 3D** y **65 cosméticos** (**20 marcos**, **19 estilos de carta 3D**, **16 reliquias** y **10 temas de color**).
 - 🪙 **Economía de Chapas, La Bodega y Tesorería:**
   Gana chapas con cada registro, al completar el 100 % de una marca o en misiones de Taberna; compra cosméticos y reliquias en *La Bodega*, mejora las **16 reliquias** del Nv. 1 al Nv. 5 en *Tesorería*, activa tu Vitrina `3/3` con sinergias de multiplicadores y descuentos, y desbloquea logros dedicados al comprar, equipar y forjar.
-- 👥 **Sistema Social:**
-  Búsqueda de usuarios, solicitudes de amistad, perfiles públicos comparables con vitrina y ranking entre amigos.
+- 🛡️ **Moderación Admin y Seguridad Web:**
+  Panel `/admin/suggestions` exclusivo para cuentas `is_admin` con aprobación directa a `beer_extra_barcodes`; CSP estricta basada en hash SHA-256 (`app/vercel.json`, `register-sw.js`); cabeceras HTTP de seguridad (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`); y escape HTML en correos de recuperación.
 
 ---
 
@@ -47,21 +50,22 @@
 
 ## 🛠️ Stack Tecnológico
 
-- **Frontend (PWA):** React Native + Expo (SDK 58) + Expo Router + TypeScript + Service Worker (`sw.js` `beerdex-pwa-v19`)
-- **Hosting & Serverless Runtime:** Vercel (`beerdex-app-sigma.vercel.app` y `beerdex-api.vercel.app`) y Cloudflare Workers (`beerdex.pauagurei.workers.dev`)
+- **Frontend (PWA):** React Native + Expo (SDK 58) + Expo Router + TypeScript + Service Worker (`sw.js` `beerdex-pwa-v21`)
+- **Hosting Principal & Serverless:** Vercel (`beerdex-app-sigma.vercel.app` y `beerdex-api.vercel.app`) y soporte alternativo Cloudflare Workers (`beerdex.pauagurei.workers.dev`)
 - **Backend API:** Express + TypeScript + Drizzle ORM + Zod + Web Crypto `PBKDF2-SHA256`
-- **Base de Datos:** Neon PostgreSQL (`aws:eu-central-1`, con `pgcrypto` para migración transparente de hashes)
-- **Almacenamiento de Fotos:** Vercel Blob (o Cloudflare R2 / Cloudinary)
-- **IA Antitrampas:** Google AI Studio (`GEMINI_API_KEY`) + cascada Cloudflare Workers AI (`@cf/google/gemma-4-26b-a4b-it`) con verificación adaptativa por riesgo
+- **Base de Datos:** Neon PostgreSQL (driver HTTP serverless `@neondatabase/serverless`, migraciones Drizzle + SQL `0008`/`0009`)
+- **Almacenamiento de Fotos:** Vercel Blob (con soporte alternativo Cloudflare R2 / Cloudinary)
+- **IA Antitrampas:** Google AI Studio (`GEMINI_API_KEY`) + cascada Cloudflare Workers AI (`@cf/google/gemma-4-26b-a4b-it`) en modo estricto fail-closed
+- **Notificaciones Push:** Web Push (`web-push` + claves `VAPID`)
 
 ---
 
 ## 📁 Estructura del Proyecto
 
-- `/app` — Frontend multiplataforma Expo + Expo Router (exportación estática PWA en `app/dist/`).
-- `/backend` — API REST en Express + Drizzle ORM + Vitest (**32 tests de integración** con PGlite).
-- `/worker` — Entrypoint de Cloudflare Workers (`worker/index.ts`) que monta Express vía `cloudflare:node`.
-- `/docs` — Documentación funcional de módulos (`FUNCIONAL_TABERNAS.md`, `FUNCIONAL_MEJORAS_FASE3.md`).
+- `/app` — Frontend multiplataforma Expo + Expo Router (exportación estática PWA en `app/dist/` + `vercel.json` CSP/headers).
+- `/backend` — API REST en Express + Drizzle ORM + Vitest (**45 tests de integración y seguridad** en 4 suites con PGlite: `api.test.ts`, `tabernas.test.ts`, `fase4.test.ts`, `anticheat.test.ts`).
+- `/worker` — Entrypoint alternativo de Cloudflare Workers (`worker/index.ts`) que monta Express vía `cloudflare:node`.
+- `/docs` — Documentación funcional de módulos (`FUNCIONAL_TABERNAS.md`, `FUNCIONAL_MEJORAS_FASE3.md`, `FUNCIONAL_MEJORAS_FASE4.md`).
 - `/cloudflare.config.ts` y `/vite.config.ts` — Configuración unificada de Cloudflare Workers + Static Assets.
 - `/.github/workflows/ci.yml` — Pipeline de CI para validar backend y exportación web PWA.
 
@@ -79,7 +83,7 @@ npm run dev
 ```
 
 * Si `DATABASE_URL` está vacío, arranca automáticamente con **PGlite** (`backend/.pglite`), aplica las migraciones de `backend/drizzle/` y carga el catálogo semilla (**100 marcas, 675 cervezas, 200 logros, 64 títulos, 45 iconos y 65 cosméticos**).
-* Tests de integración: `npm test` (**32/32 en verde**).
+* Tests de integración y seguridad: `npm test` (**45/45 en verde**).
 
 ### 2. Frontend (Web / Expo)
 
@@ -98,8 +102,11 @@ npm run web
 
 ```bash
 set -a && source .dev.vars && set +a
+npm --prefix backend run db:apply-sql
 npm --prefix backend run seed
 ```
+
+*(También disponible desde la raíz con `npm run db:migrate:neon` para aplicar `0008_fase4_expansions.sql` y `0009_anticheat_hardening.sql` sobre Neon HTTPS.)*
 
 ### Vercel (`beerdex-api` + `beerdex-app`)
 
@@ -108,18 +115,20 @@ cd backend && vercel deploy --prod --yes
 cd ../app && vercel deploy --prod --yes
 ```
 
-### Cloudflare Workers (Frontend + API unificados)
+*(O desde la raíz con `npm run deploy:vercel`.)*
+
+### Cloudflare Workers (alternativo unificado)
 
 ```bash
-# Desde la raíz del repositorio
 npm install
 npx cf auth login
 npm run deploy:cf -- --secrets-file .dev.vars
 ```
 
-Variables/secretos principales (en `.dev.vars` para despliegue):
-- `DATABASE_URL` (Neon PostgreSQL)
+Variables de entorno principales en producción:
+- `DATABASE_URL` *(Neon PostgreSQL)*
 - `JWT_SECRET` y `JWT_REFRESH_SECRET`
-- `BLOB_READ_WRITE_TOKEN` (o binding R2 / Cloudinary)
-- `GEMINI_API_KEY` *(opcional, para validación antitrampas en vivo)*
-- `RESEND_API_KEY` *(opcional, para correos de recuperación)*
+- `BLOB_READ_WRITE_TOKEN` *(Vercel Blob, o binding R2 / Cloudinary)*
+- `GEMINI_API_KEY`, `ANTI_CHEAT_STRICT=true`, `ANTI_CHEAT_ADAPTIVE=false` *(validación antitrampas fail-closed)*
+- `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` *(notificaciones Web Push)*
+- `RESEND_API_KEY` *(opcional, para correos de recuperación de contraseña)*

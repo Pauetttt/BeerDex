@@ -1,7 +1,9 @@
 import { and, asc, desc, eq, gt, ilike, inArray, or, sql } from 'drizzle-orm';
 import { AppDatabase, schema } from '../db';
 import { HttpError } from '../utils/httpError';
+import { generateInviteCode } from '../utils/inviteCodes';
 import { NewlyUnlockedAchievement } from './achievementEngine';
+import { sendPushToUsers } from './pushService';
 import {
   buildTabernaMembersDto,
   computeMissionStats,
@@ -132,6 +134,7 @@ async function serializeTabernaSummaries(
       nextLevelPoints: getNextLevelThreshold(t.level),
       memberCount: mCount,
       maxMembers: TABERNA_MAX_MEMBERS,
+      inviteCode: myRoleMap.has(t.id) ? t.inviteCode ?? null : null,
       myRole: myRoleMap.get(t.id) ?? null,
       pendingRequestId: reqMap.get(t.id) ?? null,
       cooldownUntil: cooldownMap.get(t.id) ?? null,
@@ -258,6 +261,7 @@ export async function createTaberna(
         founderId: userId,
         level: 1,
         points: 0,
+        inviteCode: generateInviteCode(8),
       })
       .returning();
     createdTaberna = inserted;
@@ -310,10 +314,27 @@ export async function getTabernaDetail(
     throw new HttpError(404, 'Taberna no encontrada.');
   }
 
+  let resolvedTaberna = taberna;
+  if (!resolvedTaberna.inviteCode) {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      try {
+        const [updatedWithCode] = await db
+          .update(schema.tabernas)
+          .set({ inviteCode: generateInviteCode(8) })
+          .where(eq(schema.tabernas.id, tabernaId))
+          .returning();
+        if (updatedWithCode) resolvedTaberna = updatedWithCode;
+        break;
+      } catch {
+        // reintentar ante colisión rara
+      }
+    }
+  }
+
   const missionRow = await ensureCurrentMission(db, tabernaId);
   const [members, summaryArr, userBeers] = await Promise.all([
     buildTabernaMembersDto(db, tabernaId),
-    serializeTabernaSummaries(db, [taberna], userId),
+    serializeTabernaSummaries(db, [resolvedTaberna], userId),
     db
       .select({ count: sql<number>`count(*)::int` })
       .from(schema.userBeers)
@@ -922,4 +943,325 @@ export async function getTabernaRanking(
     })),
   };
 }
+
+export async function regenerateTabernaInviteCode(
+  db: AppDatabase,
+  tabernaId: string,
+  userId: string
+): Promise<{ inviteCode: string }> {
+  const [taberna] = await db
+    .select()
+    .from(schema.tabernas)
+    .where(eq(schema.tabernas.id, tabernaId));
+  if (!taberna) {
+    throw new HttpError(404, 'Taberna no encontrada.');
+  }
+  if (taberna.leaderId !== userId) {
+    throw new HttpError(403, 'Solo el líder puede regenerar el código de invitación.');
+  }
+
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    try {
+      const code = generateInviteCode(8);
+      await db
+        .update(schema.tabernas)
+        .set({ inviteCode: code })
+        .where(eq(schema.tabernas.id, tabernaId));
+      return { inviteCode: code };
+    } catch {
+      // reintentar
+    }
+  }
+  throw new HttpError(500, 'No se pudo generar un nuevo código de invitación.');
+}
+
+export async function getTabernaInvitePreview(
+  db: AppDatabase,
+  inviteCode: string,
+  userId: string
+) {
+  const cleanCode = inviteCode.trim().toUpperCase();
+  const [taberna] = await db
+    .select()
+    .from(schema.tabernas)
+    .where(sql`upper(${schema.tabernas.inviteCode}) = ${cleanCode}`);
+
+  if (!taberna) {
+    throw new HttpError(404, 'Enlace de invitación de Taberna no válido o caducado.');
+  }
+
+  const [summary] = await serializeTabernaSummaries(db, [taberna], userId);
+  return {
+    taberna: summary,
+  };
+}
+
+export async function joinTabernaByInviteCode(
+  db: AppDatabase,
+  inviteCode: string,
+  userId: string
+): Promise<{
+  joined: boolean;
+  tabernaId: string;
+  tabernaName: string;
+  newlyUnlocked: NewlyUnlockedAchievement[];
+}> {
+  const cleanCode = inviteCode.trim().toUpperCase();
+  const [taberna] = await db
+    .select()
+    .from(schema.tabernas)
+    .where(sql`upper(${schema.tabernas.inviteCode}) = ${cleanCode}`);
+
+  if (!taberna) {
+    throw new HttpError(404, 'Enlace de invitación de Taberna no válido o caducado.');
+  }
+
+  await checkEligibilityToEnterTaberna(db, taberna, userId);
+
+  await db
+    .insert(schema.tabernaMembers)
+    .values({
+      tabernaId: taberna.id,
+      userId,
+      role: 'member',
+    })
+    .onConflictDoNothing();
+
+  await db
+    .delete(schema.tabernaRequests)
+    .where(
+      and(
+        eq(schema.tabernaRequests.tabernaId, taberna.id),
+        eq(schema.tabernaRequests.userId, userId),
+        eq(schema.tabernaRequests.status, 'pending')
+      )
+    );
+
+  await ensureCurrentMission(db, taberna.id);
+
+  const allMembers = await db
+    .select({ userId: schema.tabernaMembers.userId })
+    .from(schema.tabernaMembers)
+    .where(eq(schema.tabernaMembers.tabernaId, taberna.id));
+
+  let userNewlyUnlocked: NewlyUnlockedAchievement[] = [];
+  for (const m of allMembers) {
+    const res = await evaluateTabernaAchievements(db, m.userId);
+    if (m.userId === userId) userNewlyUnlocked = res;
+  }
+
+  return {
+    joined: true,
+    tabernaId: taberna.id,
+    tabernaName: taberna.name,
+    newlyUnlocked: userNewlyUnlocked,
+  };
+}
+
+async function assertTabernaMember(db: AppDatabase, tabernaId: string, userId: string) {
+  const [member] = await db
+    .select({ role: schema.tabernaMembers.role })
+    .from(schema.tabernaMembers)
+    .where(
+      and(
+        eq(schema.tabernaMembers.tabernaId, tabernaId),
+        eq(schema.tabernaMembers.userId, userId)
+      )
+    );
+  if (!member) {
+    throw new HttpError(403, 'Debes pertenecer a esta Taberna para acceder al muro.');
+  }
+  return member;
+}
+
+export async function listTabernaMessages(
+  db: AppDatabase,
+  tabernaId: string,
+  userId: string
+) {
+  await assertTabernaMember(db, tabernaId, userId);
+
+  const rows = await db
+    .select({
+      id: schema.tabernaMessages.id,
+      tabernaId: schema.tabernaMessages.tabernaId,
+      userId: schema.tabernaMessages.userId,
+      message: schema.tabernaMessages.message,
+      pinned: schema.tabernaMessages.pinned,
+      createdAt: schema.tabernaMessages.createdAt,
+      username: schema.users.username,
+      iconUrl: schema.icons.imageUrl,
+    })
+    .from(schema.tabernaMessages)
+    .innerJoin(schema.users, eq(schema.tabernaMessages.userId, schema.users.id))
+    .innerJoin(schema.icons, eq(schema.users.equippedIconId, schema.icons.id))
+    .where(eq(schema.tabernaMessages.tabernaId, tabernaId))
+    .orderBy(desc(schema.tabernaMessages.pinned), desc(schema.tabernaMessages.createdAt), desc(schema.tabernaMessages.id))
+    .limit(50);
+
+  return rows.map((r) => ({
+    id: r.id,
+    tabernaId: r.tabernaId,
+    userId: r.userId,
+    username: r.username,
+    iconUrl: r.iconUrl,
+    message: r.message,
+    pinned: r.pinned,
+    createdAt: new Date(r.createdAt).toISOString(),
+  }));
+}
+
+export async function createTabernaMessage(
+  db: AppDatabase,
+  tabernaId: string,
+  userId: string,
+  rawMessage: string
+) {
+  await assertTabernaMember(db, tabernaId, userId);
+  const cleanMsg = rawMessage.trim();
+  if (!cleanMsg || cleanMsg.length > 240) {
+    throw new HttpError(400, 'El mensaje debe tener entre 1 y 240 caracteres.');
+  }
+
+  // Rate limit: máximo 10 mensajes por usuario en los últimos 5 minutos
+  const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000);
+  const recentRows = await db
+    .select({ id: schema.tabernaMessages.id })
+    .from(schema.tabernaMessages)
+    .where(
+      and(
+        eq(schema.tabernaMessages.tabernaId, tabernaId),
+        eq(schema.tabernaMessages.userId, userId),
+        gt(schema.tabernaMessages.createdAt, fiveMinAgo)
+      )
+    );
+
+  if (recentRows.length >= 10) {
+    throw new HttpError(
+      429,
+      'Has enviado demasiados mensajes seguidos. Espera unos minutos antes de escribir de nuevo.'
+    );
+  }
+
+  const [created] = await db
+    .insert(schema.tabernaMessages)
+    .values({
+      tabernaId,
+      userId,
+      message: cleanMsg,
+      pinned: false,
+    })
+    .returning();
+
+  const [author] = await db
+    .select({ username: schema.users.username, iconUrl: schema.icons.imageUrl })
+    .from(schema.users)
+    .innerJoin(schema.icons, eq(schema.users.equippedIconId, schema.icons.id))
+    .where(eq(schema.users.id, userId));
+
+  return {
+    id: created.id,
+    tabernaId: created.tabernaId,
+    userId: created.userId,
+    username: author?.username ?? 'Miembro',
+    iconUrl: author?.iconUrl ?? 'icon://mug-classic',
+    message: created.message,
+    pinned: created.pinned,
+    createdAt: new Date(created.createdAt).toISOString(),
+  };
+}
+
+export async function deleteTabernaMessage(
+  db: AppDatabase,
+  tabernaId: string,
+  userId: string,
+  messageId: number
+) {
+  const member = await assertTabernaMember(db, tabernaId, userId);
+  const [msg] = await db
+    .select()
+    .from(schema.tabernaMessages)
+    .where(
+      and(
+        eq(schema.tabernaMessages.id, messageId),
+        eq(schema.tabernaMessages.tabernaId, tabernaId)
+      )
+    );
+
+  if (!msg) {
+    throw new HttpError(404, 'Mensaje no encontrado.');
+  }
+  if (msg.userId !== userId && member.role !== 'leader') {
+    throw new HttpError(403, 'Solo el autor o el líder pueden eliminar este mensaje.');
+  }
+
+  await db.delete(schema.tabernaMessages).where(eq(schema.tabernaMessages.id, messageId));
+  return { ok: true };
+}
+
+export async function pinTabernaMessage(
+  db: AppDatabase,
+  tabernaId: string,
+  userId: string,
+  messageId: number
+) {
+  const member = await assertTabernaMember(db, tabernaId, userId);
+  if (member.role !== 'leader') {
+    throw new HttpError(403, 'Solo el líder puede fijar mensajes en el muro.');
+  }
+
+  const [msg] = await db
+    .select()
+    .from(schema.tabernaMessages)
+    .where(
+      and(
+        eq(schema.tabernaMessages.id, messageId),
+        eq(schema.tabernaMessages.tabernaId, tabernaId)
+      )
+    );
+
+  if (!msg) {
+    throw new HttpError(404, 'Mensaje no encontrado.');
+  }
+
+  const nextPinned = !msg.pinned;
+  if (nextPinned) {
+    await db
+      .update(schema.tabernaMessages)
+      .set({ pinned: false })
+      .where(eq(schema.tabernaMessages.tabernaId, tabernaId));
+  }
+
+  const [updated] = await db
+    .update(schema.tabernaMessages)
+    .set({ pinned: nextPinned })
+    .where(eq(schema.tabernaMessages.id, messageId))
+    .returning();
+
+  if (nextPinned) {
+    const [tabernaRow, allMembers] = await Promise.all([
+      db
+        .select({ name: schema.tabernas.name })
+        .from(schema.tabernas)
+        .where(eq(schema.tabernas.id, tabernaId)),
+      db
+        .select({ userId: schema.tabernaMembers.userId })
+        .from(schema.tabernaMembers)
+        .where(eq(schema.tabernaMembers.tabernaId, tabernaId)),
+    ]);
+    const recipients = allMembers.map((m) => m.userId).filter((uid) => uid !== userId);
+    await sendPushToUsers(db, recipients, {
+      title: `Aviso fijado en ${tabernaRow[0]?.name ?? 'tu Taberna'}`,
+      body: updated.message,
+      url: `/tabernas/${tabernaId}`,
+      tag: `taberna-pin-${tabernaId}`,
+    });
+  }
+
+  return {
+    id: updated.id,
+    pinned: updated.pinned,
+  };
+}
+
 

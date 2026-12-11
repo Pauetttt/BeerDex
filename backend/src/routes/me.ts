@@ -5,6 +5,7 @@ import { AppDatabase, getDb, schema } from '../db';
 import { AuthenticatedRequest, requireAuth } from '../middleware/authMiddleware';
 import { evaluateAchievements } from '../services/achievementEngine';
 import { getFullUserProfile } from '../services/profileService';
+import { getUserHighlights, getUserStatsSummary } from '../services/statsService';
 import { deleteStoredPhoto } from '../services/storageService';
 import { asyncHandler, HttpError } from '../utils/httpError';
 import { hashPassword, verifyPassword } from '../utils/password';
@@ -117,6 +118,24 @@ router.get(
       throw new HttpError(404, 'Usuario no encontrado.');
     }
     res.json(profile);
+  })
+);
+
+router.get(
+  '/stats',
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const db = getDb();
+    const stats = await getUserStatsSummary(db, req.userId!);
+    res.json(stats);
+  })
+);
+
+router.get(
+  '/highlights',
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const db = getDb();
+    const highlights = await getUserHighlights(db, req.userId!);
+    res.json(highlights);
   })
 );
 

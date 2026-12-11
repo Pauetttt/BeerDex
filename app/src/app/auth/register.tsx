@@ -13,6 +13,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { PasswordInput } from '../../components/PasswordInput';
 import { useAuth } from '../../context/AuthContext';
 import {
   COLORS,
@@ -113,12 +114,10 @@ export default function RegisterScreen() {
 
           <View style={styles.field}>
             <Text style={styles.label}>Contraseña</Text>
-            <TextInput
+            <PasswordInput
               value={password}
               onChangeText={setPassword}
               placeholder="Mínimo 6 caracteres"
-              placeholderTextColor={COLORS.textMuted}
-              secureTextEntry
               onSubmitEditing={handleRegister}
               style={styles.input}
             />

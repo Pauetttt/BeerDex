@@ -12,6 +12,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { PasswordInput } from '../../components/PasswordInput';
 import { useAppAlert } from '../../context/AlertContext';
 import { authApi } from '../../services/api';
 import {
@@ -160,12 +161,10 @@ export default function ForgotPasswordScreen() {
 
               <View style={styles.field}>
                 <Text style={styles.label}>Nueva contraseña</Text>
-                <TextInput
+                <PasswordInput
                   value={newPassword}
                   onChangeText={setNewPassword}
                   placeholder="Mínimo 6 caracteres"
-                  placeholderTextColor={COLORS.textMuted}
-                  secureTextEntry
                   style={styles.input}
                 />
               </View>

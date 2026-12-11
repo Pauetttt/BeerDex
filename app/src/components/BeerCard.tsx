@@ -1,15 +1,25 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useRef, useState } from 'react';
-import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Image,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import Animated, {
   interpolate,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+import { useAppAlert } from '../context/AlertContext';
 import { useAuth } from '../context/AuthContext';
-import { resolveMediaUrl } from '../services/api';
+import { beerdexApi, resolveMediaUrl } from '../services/api';
 import {
   COLORS,
   FONTS,
@@ -28,8 +38,10 @@ import { StarRating } from './StarRating';
 
 interface Props {
   beer: BeerDexItem;
+  brandName?: string;
   onFlipToBack?: (beerId: number) => void;
   cardStyleMetadata?: Record<string, unknown> | null;
+  onNoteUpdated?: (beerId: number, tastingNotes: string | null) => void;
 }
 
 const CARD_HEIGHT = 296;
@@ -40,14 +52,47 @@ function formatCommunityAverage(avg: number): string {
 
 export const BeerCard = React.memo(function BeerCard({
   beer,
+  brandName,
   onFlipToBack,
   cardStyleMetadata,
+  onNoteUpdated,
 }: Props) {
   const { user } = useAuth();
+  const { showAlert } = useAppAlert();
   const [isFlipped, setIsFlipped] = useState(false);
   const [zoomVisible, setZoomVisible] = useState(false);
+  const [noteModalVisible, setNoteModalVisible] = useState(false);
+  const [noteDraft, setNoteDraft] = useState(
+    beer.unlocked ? (beer.userBeer.tastingNotes ?? '') : ''
+  );
+  const [savingNote, setSavingNote] = useState(false);
   const reportedFlipRef = useRef(false);
   const flipProgress = useSharedValue(0);
+
+  const openNoteEditor = (e?: { stopPropagation?: () => void }) => {
+    e?.stopPropagation?.();
+    if (!beer.unlocked || !onNoteUpdated) return;
+    setNoteDraft(beer.userBeer.tastingNotes ?? '');
+    setNoteModalVisible(true);
+  };
+
+  const handleSaveNote = async () => {
+    if (!beer.unlocked) return;
+    setSavingNote(true);
+    try {
+      const normalized = noteDraft.trim() || null;
+      const res = await beerdexApi.updateNote(beer.id, normalized);
+      onNoteUpdated?.(beer.id, res.tastingNotes);
+      setNoteModalVisible(false);
+    } catch (err) {
+      showAlert(
+        'Error al guardar nota',
+        err instanceof Error ? err.message : 'No se pudo actualizar tu nota de cata.'
+      );
+    } finally {
+      setSavingNote(false);
+    }
+  };
 
   const activeMeta = cardStyleMetadata ?? user?.equippedCardStyle?.metadata ?? null;
   const frontColors =
@@ -82,6 +127,11 @@ export const BeerCard = React.memo(function BeerCard({
   });
 
   if (!beer.unlocked) {
+    const metaParts: string[] = [];
+    if (beer.style) metaParts.push(beer.style);
+    if (typeof beer.abv === 'number') metaParts.push(`${beer.abv}%`);
+    const lockedMetaLabel = metaParts.join(' · ');
+
     return (
       <View style={styles.cardSlot}>
         <LinearGradient
@@ -96,9 +146,16 @@ export const BeerCard = React.memo(function BeerCard({
             accentColor={COLORS.lockedText}
           />
           <View style={styles.lockedHeader}>
-            <Text style={styles.lockedName} numberOfLines={2}>
-              {beer.name}
-            </Text>
+            <View style={styles.lockedTitleWrap}>
+              {brandName ? (
+                <Text style={styles.lockedBrandName} numberOfLines={1}>
+                  {brandName}
+                </Text>
+              ) : null}
+              <Text style={styles.lockedName} numberOfLines={2}>
+                {beer.name}
+              </Text>
+            </View>
             <View style={styles.lockMicroBadge}>
               <Ionicons name="lock-closed" size={11} color={COLORS.lockedText} />
             </View>
@@ -112,9 +169,9 @@ export const BeerCard = React.memo(function BeerCard({
             <View style={styles.lockedBadge}>
               <Text style={styles.lockedBadgeText}>{FORMAT_LABELS[beer.format]}</Text>
             </View>
-            {beer.style ? (
+            {lockedMetaLabel ? (
               <Text style={styles.lockedStyleText} numberOfLines={1}>
-                {beer.style}
+                {lockedMetaLabel}
               </Text>
             ) : null}
           </View>
@@ -159,6 +216,14 @@ export const BeerCard = React.memo(function BeerCard({
               accentColor={cardAccentColor}
             />
             <View style={styles.frontHeader}>
+              {brandName ? (
+                <Text
+                  style={[styles.unlockedBrandName, { color: cardAccentColor }]}
+                  numberOfLines={1}
+                >
+                  {brandName}
+                </Text>
+              ) : null}
               <View style={styles.headerTopRow}>
                 <Text style={styles.beerName} numberOfLines={2}>
                   {beer.name}
@@ -251,9 +316,33 @@ export const BeerCard = React.memo(function BeerCard({
               <View style={[styles.codexHairline, { backgroundColor: cardBorderColor }]} />
             </View>
 
-            <Text style={styles.shortHistory} numberOfLines={5}>
+            <Text style={styles.shortHistory} numberOfLines={3}>
               {beer.shortHistory}
             </Text>
+
+            {onNoteUpdated || beer.userBeer.tastingNotes ? (
+              <Pressable
+                onPress={onNoteUpdated ? openNoteEditor : undefined}
+                disabled={!onNoteUpdated}
+                style={[styles.noteBox, { borderColor: cardBorderColor }]}
+              >
+                <View style={styles.noteBoxHeader}>
+                  <Text style={styles.noteBoxLabel}>TU NOTA</Text>
+                  {onNoteUpdated ? (
+                    <Ionicons name="pencil" size={11} color={cardAccentColor} />
+                  ) : null}
+                </View>
+                <Text
+                  style={[
+                    styles.noteBoxText,
+                    !beer.userBeer.tastingNotes && styles.noteBoxPlaceholder,
+                  ]}
+                  numberOfLines={2}
+                >
+                  {beer.userBeer.tastingNotes || 'Añadir nota de cata...'}
+                </Text>
+              </Pressable>
+            ) : null}
 
             <View style={styles.codexDividerRow}>
               <View style={[styles.codexHairline, { backgroundColor: cardBorderColor }]} />
@@ -337,6 +426,36 @@ export const BeerCard = React.memo(function BeerCard({
             <View style={styles.zoomFooter}>
               <Text style={styles.zoomPersonalLabel}>Tu valoración</Text>
               <StarRating rating={beer.userBeer.rating} size={22} readonly />
+              {beer.userBeer.tastingNotes || onNoteUpdated ? (
+                <Pressable
+                  onPress={
+                    onNoteUpdated
+                      ? () => {
+                          setZoomVisible(false);
+                          setNoteDraft(beer.userBeer.tastingNotes ?? '');
+                          setNoteModalVisible(true);
+                        }
+                      : undefined
+                  }
+                  disabled={!onNoteUpdated}
+                  style={styles.zoomNoteBox}
+                >
+                  <View style={styles.zoomNoteHeader}>
+                    <Text style={styles.zoomNoteLabel}>Tu nota de cata</Text>
+                    {onNoteUpdated ? (
+                      <Ionicons name="pencil" size={13} color={COLORS.amberBright} />
+                    ) : null}
+                  </View>
+                  <Text
+                    style={[
+                      styles.zoomNoteText,
+                      !beer.userBeer.tastingNotes && styles.noteBoxPlaceholder,
+                    ]}
+                  >
+                    {beer.userBeer.tastingNotes || 'Pulsa para añadir una nota de cata'}
+                  </Text>
+                </Pressable>
+              ) : null}
               {beer.communityRating ? (
                 <View style={styles.zoomCommunityRow}>
                   <Ionicons name="star" size={13} color={COLORS.amberBright} />
@@ -346,6 +465,76 @@ export const BeerCard = React.memo(function BeerCard({
                   </Text>
                 </View>
               ) : null}
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Modal de edición de nota personal */}
+      <Modal
+        visible={noteModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setNoteModalVisible(false)}
+      >
+        <View style={styles.zoomBackdrop}>
+          <View style={[styles.zoomCard, SHADOWS.card]}>
+            <View style={styles.zoomHeader}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.zoomTitle} numberOfLines={1}>
+                  Nota de cata
+                </Text>
+                <Text style={styles.zoomMeta} numberOfLines={1}>
+                  {beer.name}
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => setNoteModalVisible(false)}
+                style={styles.zoomCloseBtn}
+                accessibilityLabel="Cerrar editor de nota"
+              >
+                <Ionicons name="close" size={20} color={COLORS.text} />
+              </Pressable>
+            </View>
+
+            <TextInput
+              value={noteDraft}
+              onChangeText={(txt) => setNoteDraft(txt.slice(0, 280))}
+              placeholder="Ej: Muy equilibrada, ideal bien fría en verano..."
+              placeholderTextColor={COLORS.textMuted}
+              multiline
+              maxLength={280}
+              style={styles.noteInput}
+            />
+
+            <View style={styles.noteModalMetaRow}>
+              <Text style={styles.noteCounter}>{noteDraft.length}/280</Text>
+              {noteDraft.length > 0 ? (
+                <Pressable onPress={() => setNoteDraft('')}>
+                  <Text style={styles.noteClearText}>Borrar nota</Text>
+                </Pressable>
+              ) : null}
+            </View>
+
+            <View style={styles.noteModalActions}>
+              <Pressable
+                onPress={() => setNoteModalVisible(false)}
+                disabled={savingNote}
+                style={styles.noteCancelBtn}
+              >
+                <Text style={styles.noteCancelBtnText}>Cancelar</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => void handleSaveNote()}
+                disabled={savingNote}
+                style={[styles.noteSaveBtn, savingNote && { opacity: 0.6 }]}
+              >
+                {savingNote ? (
+                  <ActivityIndicator size="small" color={COLORS.bg} />
+                ) : (
+                  <Text style={styles.noteSaveBtnText}>Guardar nota</Text>
+                )}
+              </Pressable>
             </View>
           </View>
         </View>
@@ -399,8 +588,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  lockedName: {
+  lockedTitleWrap: {
     flex: 1,
+    gap: 2,
+  },
+  lockedBrandName: {
+    color: COLORS.amber,
+    fontSize: 9.5,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
+  },
+  lockedName: {
     color: COLORS.lockedText,
     fontSize: 13,
     fontWeight: '700',
@@ -455,6 +654,12 @@ const styles = StyleSheet.create({
   },
   frontHeader: {
     gap: 2,
+  },
+  unlockedBrandName: {
+    fontSize: 9.5,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
   },
   headerTopRow: {
     flexDirection: 'row',
@@ -745,5 +950,119 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     fontSize: 12.5,
     fontWeight: '600',
+  },
+  noteBox: {
+    backgroundColor: 'rgba(18, 12, 8, 0.72)',
+    borderWidth: 1,
+    borderRadius: RADIUS.sm,
+    paddingHorizontal: 7,
+    paddingVertical: 4,
+    gap: 2,
+  },
+  noteBoxHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  noteBoxLabel: {
+    color: COLORS.textMuted,
+    fontSize: 8.5,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+  },
+  noteBoxText: {
+    color: COLORS.text,
+    fontSize: 10.5,
+    lineHeight: 13.5,
+    fontWeight: '600',
+  },
+  noteBoxPlaceholder: {
+    color: COLORS.textMuted,
+    fontStyle: 'italic',
+  },
+  zoomNoteBox: {
+    width: '100%',
+    backgroundColor: COLORS.elevated,
+    borderWidth: 1,
+    borderColor: COLORS.borderStrong,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    gap: 3,
+    marginTop: 4,
+  },
+  zoomNoteHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  zoomNoteLabel: {
+    color: COLORS.amberBright,
+    fontSize: 11,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+  },
+  zoomNoteText: {
+    color: COLORS.text,
+    fontSize: 12.5,
+    lineHeight: 18,
+  },
+  noteInput: {
+    minHeight: 96,
+    backgroundColor: COLORS.elevated,
+    borderWidth: 1,
+    borderColor: COLORS.borderStrong,
+    borderRadius: RADIUS.md,
+    padding: 12,
+    color: COLORS.text,
+    fontSize: 14,
+    textAlignVertical: 'top',
+  },
+  noteModalMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  noteCounter: {
+    color: COLORS.textMuted,
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
+  noteClearText: {
+    color: COLORS.danger,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  noteModalActions: {
+    flexDirection: 'row',
+    gap: SPACING.sm,
+  },
+  noteCancelBtn: {
+    flex: 1,
+    backgroundColor: COLORS.elevated,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.md,
+    paddingVertical: 11,
+    alignItems: 'center',
+  },
+  noteCancelBtnText: {
+    color: COLORS.textSecondary,
+    fontSize: 13.5,
+    fontWeight: '700',
+  },
+  noteSaveBtn: {
+    flex: 1,
+    backgroundColor: COLORS.amber,
+    borderRadius: RADIUS.md,
+    paddingVertical: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  noteSaveBtnText: {
+    color: COLORS.bg,
+    fontSize: 13.5,
+    fontWeight: '900',
   },
 });

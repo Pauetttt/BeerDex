@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Platform } from 'react-native';
 import {
   ApiError,
   authApi,
@@ -12,6 +13,11 @@ import {
   loadCachedProfile,
   saveCachedProfile,
 } from '../services/offlineCache';
+import {
+  getOfflineQueue,
+  SyncQueueOutcome,
+  syncOfflineQueue,
+} from '../services/offlineQueue';
 import {
   clearTokens,
   getAgeVerified,
@@ -30,6 +36,8 @@ interface AuthContextValue {
   startupError: string | null;
   offlineMode: boolean;
   offlineCachedAt: string | null;
+  offlinePendingCount: number;
+  syncingOfflineQueue: boolean;
   retryStartup: () => Promise<void>;
   ageVerified: boolean;
   confirmAge: () => Promise<void>;
@@ -38,6 +46,8 @@ interface AuthContextValue {
   logout: () => Promise<void>;
   refreshMe: (options?: { force?: boolean }) => Promise<MeProfileResponse | null>;
   applyMeProfile: (profile: MeProfileResponse) => void;
+  refreshOfflineQueueCount: () => Promise<void>;
+  syncPendingQueue: () => Promise<SyncQueueOutcome>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -49,6 +59,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [startupError, setStartupError] = useState<string | null>(null);
   const [offlineMode, setOfflineMode] = useState(false);
   const [offlineCachedAt, setOfflineCachedAt] = useState<string | null>(null);
+  const [offlinePendingCount, setOfflinePendingCount] = useState(0);
+  const [syncingOfflineQueue, setSyncingOfflineQueue] = useState(false);
   const [ageVerified, setAgeVerifiedState] = useState(false);
   const sessionGenRef = useRef(0);
   const isMountedRef = useRef(true);
@@ -148,6 +160,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setOfflineMode(false);
           setOfflineCachedAt(null);
           void saveCachedProfile(profile);
+          void getOfflineQueue().then((items) => {
+            setOfflinePendingCount(items.length);
+            if (items.length > 0) {
+              setSyncingOfflineQueue(true);
+              void syncOfflineQueue()
+                .then(async (outcome) => {
+                  setOfflinePendingCount(outcome.remaining.length);
+                  if (outcome.syncedCount > 0) {
+                    await refreshMe({ force: true });
+                  }
+                })
+                .finally(() => setSyncingOfflineQueue(false));
+            }
+          });
         } catch (err) {
           if (!isMountedRef.current || sessionGenRef.current !== gen) return;
           if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
@@ -215,6 +241,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await setTokens(res.accessToken, res.refreshToken);
       setUser(res.user);
       await refreshMe({ force: true });
+      const q = await getOfflineQueue();
+      setOfflinePendingCount(q.length);
+      if (q.length > 0) {
+        void syncOfflineQueue().then(async (outcome) => {
+          if (isMountedRef.current) setOfflinePendingCount(outcome.remaining.length);
+          if (outcome.syncedCount > 0) await refreshMe({ force: true });
+        });
+      }
     },
     [refreshMe]
   );
@@ -234,6 +268,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await setTokens(res.accessToken, res.refreshToken);
       setUser(res.user);
       await refreshMe({ force: true });
+      const q = await getOfflineQueue();
+      setOfflinePendingCount(q.length);
+      if (q.length > 0) {
+        void syncOfflineQueue().then(async (outcome) => {
+          if (isMountedRef.current) setOfflinePendingCount(outcome.remaining.length);
+          if (outcome.syncedCount > 0) await refreshMe({ force: true });
+        });
+      }
     },
     [refreshMe]
   );
@@ -268,6 +310,46 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     void saveCachedProfile(profile);
   }, []);
 
+  const refreshOfflineQueueCount = useCallback(async () => {
+    const items = await getOfflineQueue();
+    if (isMountedRef.current) {
+      setOfflinePendingCount(items.length);
+    }
+  }, []);
+
+  const syncPendingQueue = useCallback(async (): Promise<SyncQueueOutcome> => {
+    setSyncingOfflineQueue(true);
+    try {
+      const outcome = await syncOfflineQueue();
+      if (isMountedRef.current) {
+        setOfflinePendingCount(outcome.remaining.length);
+      }
+      if (outcome.syncedCount > 0) {
+        await refreshMe({ force: true });
+      }
+      return outcome;
+    } finally {
+      if (isMountedRef.current) {
+        setSyncingOfflineQueue(false);
+      }
+    }
+  }, [refreshMe]);
+
+  useEffect(() => {
+    void refreshOfflineQueueCount();
+  }, [refreshOfflineQueueCount]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onOnline = () => {
+      if (meProfileRef.current) {
+        void syncPendingQueue();
+      }
+    };
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [syncPendingQueue]);
+
   const contextValue = useMemo<AuthContextValue>(
     () => ({
       user,
@@ -276,6 +358,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       startupError,
       offlineMode,
       offlineCachedAt,
+      offlinePendingCount,
+      syncingOfflineQueue,
       retryStartup,
       ageVerified,
       confirmAge,
@@ -284,6 +368,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       logout,
       refreshMe,
       applyMeProfile,
+      refreshOfflineQueueCount,
+      syncPendingQueue,
     }),
     [
       user,
@@ -292,6 +378,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       startupError,
       offlineMode,
       offlineCachedAt,
+      offlinePendingCount,
+      syncingOfflineQueue,
       retryStartup,
       ageVerified,
       confirmAge,
@@ -300,6 +388,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       logout,
       refreshMe,
       applyMeProfile,
+      refreshOfflineQueueCount,
+      syncPendingQueue,
     ]
   );
 

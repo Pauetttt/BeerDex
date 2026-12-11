@@ -526,51 +526,77 @@ function findLongestPrefixMatch(candidates: string[]) {
   return undefined;
 }
 
-async function resolveFromOpenFoodFacts(
+export async function resolveFromOpenFoodFacts(
   db: AppDatabase,
   code: string,
-  candidates: string[]
+  candidates: string[],
+  options?: { allowInTest?: boolean }
 ): Promise<ResolvedBeerResult | undefined> {
-  if (process.env.NODE_ENV === 'test') return undefined;
+  if (process.env.NODE_ENV === 'test' && !options?.allowInTest) return undefined;
 
-  try {
-    const res = await fetch(
-      `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json`,
-      {
-        headers: {
-          'User-Agent': 'BeerDexAPI/1.0 (https://beerdex.workers.dev)',
-        },
-        signal: AbortSignal.timeout(3200),
-      }
-    );
-    if (!res.ok) return undefined;
-
-    const data = (await res.json()) as {
-      status?: number;
-      product?: {
-        product_name?: string;
-        product_name_es?: string;
-        product_name_en?: string;
-        product_name_fr?: string;
-        product_name_de?: string;
-        product_name_pt?: string;
-        generic_name?: string;
-        generic_name_es?: string;
-        abbreviated_product_name?: string;
-        brands?: string;
-        quantity?: string;
-        packaging?: string;
-        packaging_tags?: string[];
-        categories?: string;
-        categories_tags?: string[];
-        nutriments?: {
-          alcohol?: number;
-          alcohol_value?: number;
-          alcohol_100g?: number;
-        };
+  type OffProductResponse = {
+    status?: number;
+    status_verbose?: string;
+    product?: {
+      product_name?: string;
+      product_name_es?: string;
+      product_name_en?: string;
+      product_name_fr?: string;
+      product_name_de?: string;
+      product_name_pt?: string;
+      generic_name?: string;
+      generic_name_es?: string;
+      abbreviated_product_name?: string;
+      brands?: string;
+      quantity?: string;
+      packaging?: string;
+      packaging_tags?: string[];
+      categories?: string;
+      categories_tags?: string[];
+      nutriments?: {
+        alcohol?: number;
+        alcohol_value?: number;
+        alcohol_100g?: number;
       };
     };
-    if (data.status !== 1 || !data.product) return undefined;
+  };
+
+  const fetchProductJson = async (
+    url: string
+  ): Promise<{ ok: boolean; data: OffProductResponse | null }> => {
+    const response = await fetch(url, {
+      headers: {
+        'User-Agent': 'BeerDexAPI/1.0 (https://beerdex.workers.dev)',
+      },
+      signal: AbortSignal.timeout(3200),
+    });
+    if (!response.ok) return { ok: false, data: null };
+    const json = (await response.json()) as OffProductResponse;
+    return { ok: true, data: json };
+  };
+
+  try {
+    const offRes = await fetchProductJson(
+      `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?product_type=all`
+    );
+    let data = offRes.data;
+    const needsOpfFallback =
+      !offRes.ok ||
+      !data ||
+      ((data.status !== 1 || !data.product) &&
+        typeof data.status_verbose === 'string' &&
+        /different product type/i.test(data.status_verbose));
+
+    if (needsOpfFallback) {
+      const opfRes = await fetchProductJson(
+        `https://world.openproductsfacts.org/api/v2/product/${encodeURIComponent(code)}.json`
+      );
+      if (opfRes.ok && opfRes.data) {
+        data = opfRes.data;
+      }
+    }
+
+    if (!data || data.status !== 1 || !data.product) return undefined;
 
     const p = data.product;
     const packagingStr = [p.packaging || '', ...(p.packaging_tags || [])].join(' ');
@@ -616,6 +642,7 @@ async function resolveFromOpenFoodFacts(
       }
     }
 
+    const matchedByKeywords = Boolean(matchedBrandName);
     const prefixEntry = findLongestPrefixMatch(candidates);
     if (!matchedBrandName) {
       matchedBrandName = prefixEntry?.brandName;
@@ -643,6 +670,7 @@ async function resolveFromOpenFoodFacts(
 
     let bestBeer = brandBeers[0];
     let bestScore = -999;
+    let secondBestScore = -999;
 
     for (const candidate of brandBeers) {
       const candNorm = normalizeText(`${candidate.name} ${candidate.style}`);
@@ -684,19 +712,27 @@ async function resolveFromOpenFoodFacts(
           score += 14;
         } else if (inOff && !inCand) {
           score -= 10;
+        } else if (!inOff && inCand) {
+          score -= 5;
         }
       }
 
       if (score > bestScore) {
+        secondBestScore = bestScore;
         bestScore = score;
         bestBeer = candidate;
+      } else if (score > secondBestScore) {
+        secondBestScore = score;
       }
     }
 
+    const hasAmbiguousTie =
+      offFormat === null && brandBeers.length > 1 && bestScore - secondBestScore <= 2;
+
     return {
       beer: bestBeer,
-      needsVarietyConfirm: bestScore < 14,
-      relatedBrandNames: prefixEntry?.relatedBrandNames,
+      needsVarietyConfirm: bestScore < 14 || hasAmbiguousTie,
+      relatedBrandNames: matchedByKeywords ? undefined : prefixEntry?.relatedBrandNames,
       isPack:
         code.length === 14 ||
         /pack|caja|\b\d+\s*[x×*]\s*\d+/i.test(rawStr),
@@ -725,6 +761,24 @@ export async function resolveBeerByBarcode(
       directRows.find((r) => r.barcode === code) || directRows[0];
     if (directRow) {
       return { beer: directRow, needsVarietyConfirm: false, isPack: code.length === 14 };
+    }
+  }
+
+  // 1b) Coincidencia en códigos extra aprobados dinámicamente en BD (panel admin)
+  if (candidates.length > 0) {
+    const extraDbRows = await db
+      .select({
+        ...BEER_SELECT_FIELDS,
+        isPack: schema.beerExtraBarcodes.isPack,
+      })
+      .from(schema.beerExtraBarcodes)
+      .innerJoin(schema.beers, eq(schema.beerExtraBarcodes.beerId, schema.beers.id))
+      .innerJoin(schema.brands, eq(schema.beers.brandId, schema.brands.id))
+      .where(inArray(schema.beerExtraBarcodes.barcode, candidates));
+
+    if (extraDbRows.length > 0) {
+      const { isPack, ...beerFields } = extraDbRows[0];
+      return { beer: beerFields, needsVarietyConfirm: false, isPack: Boolean(isPack) };
     }
   }
 

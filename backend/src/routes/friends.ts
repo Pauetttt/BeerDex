@@ -11,6 +11,7 @@ import {
   getCachedTitles,
 } from '../services/catalogCache';
 import { getUserAchievementsList, parseCosmeticMetadata } from '../services/profileService';
+import { sendPushToUsers } from '../services/pushService';
 import { buildRelicPowerDto, clampRelicLevel } from '../services/relicService';
 import { buildSharedUserSummaryMap } from '../services/userSummaryService';
 import { asyncHandler, HttpError, isUuid } from '../utils/httpError';
@@ -337,6 +338,17 @@ router.post(
       })
       .returning();
 
+    const [sender] = await db
+      .select({ username: schema.users.username })
+      .from(schema.users)
+      .where(eq(schema.users.id, userId));
+    await sendPushToUsers(db, [targetUser.id], {
+      title: 'Nueva solicitud de amistad',
+      body: `${sender?.username || 'Un cervecero'} quiere conectar contigo en BeerDex.`,
+      url: '/friends',
+      tag: `friend-req-${created.id}`,
+    });
+
     res.status(201).json({ friendship: created });
   })
 );
@@ -386,6 +398,16 @@ router.patch(
         evaluateAchievements(db, friendship.requesterId),
       ]);
       newlyUnlocked = userUnlocked;
+      const [acceptor] = await db
+        .select({ username: schema.users.username })
+        .from(schema.users)
+        .where(eq(schema.users.id, userId));
+      await sendPushToUsers(db, [friendship.requesterId], {
+        title: '¡Solicitud aceptada!',
+        body: `${acceptor?.username || 'Tu amigo'} aceptó tu solicitud de amistad.`,
+        url: '/friends',
+        tag: `friend-acc-${friendship.id}`,
+      });
     }
 
     res.json({

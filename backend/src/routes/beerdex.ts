@@ -9,14 +9,17 @@ import {
   getAcceptedFriendIds,
 } from '../services/achievementEngine';
 import {
+  assertFrameNotReused,
   assertNotAntiCheatPenalized,
+  consumeScanVerificationTokenByJti,
   decideAdaptiveAntiCheat,
+  extractBase64Image,
+  issueScanVerificationToken,
+  peekScanVerificationToken,
   recordScanActivity,
   resetAntiCheatFailures,
-  signScanVerificationToken,
   throwAntiCheatBlockedError,
   verifyBeerFrameWithGemini,
-  verifyScanVerificationToken,
 } from '../services/antiCheatService';
 import {
   EXTRA_BARCODE_TO_BEER_NAME,
@@ -28,11 +31,13 @@ import {
   resolveBeerByBarcode,
 } from '../services/barcodeService';
 import { getCachedBeers, getCachedBrands } from '../services/catalogCache';
+import { recordActivityEvent } from '../services/activityService';
+import { assertDbRateLimit } from '../services/dbRateLimitService';
 import {
   calculateBeerRegistrationChapas,
   getActiveUserRelics,
 } from '../services/relicService';
-import { uploadBeerPhoto } from '../services/storageService';
+import { deleteStoredPhoto, parseImageInput, uploadBeerPhoto } from '../services/storageService';
 import { onBeerRegisteredForTabernas } from '../services/tabernaService';
 import { asyncHandler, HttpError } from '../utils/httpError';
 
@@ -52,6 +57,14 @@ const registerBeerSchema = z.object({
     .min(1, 'La valoración mínima es 1 estrella.')
     .max(5, 'La valoración máxima es 5 estrellas.'),
   photoBase64: z.string().optional(),
+  tastingNotes: z
+    .string()
+    .trim()
+    .max(280, 'La nota de cata no puede superar los 280 caracteres.')
+    .nullable()
+    .optional(),
+  clientRequestId: z.string().trim().max(64).optional(),
+  capturedAt: z.string().trim().max(64).optional(),
   scannedViaPack: z
     .preprocess(
       (v) => v === true || v === 'true' || v === '1' || v === 1,
@@ -60,6 +73,37 @@ const registerBeerSchema = z.object({
     .optional(),
   scanVerificationToken: z.string().optional(),
 });
+
+const updateNoteSchema = z.object({
+  tastingNotes: z
+    .string()
+    .trim()
+    .max(280, 'La nota de cata no puede superar los 280 caracteres.')
+    .nullable(),
+});
+
+const COUNTRY_REGION_MAP: Record<string, string> = {
+  España: 'Europa Occidental',
+  Portugal: 'Europa Occidental',
+  Francia: 'Europa Occidental',
+  Italia: 'Europa Occidental',
+  Bélgica: 'Europa Occidental',
+  'Países Bajos': 'Europa Central y Británica',
+  Alemania: 'Europa Central y Británica',
+  'República Checa': 'Europa Central y Británica',
+  Dinamarca: 'Europa Central y Británica',
+  'Reino Unido': 'Europa Central y Británica',
+  Irlanda: 'Europa Central y Británica',
+  'Estados Unidos': 'América',
+  México: 'América',
+  Argentina: 'América',
+  Perú: 'América',
+  Japón: 'Asia y Oceanía',
+  China: 'Asia y Oceanía',
+  Singapur: 'Asia y Oceanía',
+  Tailandia: 'Asia y Oceanía',
+  Australia: 'Asia y Oceanía',
+};
 
 const verifyScanSchema = z.object({
   code: z.string().trim().min(8, 'Código de barras inválido.').max(20, 'Código de barras inválido.'),
@@ -139,6 +183,7 @@ router.get(
               id: ub.id,
               photoUrl: ub.photoUrl,
               rating: ub.rating,
+              tastingNotes: ub.tastingNotes ?? null,
               registeredAt: new Date(ub.registeredAt).toISOString(),
             },
             communityRating: ratingStatsMap.get(beer.id) ?? {
@@ -154,6 +199,8 @@ router.get(
           name: beer.name,
           format: beer.format,
           style: beer.style,
+          abv: Number(beer.abv),
+          country: beer.country,
           unlocked: false,
         };
       });
@@ -175,6 +222,128 @@ router.get(
         totalCount: allBeers.length,
       },
       brands: brandsPayload,
+    });
+  })
+);
+
+router.get(
+  '/beerdex/atlas',
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const db = getDb();
+    const userId = req.userId!;
+
+    const [allBrands, allBeers, userBeers] = await Promise.all([
+      getCachedBrands(db),
+      getCachedBeers(db),
+      db
+        .select({ beerId: schema.userBeers.beerId })
+        .from(schema.userBeers)
+        .where(eq(schema.userBeers.userId, userId)),
+    ]);
+
+    const brandNameById = new Map(allBrands.map((b) => [b.id, b.name]));
+    const unlockedIds = new Set(userBeers.map((u) => u.beerId));
+
+    const countryMap = new Map<
+      string,
+      {
+        country: string;
+        region: string;
+        registeredCount: number;
+        totalCount: number;
+        brandIds: Set<number>;
+        missingSample: Array<{ id: number; name: string; brandName: string; format: string }>;
+      }
+    >();
+
+    for (const beer of allBeers) {
+      const entry = countryMap.get(beer.country) ?? {
+        country: beer.country,
+        region: COUNTRY_REGION_MAP[beer.country] ?? 'Otras regiones',
+        registeredCount: 0,
+        totalCount: 0,
+        brandIds: new Set<number>(),
+        missingSample: [],
+      };
+      entry.totalCount += 1;
+      entry.brandIds.add(beer.brandId);
+      if (unlockedIds.has(beer.id)) {
+        entry.registeredCount += 1;
+      } else if (entry.missingSample.length < 3) {
+        entry.missingSample.push({
+          id: beer.id,
+          name: beer.name,
+          brandName: brandNameById.get(beer.brandId) ?? '',
+          format: beer.format,
+        });
+      }
+      countryMap.set(beer.country, entry);
+    }
+
+    const countries = Array.from(countryMap.values())
+      .map((entry) => ({
+        country: entry.country,
+        region: entry.region,
+        registeredCount: entry.registeredCount,
+        totalCount: entry.totalCount,
+        pct: entry.totalCount > 0 ? Math.round((entry.registeredCount / entry.totalCount) * 100) : 0,
+        completed: entry.totalCount > 0 && entry.registeredCount >= entry.totalCount,
+        brandsCount: entry.brandIds.size,
+        missingSample: entry.missingSample,
+      }))
+      .sort((a, b) => b.pct - a.pct || b.totalCount - a.totalCount || a.country.localeCompare(b.country));
+
+    const countriesVisitedCount = countries.filter((c) => c.registeredCount > 0).length;
+    const countriesCompletedCount = countries.filter((c) => c.completed).length;
+
+    res.json({
+      summary: {
+        countriesVisitedCount,
+        countriesCompletedCount,
+        countriesTotal: countries.length,
+      },
+      countries,
+    });
+  })
+);
+
+router.patch(
+  '/beerdex/:beerId/note',
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const beerId = Number(req.params.beerId);
+    if (!Number.isInteger(beerId) || beerId <= 0) {
+      throw new HttpError(400, 'ID de cerveza inválido.');
+    }
+    const parsed = updateNoteSchema.safeParse(req.body);
+    if (!parsed.success) {
+      throw new HttpError(400, parsed.error.issues[0]?.message || 'Nota de cata inválida.');
+    }
+
+    const db = getDb();
+    const userId = req.userId!;
+    const nextNote =
+      parsed.data.tastingNotes && parsed.data.tastingNotes.length > 0
+        ? parsed.data.tastingNotes
+        : null;
+
+    const updated = await db
+      .update(schema.userBeers)
+      .set({ tastingNotes: nextNote })
+      .where(
+        and(eq(schema.userBeers.userId, userId), eq(schema.userBeers.beerId, beerId))
+      )
+      .returning({
+        beerId: schema.userBeers.beerId,
+        tastingNotes: schema.userBeers.tastingNotes,
+      });
+
+    if (updated.length === 0) {
+      throw new HttpError(404, 'Primero debes registrar esta cerveza en tu BeerDex.');
+    }
+
+    res.json({
+      beerId: updated[0].beerId,
+      tastingNotes: updated[0].tastingNotes ?? null,
     });
   })
 );
@@ -272,24 +441,50 @@ router.post(
     const userId = req.userId!;
     const cleanCode = parsed.data.code.trim();
 
-    // 0) Comprobar si el usuario está penalizado (0 consumo IA)
+    // 0) Comprobar penalización activa y rate-limit persistente en BD (0 consumo IA)
     await assertNotAntiCheatPenalized(db, userId);
+    await assertDbRateLimit(db, {
+      scope: 'verify_scan',
+      subjectKey: userId,
+      req,
+      rules: [
+        {
+          limit: 10,
+          windowMs: 10 * 60 * 1000,
+          message: 'Demasiados escaneos en poco tiempo. Espera unos minutos antes de escanear más.',
+        },
+        {
+          limit: 25,
+          windowMs: 60 * 60 * 1000,
+          message: 'Has alcanzado el límite horario de escaneos.',
+        },
+      ],
+    });
 
-    // 1) Validar primero formato, catálogo y duplicados antes de consumir cuota de IA
+    // 1) Validar formato, catálogo y duplicados antes de consumir cuota de IA
     const { payload, allowedBrandIds } = await resolveBarcodeLookupForUser(
       db,
       userId,
       cleanCode
     );
 
-    // 2) Decisión adaptativa por riesgo (cuentas nuevas/ráfagas/vigilancia = 100%, fiables = muestreo 25%)
+    // 2) Validar captura por magic bytes y evitar reutilizar exactamente el mismo frame en códigos distintos
+    const frameInfo = extractBase64Image(parsed.data.frameBase64);
+    await assertFrameNotReused(db, userId, cleanCode, frameInfo.sha256);
+
+    const allowedBeerId = payload.needsVarietyConfirm ? null : payload.beer.id;
+
+    // 3) Decisión adaptativa (en producción ANTI_CHEAT_ADAPTIVE=false por defecto -> 100 % IA)
     const decision = await decideAdaptiveAntiCheat(db, userId, 'verify_scan');
     if (!decision.shouldRunAi) {
       await recordScanActivity(db, userId);
-      const scanVerificationToken = signScanVerificationToken({
+      const scanVerificationToken = await issueScanVerificationToken(db, {
         userId,
+        purpose: 'personal',
         allowedBrandIds,
+        allowedBeerId,
         barcode: cleanCode,
+        frameSha256: frameInfo.sha256,
       });
 
       res.json({
@@ -308,7 +503,7 @@ router.post(
       return;
     }
 
-    // 3) Validación visual antitrampas (Gemini -> Workers AI)
+    // 4) Validación visual antitrampas (fail-closed cuando ANTI_CHEAT_STRICT=true)
     const antiCheat = await verifyBeerFrameWithGemini({
       base64: parsed.data.frameBase64,
     });
@@ -322,13 +517,14 @@ router.post(
     }
     await recordScanActivity(db, userId);
 
-    const scanVerificationToken = !antiCheat.skipped
-      ? signScanVerificationToken({
-          userId,
-          allowedBrandIds,
-          barcode: cleanCode,
-        })
-      : undefined;
+    const scanVerificationToken = await issueScanVerificationToken(db, {
+      userId,
+      purpose: 'personal',
+      allowedBrandIds,
+      allowedBeerId,
+      barcode: cleanCode,
+      frameSha256: frameInfo.sha256,
+    });
 
     res.json({
       ...payload,
@@ -354,11 +550,82 @@ router.post(
       throw new HttpError(400, parsed.error.issues[0]?.message || 'Datos inválidos.');
     }
 
-    const { beerId, rating, photoBase64, scannedViaPack, scanVerificationToken } = parsed.data;
+    const {
+      beerId,
+      rating,
+      photoBase64,
+      tastingNotes,
+      clientRequestId,
+      capturedAt,
+      scannedViaPack,
+      scanVerificationToken,
+    } = parsed.data;
     const db = getDb();
     const userId = req.userId!;
+    const normalizedNotes =
+      tastingNotes && tastingNotes.trim().length > 0 ? tastingNotes.trim() : null;
+    const cleanClientReqId =
+      clientRequestId && clientRequestId.trim().length > 0
+        ? clientRequestId.trim()
+        : null;
+
+    if (cleanClientReqId) {
+      const [replayRow] = await db
+        .select()
+        .from(schema.userBeers)
+        .where(
+          and(
+            eq(schema.userBeers.userId, userId),
+            eq(schema.userBeers.clientRequestId, cleanClientReqId)
+          )
+        );
+      if (replayRow) {
+        const [uRow] = await db
+          .select({ chapas: schema.users.chapas })
+          .from(schema.users)
+          .where(eq(schema.users.id, userId));
+        res.status(200).json({
+          idempotentReplay: true,
+          userBeer: {
+            id: replayRow.id,
+            beerId: replayRow.beerId,
+            photoUrl: replayRow.photoUrl,
+            rating: replayRow.rating,
+            tastingNotes: replayRow.tastingNotes ?? null,
+            registeredAt: new Date(replayRow.registeredAt).toISOString(),
+          },
+          newlyUnlocked: [],
+          chapasEarned: 0,
+          totalChapas: uRow?.chapas ?? 0,
+        });
+        return;
+      }
+    }
 
     await assertNotAntiCheatPenalized(db, userId);
+    await assertDbRateLimit(db, {
+      scope: 'beer_register',
+      subjectKey: userId,
+      req,
+      rules: [
+        {
+          limit: 5,
+          windowMs: 10 * 60 * 1000,
+          message:
+            'Has registrado demasiadas cervezas en 10 minutos. Disfruta con calma e inténtalo más tarde.',
+        },
+        {
+          limit: 15,
+          windowMs: 60 * 60 * 1000,
+          message: 'Has alcanzado el límite de 15 registros por hora.',
+        },
+        {
+          limit: 30,
+          windowMs: 24 * 60 * 60 * 1000,
+          message: 'Has alcanzado el límite diario de 30 registros.',
+        },
+      ],
+    });
 
     const allBeers = await getCachedBeers(db);
     const beer = allBeers.find((b) => b.id === beerId);
@@ -378,17 +645,53 @@ router.post(
       throw new HttpError(409, 'Ya has registrado esta cerveza en tu BeerDex.');
     }
 
-    // Si no viene con token de escaneo en vivo verificado (entrada manual o llamada directa), validar la foto subida con IA
-    const hasValidScanToken = verifyScanVerificationToken(scanVerificationToken, {
+    // 1) Validar imagen real por magic bytes y evitar reutilizar la misma foto entre cervezas
+    const parsedImg = parseImageInput({
+      buffer: req.file?.buffer,
+      mimetype: req.file?.mimetype,
+      base64: photoBase64,
+    });
+
+    const [dupPhoto] = await db
+      .select({ id: schema.userBeers.id })
+      .from(schema.userBeers)
+      .where(
+        and(
+          eq(schema.userBeers.userId, userId),
+          eq(schema.userBeers.photoSha256, parsedImg.sha256)
+        )
+      )
+      .limit(1);
+
+    if (dupPhoto) {
+      throw new HttpError(
+        409,
+        'Ya has utilizado esta misma foto en otra cerveza. Haz una foto nueva de esta cerveza.',
+        { duplicatePhoto: true }
+      );
+    }
+
+    // 2) Exigir token de escaneo en vivo válido, de un solo uso y acorde a la marca/cerveza
+    const tokenCheck = await peekScanVerificationToken(db, scanVerificationToken, {
       userId,
+      purpose: 'personal',
+      beerId: beer.id,
       brandId: beer.brandId,
     });
 
-    if (!hasValidScanToken && (req.file?.buffer || photoBase64)) {
+    if (!tokenCheck.valid) {
+      throw new HttpError(
+        403,
+        'Debes escanear el código de barras en vivo antes de registrar la cerveza (o tu verificación ha caducado).',
+        { scanTokenRequired: true }
+      );
+    }
+
+    // 3) Si la foto subida en el paso 2 difiere del fotograma del escáner, validarla también con IA
+    if (!tokenCheck.frameSha256 || tokenCheck.frameSha256 !== parsedImg.sha256) {
       const antiCheat = await verifyBeerFrameWithGemini({
-        buffer: req.file?.buffer,
-        mimetype: req.file?.mimetype,
-        base64: photoBase64,
+        buffer: parsedImg.buffer,
+        mimetype: parsedImg.mimeType,
       });
 
       if (!antiCheat.allowed) {
@@ -400,21 +703,74 @@ router.post(
       }
     }
 
+    // 4) Consumir atómicamente el token de escaneo antes de subir foto e insertar en BD
+    const consumed = await consumeScanVerificationTokenByJti(
+      db,
+      tokenCheck.jti,
+      userId,
+      'personal'
+    );
+    if (!consumed) {
+      throw new HttpError(
+        403,
+        'Este escaneo ya fue utilizado o ha expirado. Vuelve a escanear el código de barras.',
+        { scanTokenRequired: true }
+      );
+    }
+
     const photoUrl = await uploadBeerPhoto({
-      buffer: req.file?.buffer,
-      mimetype: req.file?.mimetype,
-      base64: photoBase64,
+      buffer: parsedImg.buffer,
+      mimetype: parsedImg.mimeType,
     });
 
-    const [created] = await db
-      .insert(schema.userBeers)
-      .values({
-        userId,
-        beerId,
-        photoUrl,
-        rating,
-      })
-      .returning();
+    let resolvedRegisteredAt = new Date();
+    if (capturedAt) {
+      const parsedCaptured = new Date(capturedAt);
+      const nowMs = Date.now();
+      if (
+        Number.isFinite(parsedCaptured.getTime()) &&
+        parsedCaptured.getTime() >= nowMs - 7 * 24 * 60 * 60 * 1000 &&
+        parsedCaptured.getTime() <= nowMs + 5 * 60 * 1000
+      ) {
+        resolvedRegisteredAt = parsedCaptured;
+      }
+    }
+
+    let created: typeof schema.userBeers.$inferSelect;
+    try {
+      const [inserted] = await db
+        .insert(schema.userBeers)
+        .values({
+          userId,
+          beerId,
+          photoUrl,
+          photoSha256: parsedImg.sha256,
+          rating,
+          tastingNotes: normalizedNotes,
+          clientRequestId: cleanClientReqId,
+          registeredAt: resolvedRegisteredAt,
+        })
+        .returning();
+      created = inserted;
+    } catch (err) {
+      await deleteStoredPhoto(photoUrl).catch(() => {});
+      const pgCode =
+        err && typeof err === 'object' && 'code' in err
+          ? String((err as { code?: unknown }).code)
+          : '';
+      const msg = err instanceof Error ? err.message : '';
+      if (pgCode === '23505' || msg.includes('duplicate key')) {
+        if (msg.includes('photo_sha256')) {
+          throw new HttpError(
+            409,
+            'Ya has utilizado esta misma foto en otra cerveza. Haz una foto nueva de esta cerveza.',
+            { duplicatePhoto: true }
+          );
+        }
+        throw new HttpError(409, 'Ya has registrado esta cerveza en tu BeerDex.');
+      }
+      throw err;
+    }
 
     // Comprobar si completó el 100 % de la marca para bonus idempotente de +50 Chapas
     const brandTotalCount = allBeers.reduce(
@@ -535,12 +891,52 @@ router.post(
       }
     }
 
+    // Registrar eventos relevantes en el feed social (no bloqueante)
+    const brandObj = (await getCachedBrands(db)).find((b) => b.id === beer.brandId);
+    if (brandCompletedNow && brandObj) {
+      await recordActivityEvent(db, {
+        userId,
+        eventType: 'brand_completed',
+        payload: {
+          brandId: brandObj.id,
+          brandName: brandObj.name,
+          totalBeers: brandTotalCount,
+        },
+      });
+    } else if (rating === 5) {
+      await recordActivityEvent(db, {
+        userId,
+        eventType: 'beer_five_star',
+        payload: {
+          beerId: beer.id,
+          beerName: beer.name,
+          brandName: brandObj?.name ?? '',
+          format: beer.format,
+        },
+      });
+    }
+    const notableAch = mergedUnlocked.find(
+      (a) => a.rewardCosmetic || a.rewardIcon || a.rewardTitle || a.id === 200
+    );
+    if (notableAch) {
+      await recordActivityEvent(db, {
+        userId,
+        eventType: 'achievement_unlocked',
+        payload: {
+          achievementId: notableAch.id,
+          achievementName: notableAch.name,
+          rewardChapas: notableAch.rewardChapas,
+        },
+      });
+    }
+
     res.status(201).json({
       userBeer: {
         id: created.id,
         beerId: created.beerId,
         photoUrl: created.photoUrl,
         rating: created.rating,
+        tastingNotes: created.tastingNotes ?? null,
         registeredAt: new Date(created.registeredAt).toISOString(),
       },
       communityRating,
@@ -652,7 +1048,19 @@ router.post(
             .where(inArray(schema.beers.barcode, dbCandidates))
         : [undefined];
 
-    if (existingBeer || candidates.some((cand) => Boolean(EXTRA_BARCODE_TO_BEER_NAME[cand]))) {
+    const [existingExtraDb] =
+      candidates.length > 0
+        ? await db
+            .select({ barcode: schema.beerExtraBarcodes.barcode })
+            .from(schema.beerExtraBarcodes)
+            .where(inArray(schema.beerExtraBarcodes.barcode, candidates))
+        : [undefined];
+
+    if (
+      existingBeer ||
+      existingExtraDb ||
+      candidates.some((cand) => Boolean(EXTRA_BARCODE_TO_BEER_NAME[cand]))
+    ) {
       throw new HttpError(
         409,
         'Este código de barras ya existe en el catálogo oficial de BeerDex.'

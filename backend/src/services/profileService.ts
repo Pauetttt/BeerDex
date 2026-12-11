@@ -231,6 +231,25 @@ export async function getFullUserProfile(
 
   if (!user) return null;
 
+  if (!user.friendInviteCode) {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      try {
+        const code = (await import('../utils/inviteCodes')).generateInviteCode(8);
+        const [withCode] = await db
+          .update(schema.users)
+          .set({ friendInviteCode: code })
+          .where(eq(schema.users.id, userId))
+          .returning();
+        if (withCode) {
+          user = withCode;
+        }
+        break;
+      } catch {
+        // reintentar ante colisión rara
+      }
+    }
+  }
+
   if (options.evaluate) {
     await evaluateAchievements(db, userId);
   await evaluateTabernaAchievements(db, userId);
@@ -448,6 +467,9 @@ export async function getFullUserProfile(
       showcaseRelics,
       flipsReadCount: user.flipsReadCount,
       profilesVisitedCount: user.profilesVisitedCount,
+      friendInviteCode: user.friendInviteCode ?? null,
+      pushEnabled: user.pushEnabled,
+      isAdmin: user.isAdmin,
     },
     stats: {
       beersRegistered: userBeerCount,

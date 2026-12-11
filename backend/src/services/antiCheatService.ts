@@ -1,9 +1,11 @@
-import { and, eq, gt, sql } from 'drizzle-orm';
+import crypto from 'node:crypto';
+import { and, eq, gt, isNull, ne, sql } from 'drizzle-orm';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env';
 import { getAiBinding } from '../config/runtimeBindings';
 import { AppDatabase, schema } from '../db';
 import { HttpError } from '../utils/httpError';
+import { computeImageSha256, detectMimeFromBuffer } from './storageService';
 
 export type DetectedScanObject =
   | 'botella'
@@ -58,17 +60,27 @@ const VALID_DETECTED_TYPES = new Set<DetectedScanObject>([
   'otro',
 ]);
 
+const REAL_CONTAINER_TYPES = new Set<DetectedScanObject>([
+  'botella',
+  'lata',
+  'litrona',
+  'caja',
+  'pack',
+]);
+
 const ANTI_CHEAT_PROMPT = `Beer anti-cheat verifier. Reply ONLY strict JSON: {"s":boolean,"t":"botella"|"lata"|"litrona"|"caja"|"pack"|"pantalla"|"papel_plano"|"otro"}.
-- s=true if the barcode/beer is on a digital screen (monitor, phone, tablet, TV, browser, pixels/moiré) -> t="pantalla", OR on flat printed paper/cutout without a real 3D container -> t="papel_plano".
-- s=false ONLY for a real 3D physical beer container (bottle, can, litrona, crate, or pack in hand/table/shelf).`;
+- s=true if the barcode/beer is on a digital screen (monitor, phone, tablet, TV, browser, pixels/moiré) -> t="pantalla", OR on flat printed paper/cutout without a real 3D container -> t="papel_plano", OR if there is NO real physical beer container visible (wall, desk, hand, blank/solid image, unrelated or unreadable blurry scene) -> t="otro".
+- s=false ONLY when a real 3D physical beer container (bottle, can, litrona, crate, or pack) is clearly held or placed in the real world.`;
 
 type TestEvaluator = (img: {
   mimeType: string;
   data: string;
+  sha256: string;
 }) => Promise<AntiCheatResult>;
 
 let testEvaluator: TestEvaluator | null = null;
 let adaptiveForTest: boolean | null = null;
+let strictForTest: boolean | null = null;
 let randomForTest: (() => number) | null = null;
 
 /** Registra un evaluador simulado para tests unitarios e integración. */
@@ -81,35 +93,66 @@ export function setAntiCheatAdaptiveForTest(enabled: boolean | null): void {
   adaptiveForTest = enabled;
 }
 
+/** Activa o desactiva el modo fail-closed estricto en entorno de test. */
+export function setAntiCheatStrictForTest(enabled: boolean | null): void {
+  strictForTest = enabled;
+}
+
 /** Inyecta un generador pseudoaleatorio determinista para tests de muestreo. */
 export function setAntiCheatRandomForTest(fn: (() => number) | null): void {
   randomForTest = fn;
 }
 
-/** Extrae el tipo MIME y los bytes en base64 limpio desde una data URL o cadena base64. */
-export function extractBase64Image(input: string): { mimeType: string; data: string } {
+/** Extrae MIME real (por magic bytes), base64 limpio y SHA-256 desde una data URL o cadena base64. */
+export function extractBase64Image(input: string): {
+  mimeType: string;
+  data: string;
+  sha256: string;
+} {
   const trimmed = input.trim();
   if (!trimmed) {
     throw new HttpError(400, 'La imagen capturada para verificación está vacía.');
   }
 
+  let cleanData: string;
   const dataUrlMatch = /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/s.exec(trimmed);
   if (dataUrlMatch) {
-    const cleanData = dataUrlMatch[2].replace(/\s+/g, '');
-    if (cleanData.length < 16) {
-      throw new HttpError(400, 'La imagen capturada está incompleta o corrupta.');
+    cleanData = dataUrlMatch[2].replace(/\s+/g, '');
+  } else {
+    cleanData = trimmed.replace(/\s+/g, '');
+    if (!/^[A-Za-z0-9+/=]+$/.test(cleanData)) {
+      throw new HttpError(400, 'Formato de imagen base64 inválido.');
     }
-    return {
-      mimeType: dataUrlMatch[1].toLowerCase(),
-      data: cleanData,
-    };
   }
 
-  const cleanRaw = trimmed.replace(/\s+/g, '');
-  if (cleanRaw.length < 16 || !/^[A-Za-z0-9+/=]+$/.test(cleanRaw)) {
-    throw new HttpError(400, 'Formato de imagen base64 inválido.');
+  if (cleanData.length < 16) {
+    throw new HttpError(400, 'La imagen capturada está incompleta o corrupta.');
   }
-  return { mimeType: 'image/jpeg', data: cleanRaw };
+
+  const buffer = Buffer.from(cleanData, 'base64');
+  if (buffer.length < 12) {
+    throw new HttpError(400, 'La imagen capturada está incompleta o corrupta.');
+  }
+  if (env.nodeEnv !== 'test' && process.env.NODE_ENV !== 'test' && buffer.length < 1024) {
+    throw new HttpError(
+      400,
+      'La imagen capturada es demasiado pequeña o está dañada.'
+    );
+  }
+
+  const sniffedMime = detectMimeFromBuffer(buffer);
+  if (!sniffedMime) {
+    throw new HttpError(
+      400,
+      'La imagen capturada no es un archivo JPEG, PNG o WebP válido.'
+    );
+  }
+
+  return {
+    mimeType: sniffedMime,
+    data: cleanData,
+    sha256: computeImageSha256(buffer),
+  };
 }
 
 /** Parsea y normaliza la respuesta JSON devuelta por Gemini / Workers AI (formato compacto o legado). */
@@ -142,8 +185,8 @@ export function parseGeminiAntiCheatResponse(rawText: string): AntiCheatResult {
 
   const rawScreenFlag = parsed.s !== undefined ? parsed.s : parsed.es_pantalla;
   const esPantallaFlag = Boolean(rawScreenFlag);
-  const blocked =
-    esPantallaFlag || tipoDetectado === 'pantalla' || tipoDetectado === 'papel_plano';
+  // Solo se aprueba si s=false Y la IA identificó explícitamente un envase físico válido
+  const blocked = esPantallaFlag || !REAL_CONTAINER_TYPES.has(tipoDetectado);
 
   const rawConf = typeof parsed.confianza === 'number' ? parsed.confianza : 0.9;
   const confianza = Math.min(1, Math.max(0, Number.isFinite(rawConf) ? rawConf : 0.9));
@@ -151,7 +194,9 @@ export function parseGeminiAntiCheatResponse(rawText: string): AntiCheatResult {
   const fallbackMotivo = blocked
     ? tipoDetectado === 'papel_plano'
       ? 'Impresión en papel o superficie plana detectada.'
-      : 'Se detectó una pantalla en lugar de un envase real.'
+      : tipoDetectado === 'otro'
+        ? 'No se detectó un envase físico real de cerveza.'
+        : 'Se detectó una pantalla en lugar de un envase real.'
     : 'Envase físico de cerveza verificado.';
 
   const motivo =
@@ -172,6 +217,9 @@ export function parseGeminiAntiCheatResponse(rawText: string): AntiCheatResult {
 export function buildAntiCheatMessage(result: AntiCheatResult): string {
   if (result.tipo_detectado === 'papel_plano') {
     return 'Aviso antitrampas: hemos detectado un código impreso en papel o folio plano en lugar de un envase real de cerveza.';
+  }
+  if (result.tipo_detectado === 'otro') {
+    return 'Aviso antitrampas: no hemos detectado un envase real de cerveza (botella, lata, litrona, caja o pack) en la imagen. Enfoca bien la cerveza real e inténtalo de nuevo.';
   }
   return 'Aviso antitrampas: hemos detectado que estás escaneando una pantalla en lugar de una cerveza real (botella, lata, litrona, caja o pack).';
 }
@@ -245,11 +293,11 @@ async function verifyWithGeminiApi(payloadImage: {
       ],
       generationConfig: {
         temperature: 0,
-        maxOutputTokens: 40,
+        maxOutputTokens: 120,
         responseMimeType: 'application/json',
-        thinkingConfig: {
-          thinkingBudget: 0,
-        },
+        ...(/^gemini-2\.5-/i.test(env.gemini.model)
+          ? { thinkingConfig: { thinkingBudget: 0 } }
+          : {}),
         responseSchema: {
           type: 'OBJECT',
           properties: {
@@ -296,7 +344,18 @@ async function verifyWithGeminiApi(payloadImage: {
     throw new Error('Gemini devolvió una respuesta vacía sin texto JSON.');
   }
 
-  return parseGeminiAntiCheatResponse(rawText);
+  const result = parseGeminiAntiCheatResponse(rawText);
+  console.log(
+    JSON.stringify({
+      event: 'anti_cheat_decision',
+      provider: 'gemini',
+      model: env.gemini.model,
+      es_pantalla: result.es_pantalla,
+      tipo_detectado: result.tipo_detectado,
+      confianza: result.confianza,
+    })
+  );
+  return result;
 }
 
 function buildWorkersAiPayload(payloadImage: { mimeType: string; data: string }) {
@@ -406,13 +465,31 @@ export async function verifyBeerFrameWithGemini(imageInput: {
   buffer?: Buffer;
   mimetype?: string;
 }): Promise<AntiCheatResult> {
-  let payloadImage: { mimeType: string; data: string };
+  let payloadImage: { mimeType: string; data: string; sha256: string };
   if (imageInput.base64) {
     payloadImage = extractBase64Image(imageInput.base64);
   } else if (imageInput.buffer && imageInput.buffer.length > 0) {
+    if (
+      env.nodeEnv !== 'test' &&
+      process.env.NODE_ENV !== 'test' &&
+      imageInput.buffer.length < 1024
+    ) {
+      throw new HttpError(
+        400,
+        'La imagen enviada es demasiado pequeña o está dañada.'
+      );
+    }
+    const sniffed = detectMimeFromBuffer(imageInput.buffer);
+    if (!sniffed) {
+      throw new HttpError(
+        400,
+        'La imagen enviada no es un archivo JPEG, PNG o WebP válido.'
+      );
+    }
     payloadImage = {
-      mimeType: (imageInput.mimetype || 'image/jpeg').toLowerCase(),
+      mimeType: sniffed,
       data: imageInput.buffer.toString('base64'),
+      sha256: computeImageSha256(imageInput.buffer),
     };
   } else {
     throw new HttpError(400, 'Se requiere una captura o foto de la cerveza para verificar.');
@@ -420,7 +497,26 @@ export async function verifyBeerFrameWithGemini(imageInput: {
 
   if (process.env.NODE_ENV === 'test') {
     if (testEvaluator) {
-      return testEvaluator(payloadImage);
+      try {
+        return await testEvaluator(payloadImage);
+      } catch (err) {
+        if (err instanceof HttpError) throw err;
+        if (strictForTest) {
+          throw new HttpError(
+            503,
+            'No pudimos verificar la autenticidad de la cerveza. Inténtalo de nuevo en unos segundos.',
+            { antiCheatUnavailable: true }
+          );
+        }
+        return {
+          allowed: true,
+          es_pantalla: false,
+          tipo_detectado: 'otro',
+          confianza: 0,
+          motivo: 'Validación visual omitida temporalmente por error de los proveedores IA',
+          skipped: true,
+        };
+      }
     }
     return {
       allowed: true,
@@ -483,7 +579,8 @@ export async function verifyBeerFrameWithGemini(imageInput: {
       503,
       attempts.length === 0
         ? 'El sistema antitrampas no está configurado en el servidor.'
-        : 'No pudimos verificar la autenticidad de la cerveza. Inténtalo de nuevo en unos segundos.'
+        : 'No pudimos verificar la autenticidad de la cerveza. Inténtalo de nuevo en unos segundos.',
+      { antiCheatUnavailable: true }
     );
   }
 
@@ -736,41 +833,197 @@ export async function throwAntiCheatBlockedError(
   });
 }
 
+export type ScanVerificationPurpose = 'personal' | 'taberna';
+
 interface ScanVerificationPayload {
   purpose: 'beerdex_scan_verified';
+  scope: ScanVerificationPurpose;
+  jti: string;
   sub: string;
   allowedBrandIds: number[];
+  allowedBeerId: number | null;
   barcode: string;
 }
 
-/** Firma un token temporal que acredita que la captura automática superó el antitrampas. */
-export function signScanVerificationToken(params: {
-  userId: string;
-  allowedBrandIds: number[];
-  barcode: string;
-}): string {
+const SCAN_TOKEN_TTL_MS = 10 * 60 * 1000;
+const FRAME_REUSE_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/** Impide reutilizar exactamente la misma captura de cámara en códigos de barras distintos. */
+export async function assertFrameNotReused(
+  db: AppDatabase,
+  userId: string,
+  barcode: string,
+  frameSha256: string
+): Promise<void> {
+  const since = new Date(Date.now() - FRAME_REUSE_WINDOW_MS);
+  const [duplicate] = await db
+    .select({ jti: schema.scanVerificationTokens.jti })
+    .from(schema.scanVerificationTokens)
+    .where(
+      and(
+        eq(schema.scanVerificationTokens.userId, userId),
+        eq(schema.scanVerificationTokens.frameSha256, frameSha256),
+        gt(schema.scanVerificationTokens.createdAt, since),
+        ne(schema.scanVerificationTokens.barcode, barcode)
+      )
+    )
+    .limit(1);
+
+  if (duplicate) {
+    throw new HttpError(
+      409,
+      'Ya has usado exactamente esta misma captura en otro código de barras. Escanea la nueva cerveza en vivo.',
+      { duplicateFrame: true }
+    );
+  }
+}
+
+/** Emite y persiste en BD un token de escaneo de un solo uso vinculado al usuario, marca y cerveza. */
+export async function issueScanVerificationToken(
+  db: AppDatabase,
+  params: {
+    userId: string;
+    purpose: ScanVerificationPurpose;
+    allowedBrandIds: number[];
+    allowedBeerId?: number | null;
+    barcode: string;
+    frameSha256?: string | null;
+    markUsedImmediately?: boolean;
+  }
+): Promise<string> {
+  const jti = crypto.randomUUID();
+  const cleanBrandIds = Array.from(new Set(params.allowedBrandIds));
+  const allowedBeerId = params.allowedBeerId ?? null;
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + SCAN_TOKEN_TTL_MS);
+
+  await db.insert(schema.scanVerificationTokens).values({
+    jti,
+    userId: params.userId,
+    purpose: params.purpose,
+    barcode: params.barcode,
+    allowedBrandIds: cleanBrandIds,
+    allowedBeerId,
+    frameSha256: params.frameSha256 ?? null,
+    expiresAt,
+    usedAt: params.markUsedImmediately ? now : null,
+  });
+
   const payload: ScanVerificationPayload = {
     purpose: 'beerdex_scan_verified',
+    scope: params.purpose,
+    jti,
     sub: params.userId,
-    allowedBrandIds: Array.from(new Set(params.allowedBrandIds)),
+    allowedBrandIds: cleanBrandIds,
+    allowedBeerId,
     barcode: params.barcode,
   };
-  return jwt.sign(payload, env.jwtSecret, { expiresIn: '15m' });
+  return jwt.sign(payload, env.jwtSecret, { expiresIn: '10m' });
 }
 
-/** Verifica un token de escaneo emitido para el usuario y marca seleccionada. */
-export function verifyScanVerificationToken(
+/** Valida un token de escaneo (JWT + estado en BD sin consumirlo) para comprobar elegibilidad. */
+export async function peekScanVerificationToken(
+  db: AppDatabase,
   token: string | undefined,
-  expected: { userId: string; brandId: number }
-): boolean {
-  if (!token || !token.trim()) return false;
-  try {
-    const decoded = jwt.verify(token.trim(), env.jwtSecret) as Partial<ScanVerificationPayload>;
-    if (decoded.purpose !== 'beerdex_scan_verified') return false;
-    if (decoded.sub !== expected.userId) return false;
-    if (!Array.isArray(decoded.allowedBrandIds)) return false;
-    return decoded.allowedBrandIds.includes(expected.brandId);
-  } catch {
-    return false;
+  expected: {
+    userId: string;
+    purpose: ScanVerificationPurpose;
+    beerId: number;
+    brandId: number;
   }
+): Promise<
+  | { valid: true; jti: string; frameSha256: string | null }
+  | { valid: false }
+> {
+  if (!token || !token.trim()) return { valid: false };
+  let decoded: Partial<ScanVerificationPayload>;
+  try {
+    decoded = jwt.verify(token.trim(), env.jwtSecret) as Partial<ScanVerificationPayload>;
+  } catch {
+    return { valid: false };
+  }
+
+  if (
+    decoded.purpose !== 'beerdex_scan_verified' ||
+    decoded.scope !== expected.purpose ||
+    decoded.sub !== expected.userId ||
+    typeof decoded.jti !== 'string' ||
+    !decoded.jti
+  ) {
+    return { valid: false };
+  }
+
+  const [row] = await db
+    .select()
+    .from(schema.scanVerificationTokens)
+    .where(
+      and(
+        eq(schema.scanVerificationTokens.jti, decoded.jti),
+        eq(schema.scanVerificationTokens.userId, expected.userId),
+        eq(schema.scanVerificationTokens.purpose, expected.purpose),
+        isNull(schema.scanVerificationTokens.usedAt),
+        gt(schema.scanVerificationTokens.expiresAt, new Date())
+      )
+    );
+
+  if (!row) return { valid: false };
+  if (row.allowedBeerId !== null && row.allowedBeerId !== expected.beerId) {
+    return { valid: false };
+  }
+  const brandIds = Array.isArray(row.allowedBrandIds) ? row.allowedBrandIds : [];
+  if (!brandIds.includes(expected.brandId)) {
+    return { valid: false };
+  }
+
+  return {
+    valid: true,
+    jti: row.jti,
+    frameSha256: row.frameSha256 ?? null,
+  };
+}
+
+/** Consume atómicamente un token ya validado por JTI; devuelve false si ya se usó o caducó. */
+export async function consumeScanVerificationTokenByJti(
+  db: AppDatabase,
+  jti: string,
+  userId: string,
+  purpose: ScanVerificationPurpose
+): Promise<boolean> {
+  const updated = await db
+    .update(schema.scanVerificationTokens)
+    .set({ usedAt: new Date() })
+    .where(
+      and(
+        eq(schema.scanVerificationTokens.jti, jti),
+        eq(schema.scanVerificationTokens.userId, userId),
+        eq(schema.scanVerificationTokens.purpose, purpose),
+        isNull(schema.scanVerificationTokens.usedAt),
+        gt(schema.scanVerificationTokens.expiresAt, new Date())
+      )
+    )
+    .returning({ jti: schema.scanVerificationTokens.jti });
+
+  return updated.length === 1;
+}
+
+/** Verifica y consume atómicamente en un solo paso un token de escaneo. */
+export async function consumeScanVerificationToken(
+  db: AppDatabase,
+  token: string | undefined,
+  expected: {
+    userId: string;
+    purpose: ScanVerificationPurpose;
+    beerId: number;
+    brandId: number;
+  }
+): Promise<{ valid: boolean; frameSha256: string | null }> {
+  const checked = await peekScanVerificationToken(db, token, expected);
+  if (!checked.valid) return { valid: false, frameSha256: null };
+  const consumed = await consumeScanVerificationTokenByJti(
+    db,
+    checked.jti,
+    expected.userId,
+    expected.purpose
+  );
+  return { valid: consumed, frameSha256: consumed ? checked.frameSha256 : null };
 }

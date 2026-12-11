@@ -26,6 +26,21 @@ const TINY_JPEG_BASE64 =
     'base64'
   );
 
+let uniqueTabImgSeq = 0;
+function makeUniqueTabJpeg(seed = 'tab'): string {
+  uniqueTabImgSeq += 1;
+  const marker = Buffer.from(`${seed}-${uniqueTabImgSeq}`);
+  return (
+    'data:image/jpeg;base64,' +
+    Buffer.concat([
+      Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01]),
+      Buffer.from([0xff, 0xfe, 0x00, marker.length + 2]),
+      marker,
+      Buffer.from([0xff, 0xd9]),
+    ]).toString('base64')
+  );
+}
+
 interface TestUser {
   id: string;
   token: string;
@@ -358,7 +373,7 @@ describe('Tabernas Multijugador API, Minijuegos y Logros 175-199', () => {
     const invalidRes = await request(app)
       .post(`/api/tabernas/${tid}/scan`)
       .set('Authorization', `Bearer ${uA.token}`)
-      .send({ code: nonCellBeer.barcode });
+      .send({ code: nonCellBeer.barcode, frameBase64: makeUniqueTabJpeg('bingo-invalid') });
     expect(invalidRes.status).toBe(200);
     expect(invalidRes.body.status).toBe('invalid');
 
@@ -372,7 +387,7 @@ describe('Tabernas Multijugador API, Minijuegos y Logros 175-199', () => {
       const r = await request(app)
         .post(`/api/tabernas/${tid}/scan`)
         .set('Authorization', `Bearer ${actor.token}`)
-        .send({ code: b.barcode });
+        .send({ code: b.barcode, frameBase64: makeUniqueTabJpeg('bingo-row0') });
       expect(r.status).toBe(200);
       expect(r.body.status).toBe('valid');
       if (idx === 2) {
@@ -388,7 +403,7 @@ describe('Tabernas Multijugador API, Minijuegos y Logros 175-199', () => {
       const r = await request(app)
         .post(`/api/tabernas/${tid}/scan`)
         .set('Authorization', `Bearer ${uA.token}`)
-        .send({ code: b.barcode });
+        .send({ code: b.barcode, frameBase64: makeUniqueTabJpeg('bingo-rest') });
       expect(r.status).toBe(200);
       expect(r.body.status).toBe('valid');
     }
@@ -437,13 +452,13 @@ describe('Tabernas Multijugador API, Minijuegos y Logros 175-199', () => {
     const outOfOrder = await request(app)
       .post(`/api/tabernas/${tid}/scan`)
       .set('Authorization', `Bearer ${u.token}`)
-      .send({ code: b2.barcode });
+      .send({ code: b2.barcode, frameBase64: makeUniqueTabJpeg('esc-out') });
     expect(outOfOrder.body.status).toBe('invalid');
 
     const r0 = await request(app)
       .post(`/api/tabernas/${tid}/scan`)
       .set('Authorization', `Bearer ${u.token}`)
-      .send({ code: b0.barcode });
+      .send({ code: b0.barcode, frameBase64: makeUniqueTabJpeg('esc-0') });
     expect(r0.body.status).toBe('valid');
 
     // Repetir peldaño 0 con otra cerveza <4 -> already_contributed
@@ -451,27 +466,27 @@ describe('Tabernas Multijugador API, Minijuegos y Logros 175-199', () => {
     const pastStep = await request(app)
       .post(`/api/tabernas/${tid}/scan`)
       .set('Authorization', `Bearer ${u.token}`)
-      .send({ code: b0Alt.barcode });
+      .send({ code: b0Alt.barcode, frameBase64: makeUniqueTabJpeg('esc-0alt') });
     expect(pastStep.body.status).toBe('already_contributed');
 
     await request(app)
       .post(`/api/tabernas/${tid}/scan`)
       .set('Authorization', `Bearer ${u.token}`)
-      .send({ code: b1.barcode });
+      .send({ code: b1.barcode, frameBase64: makeUniqueTabJpeg('esc-1') });
     const r2 = await request(app)
       .post(`/api/tabernas/${tid}/scan`)
       .set('Authorization', `Bearer ${u.token}`)
-      .send({ code: b2.barcode });
+      .send({ code: b2.barcode, frameBase64: makeUniqueTabJpeg('esc-2') });
     expect(r2.body.chapasEarned).toBe(150); // 50%
 
     await request(app)
       .post(`/api/tabernas/${tid}/scan`)
       .set('Authorization', `Bearer ${u.token}`)
-      .send({ code: b3.barcode });
+      .send({ code: b3.barcode, frameBase64: makeUniqueTabJpeg('esc-3') });
     const r4 = await request(app)
       .post(`/api/tabernas/${tid}/scan`)
       .set('Authorization', `Bearer ${u.token}`)
-      .send({ code: b4.barcode });
+      .send({ code: b4.barcode, frameBase64: makeUniqueTabJpeg('esc-4') });
     expect(r4.body.status).toBe('valid');
     expect(r4.body.pointsAwarded).toBe(350);
     expect(r4.body.mission.status).toBe('completed');
@@ -505,7 +520,7 @@ describe('Tabernas Multijugador API, Minijuegos y Logros 175-199', () => {
       const r = await request(app)
         .post(`/api/tabernas/${tid}/scan`)
         .set('Authorization', `Bearer ${u.token}`)
-        .send({ code: beer.barcode });
+        .send({ code: beer.barcode, frameBase64: makeUniqueTabJpeg('ruta') });
       expect(r.body.status).toBe('valid');
       if (i === countries.length - 1) {
         expect(r.body.mission.status).toBe('completed');
@@ -575,7 +590,7 @@ describe('Tabernas Multijugador API, Minijuegos y Logros 175-199', () => {
       const r = await request(app)
         .post(`/api/tabernas/${tid}/scan`)
         .set('Authorization', `Bearer ${u1.token}`)
-        .send({ beerId: b.id });
+        .send({ code: b.barcode, frameBase64: makeUniqueTabJpeg('tridente-u1') });
       expect(r.body.status).toBe('valid');
       if (i === orderedChallenges.length - 1) {
         expect(r.body.chapasEarned).toBe(550);
@@ -591,7 +606,7 @@ describe('Tabernas Multijugador API, Minijuegos y Logros 175-199', () => {
       const r = await request(app)
         .post(`/api/tabernas/${tid}/scan`)
         .set('Authorization', `Bearer ${u2.token}`)
-        .send({ beerId: b.id });
+        .send({ code: b.barcode, frameBase64: makeUniqueTabJpeg('tridente-u2') });
       expect(r.body.status).toBe('valid');
       if (i === orderedChallenges.length - 1) {
         expect(r.body.pointsAwarded).toBe(350);
@@ -638,20 +653,40 @@ describe('Tabernas Multijugador API, Minijuegos y Logros 175-199', () => {
     await request(app)
       .post(`/api/tabernas/${tid}/scan`)
       .set('Authorization', `Bearer ${u2.token}`)
-      .send({ beerId: matchingBeers[0].id });
+      .send({
+        code: matchingBeers[0].barcode,
+        frameBase64: makeUniqueTabJpeg('cata-u2'),
+      });
 
     for (let i = 0; i < targetTotal - 2; i += 1) {
       const r = await request(app)
         .post(`/api/tabernas/${tid}/scan`)
         .set('Authorization', `Bearer ${u1.token}`)
-        .send({ beerId: matchingBeers[i].id });
+        .send({
+          code: matchingBeers[i].barcode,
+          frameBase64: makeUniqueTabJpeg('cata-u1'),
+        });
       expect(r.body.status).toBe('valid');
     }
+
+    const verifyHook = await request(app)
+      .post('/api/beers/verify-scan')
+      .set('Authorization', `Bearer ${u1.token}`)
+      .send({
+        code: hookBeer.barcode,
+        frameBase64: makeUniqueTabJpeg('cata-hook-frame'),
+      });
+    expect(verifyHook.status).toBe(200);
 
     const hookRes = await request(app)
       .post('/api/beers/register')
       .set('Authorization', `Bearer ${u1.token}`)
-      .send({ beerId: hookBeer.id, rating: 5, photoBase64: TINY_JPEG_BASE64 });
+      .send({
+        beerId: hookBeer.id,
+        rating: 5,
+        photoBase64: makeUniqueTabJpeg('cata-hook-photo'),
+        scanVerificationToken: verifyHook.body.scanVerificationToken,
+      });
     expect(hookRes.status).toBe(201);
     const updateEntry = hookRes.body.tabernaUpdates.find(
       (u: { tabernaId: string }) => u.tabernaId === tid
@@ -847,7 +882,7 @@ describe('Tabernas Multijugador API, Minijuegos y Logros 175-199', () => {
       const prefixRes = await request(app)
         .post(`/api/tabernas/${tid}/scan`)
         .set('Authorization', `Bearer ${u.token}`)
-        .send({ code: '8412598999994', frameBase64: TINY_JPEG_BASE64 });
+        .send({ code: '8412598999994', frameBase64: makeUniqueTabJpeg('prefix-diff') });
       expect(prefixRes.status).toBe(200);
       expect(prefixRes.body.status).toBe('needs_variety_confirm');
       expect(prefixRes.body.scanVerificationToken).toBeTypeOf('string');

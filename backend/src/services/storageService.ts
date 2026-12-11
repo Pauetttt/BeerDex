@@ -20,7 +20,11 @@ const ALLOWED_MIME_EXT: Record<string, string> = {
 
 const R2_KEY_REGEX = /^photos\/[a-zA-Z0-9._-]+$/;
 
-function detectMimeFromBuffer(buffer: Buffer): string | null {
+export function computeImageSha256(buffer: Buffer): string {
+  return crypto.createHash('sha256').update(buffer).digest('hex');
+}
+
+export function detectMimeFromBuffer(buffer: Buffer): string | null {
   if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
     return 'image/jpeg';
   }
@@ -43,10 +47,10 @@ function detectMimeFromBuffer(buffer: Buffer): string | null {
   return null;
 }
 
-export function getActiveStorageProvider(): 'r2' | 'cloudinary' | 'blob' | 'local' {
+export function getActiveStorageProvider(): 'r2' | 'blob' | 'cloudinary' | 'local' {
   if (isR2Configured()) return 'r2';
-  if (isCloudinaryConfigured()) return 'cloudinary';
   if (isBlobConfigured()) return 'blob';
+  if (isCloudinaryConfigured()) return 'cloudinary';
   return 'local';
 }
 
@@ -54,21 +58,18 @@ export function parseImageInput(input: {
   buffer?: Buffer;
   mimetype?: string;
   base64?: string;
-}): { buffer: Buffer; mimeType: string; ext: string } {
+}): { buffer: Buffer; mimeType: string; ext: string; sha256: string } {
   let buffer: Buffer;
-  let declaredMime: string | undefined;
 
   if (input.buffer && input.buffer.length > 0) {
     buffer = input.buffer;
-    declaredMime = input.mimetype?.toLowerCase();
   } else if (input.base64) {
-    const dataUriMatch = input.base64.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+    const trimmed = input.base64.trim();
+    const dataUriMatch = trimmed.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/s);
     if (dataUriMatch) {
-      declaredMime = dataUriMatch[1].toLowerCase();
-      buffer = Buffer.from(dataUriMatch[2], 'base64');
+      buffer = Buffer.from(dataUriMatch[2].replace(/\s+/g, ''), 'base64');
     } else {
-      buffer = Buffer.from(input.base64, 'base64');
-      declaredMime = 'image/jpeg';
+      buffer = Buffer.from(trimmed.replace(/\s+/g, ''), 'base64');
     }
   } else {
     throw new HttpError(400, 'La foto de la cerveza es obligatoria.');
@@ -83,15 +84,28 @@ export function parseImageInput(input: {
       'La imagen supera el máximo permitido de 2 MB. Comprímela antes de subirla.'
     );
   }
-
-  const sniffedMime = detectMimeFromBuffer(buffer);
-  const resolvedMime = sniffedMime || declaredMime || '';
-  const ext = ALLOWED_MIME_EXT[resolvedMime];
-  if (!ext) {
-    throw new HttpError(400, 'Formato de imagen no soportado. Usa JPEG, PNG o WebP.');
+  if (env.nodeEnv !== 'test' && process.env.NODE_ENV !== 'test' && buffer.length < 1024) {
+    throw new HttpError(
+      400,
+      'La imagen enviada es demasiado pequeña o está dañada. Haz una foto real con la cámara.'
+    );
   }
 
-  return { buffer, mimeType: resolvedMime, ext };
+  const sniffedMime = detectMimeFromBuffer(buffer);
+  const ext = sniffedMime ? ALLOWED_MIME_EXT[sniffedMime] : undefined;
+  if (!sniffedMime || !ext) {
+    throw new HttpError(
+      400,
+      'El archivo enviado no es una imagen válida (solo se admiten JPEG, PNG o WebP).'
+    );
+  }
+
+  return {
+    buffer,
+    mimeType: sniffedMime,
+    ext,
+    sha256: computeImageSha256(buffer),
+  };
 }
 
 export async function uploadBeerPhoto(input: {
@@ -114,7 +128,18 @@ export async function uploadBeerPhoto(input: {
     return `/media/${key}`;
   }
 
-  // 2) Cloudinary (opcional vía import dinámico para no acoplar Workers)
+  // 2) Vercel Blob (almacenamiento principal en producción Vercel)
+  if (isBlobConfigured()) {
+    const { put } = await import('@vercel/blob');
+    const blob = await put(`beerdex/photos/${crypto.randomUUID()}.${ext}`, buffer, {
+      access: 'public',
+      contentType: mimeType,
+      token: env.blobToken,
+    });
+    return blob.url;
+  }
+
+  // 3) Cloudinary (fallback opcional vía import dinámico)
   if (isCloudinaryConfigured()) {
     const { v2: cloudinary } = await import('cloudinary');
     cloudinary.config({
@@ -131,17 +156,6 @@ export async function uploadBeerPhoto(input: {
       ],
     });
     return result.secure_url;
-  }
-
-  // 3) Vercel Blob (fallback opcional)
-  if (isBlobConfigured()) {
-    const { put } = await import('@vercel/blob');
-    const blob = await put(`beerdex/photos/${crypto.randomUUID()}.${ext}`, buffer, {
-      access: 'public',
-      contentType: mimeType,
-      token: env.blobToken,
-    });
-    return blob.url;
   }
 
   // 4) Fallback local en desarrollo/tests Node: guardar en /uploads/<uuid>.<ext>

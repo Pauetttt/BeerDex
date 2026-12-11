@@ -157,6 +157,9 @@ export interface AuthUser {
   showcaseRelics?: Array<CosmeticItem | null>;
   flipsReadCount: number;
   profilesVisitedCount: number;
+  friendInviteCode?: string | null;
+  pushEnabled?: boolean;
+  isAdmin?: boolean;
 }
 
 export interface NewlyUnlockedItem {
@@ -208,6 +211,8 @@ export interface BeerDexBeerLocked {
   name: string;
   format: BeerFormat;
   style?: string;
+  abv?: number;
+  country?: string;
   unlocked: false;
 }
 
@@ -230,6 +235,7 @@ export interface BeerDexBeerUnlocked {
     id: string;
     photoUrl: string;
     rating: number;
+    tastingNotes?: string | null;
     registeredAt: string;
   };
   communityRating?: CommunityBeerRating;
@@ -294,11 +300,13 @@ export interface RegisterBeerTabernaUpdate {
 }
 
 export interface RegisterBeerResponse {
+  idempotentReplay?: boolean;
   userBeer: {
     id: string;
     beerId: number;
     photoUrl: string;
     rating: number;
+    tastingNotes?: string | null;
     registeredAt: string;
   };
   communityRating?: CommunityBeerRating;
@@ -575,6 +583,7 @@ export interface TabernaSummary {
   nextLevelPoints: number | null;
   memberCount: number;
   maxMembers: number;
+  inviteCode?: string | null;
   myRole: TabernaRole | null;
   pendingRequestId: string | null;
   cooldownUntil: string | null;
@@ -678,4 +687,134 @@ export interface TabernaRankingResponse {
   scope: 'global' | 'monthly';
   month: string;
   ranking: TabernaRankingEntry[];
+}
+
+export interface AtlasCountryEntry {
+  country: string;
+  region: string;
+  registeredCount: number;
+  totalCount: number;
+  pct: number;
+  completed: boolean;
+  brandsCount: number;
+  missingSample: Array<{
+    id: number;
+    name: string;
+    brandName: string;
+    format: BeerFormat;
+  }>;
+}
+
+export interface BeerDexAtlasResponse {
+  summary: {
+    countriesVisitedCount: number;
+    countriesCompletedCount: number;
+    countriesTotal: number;
+  };
+  countries: AtlasCountryEntry[];
+}
+
+export interface CollectorStatsResponse {
+  totalRegistered: number;
+  totalCatalog: number;
+  completionPct: number;
+  averageRating: number | null;
+  averageAbv: number | null;
+  maxStreakDays: number;
+  currentStreakDays: number;
+  favoriteStyle: { name: string; count: number } | null;
+  favoriteCountry: { name: string; count: number } | null;
+  favoriteBrand: {
+    brandId: number;
+    name: string;
+    count: number;
+    total: number;
+    avgRating: number;
+  } | null;
+  dominantFormat: { format: BeerFormat; count: number } | null;
+  formatBreakdown: Array<{ format: BeerFormat; count: number; total: number }>;
+  styleBreakdown: Array<{ style: string; count: number; total: number }>;
+  monthlyActivity: Array<{ month: string; label: string; count: number }>;
+}
+
+export interface CollectorHighlightsResponse {
+  nextConquest: {
+    kind: 'brand' | 'achievement';
+    title: string;
+    subtitle: string;
+    progress: number;
+    target: number;
+    remaining: number;
+    pct: number;
+    brandId?: number;
+    brandName?: string;
+    achievementId?: number;
+    missingBeersSample?: Array<{ id: number; name: string; format: string }>;
+  } | null;
+  almostCompletedBrands: Array<{
+    brandId: number;
+    name: string;
+    logoUrl: string | null;
+    registeredCount: number;
+    totalCount: number;
+    remaining: number;
+    pct: number;
+    missingBeersSample: Array<{ id: number; name: string; format: string }>;
+  }>;
+  closestAchievement: {
+    id: number;
+    name: string;
+    description: string;
+    category: string;
+    currentProgress: number;
+    targetValue: number;
+    pct: number;
+    rewardChapas: number;
+  } | null;
+}
+
+export type ActivityEventType =
+  | 'beer_five_star'
+  | 'brand_completed'
+  | 'achievement_unlocked'
+  | 'taberna_milestone'
+  | 'taberna_level_up';
+
+export type CheerReaction = 'beer' | 'fire' | 'crown';
+
+export interface ActivityFeedItem {
+  id: number;
+  eventType: ActivityEventType;
+  createdAt: string;
+  actor: {
+    id: string;
+    username: string;
+    iconUrl: string;
+  };
+  taberna: {
+    id: string;
+    name: string;
+  } | null;
+  payload: Record<string, unknown>;
+  cheersCount: number;
+  myReaction: CheerReaction | null;
+}
+
+export interface TabernaWallMessage {
+  id: number;
+  tabernaId: string;
+  userId: string;
+  username: string;
+  iconUrl: string;
+  message: string;
+  pinned: boolean;
+  createdAt: string;
+}
+
+export interface AdminSuggestionItem extends BeerSuggestionItem {
+  userId: string;
+  username: string;
+  adminNotes: string | null;
+  resolvedBeerId: number | null;
+  reviewedAt: string | null;
 }

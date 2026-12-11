@@ -7,11 +7,13 @@ import { env, isGeminiConfigured, isWorkersAiConfigured } from './config/env';
 import { isWorkersRuntime } from './config/runtimeBindings';
 import { getDbDriver, initDb } from './db';
 import achievementsRouter from './routes/achievements';
+import adminRouter from './routes/admin';
 import authRouter from './routes/auth';
 import beerdexRouter from './routes/beerdex';
 import friendsRouter from './routes/friends';
 import meRouter from './routes/me';
 import shopRouter from './routes/shop';
+import socialRouter from './routes/social';
 import tabernasRouter from './routes/tabernas';
 import { getActiveStorageProvider } from './services/storageService';
 import { HttpError } from './utils/httpError';
@@ -96,8 +98,10 @@ app.use('/api/me', meRouter);
 app.use('/api/achievements', achievementsRouter);
 app.use('/api/shop', shopRouter);
 app.use('/api/tabernas', tabernasRouter);
+app.use('/api/admin', adminRouter);
 app.use('/api', beerdexRouter);
 app.use('/api', friendsRouter);
+app.use('/api', socialRouter);
 
 app.use((_req, res) => {
   res.status(404).json({ error: 'Ruta no encontrada.' });

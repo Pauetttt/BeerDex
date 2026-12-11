@@ -5,8 +5,10 @@ import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -15,23 +17,32 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChapaCoinIcon } from '../components/ChapaCoinIcon';
 import { MedievalCardOrnament } from '../components/MedievalCardOrnament';
+import { PasswordInput } from '../components/PasswordInput';
 import { ProfileIcon } from '../components/ProfileIcon';
+import { QrCodeSvg } from '../components/QrCodeSvg';
 import { RelicIcon } from '../components/RelicIcon';
 import { useAppAlert } from '../context/AlertContext';
 import { useAuth } from '../context/AuthContext';
 import { useAppTheme } from '../context/ThemeContext';
 import { useAchievementToast } from '../context/ToastContext';
-import { meApi } from '../services/api';
+import { meApi, socialApi } from '../services/api';
 import {
   COLORS,
   FONTS,
+  FORMAT_LABELS,
   GRADIENTS,
   RADIUS,
   SHADOWS,
   SPACING,
   WEB_GLASS,
 } from '../theme/tokens';
-import { CosmeticItem, IconItem, TitleItem } from '../types/api';
+import {
+  BeerFormat,
+  CollectorStatsResponse,
+  CosmeticItem,
+  IconItem,
+  TitleItem,
+} from '../types/api';
 import { formatDateDDMMYYYY } from '../utils/dateFormat';
 
 type ProfileTab =
@@ -52,6 +63,17 @@ const PROFILE_TABS: Array<{ key: ProfileTab; label: string }> = [
   { key: 'vitrina', label: 'Vitrina' },
   { key: 'colores', label: 'Colores' },
 ];
+
+function urlBase64ToUint8Array(base64String: string): Uint8Array {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = globalThis.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; i += 1) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -80,10 +102,19 @@ export default function ProfileScreen() {
   const [deletePassword, setDeletePassword] = useState('');
   const [deletingAccount, setDeletingAccount] = useState(false);
 
+  // Fase 4: Estadísticas, QR amistad y Web Push
+  const [collectorStats, setCollectorStats] = useState<CollectorStatsResponse | null>(null);
+  const [regenInviteLoading, setRegenInviteLoading] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+
   useFocusEffect(
     useCallback(() => {
       if (userId) {
         refreshMe({ force: false });
+        meApi
+          .getStats()
+          .then(setCollectorStats)
+          .catch(() => {});
       }
     }, [userId, refreshMe])
   );
@@ -236,6 +267,150 @@ export default function ProfileScreen() {
       },
       { confirmText: 'Cerrar sesión', destructive: true }
     );
+  };
+
+  const friendInviteCode = meProfile?.user.friendInviteCode || user?.friendInviteCode || '';
+  const originUrl =
+    Platform.OS === 'web' && typeof window !== 'undefined'
+      ? window.location.origin
+      : 'https://beerdex-app-sigma.vercel.app';
+  const friendInviteUrl = friendInviteCode
+    ? `${originUrl}/invite/friend/${friendInviteCode}`
+    : '';
+
+  const handleShareFriendInvite = async () => {
+    if (!friendInviteUrl) return;
+    if (Platform.OS === 'web') {
+      try {
+        const nav = globalThis.navigator as Navigator | undefined;
+        if (nav?.clipboard?.writeText) {
+          await nav.clipboard.writeText(friendInviteUrl);
+          showAlert('Enlace copiado', `Comparte este enlace para añadir amigos:\n${friendInviteUrl}`);
+          return;
+        }
+      } catch {
+        // continuar al Share nativo o alerta
+      }
+    }
+    try {
+      await Share.share({
+        message: `¡Agrégate a mis amigos en BeerDex! ${friendInviteUrl}`,
+        url: friendInviteUrl,
+      });
+    } catch {
+      showAlert('Tu enlace de amistad', friendInviteUrl);
+    }
+  };
+
+  const handleRegenFriendInvite = async () => {
+    if (regenInviteLoading) return;
+    setRegenInviteLoading(true);
+    try {
+      await socialApi.regenerateFriendInviteCode();
+      await refreshMe({ force: true });
+      showAlert(
+        'Código regenerado',
+        'Tu nuevo código y QR de amistad ya están activos. El enlace anterior ha quedado anulado.'
+      );
+    } catch (err) {
+      showAlert(
+        'No se pudo regenerar',
+        err instanceof Error ? err.message : 'Inténtalo de nuevo.'
+      );
+    } finally {
+      setRegenInviteLoading(false);
+    }
+  };
+
+  const handleTogglePush = async (enable: boolean) => {
+    if (pushBusy) return;
+    setPushBusy(true);
+    try {
+      if (!enable) {
+        await socialApi.setPushEnabled(false);
+        if (Platform.OS === 'web' && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.ready;
+          const existing = await reg.pushManager.getSubscription();
+          if (existing?.endpoint) {
+            await socialApi.unsubscribePush(existing.endpoint).catch(() => {});
+          }
+        }
+        await refreshMe({ force: true });
+        showAlert('Push desactivado', 'Has silenciado las notificaciones push en este perfil.');
+        return;
+      }
+
+      if (
+        Platform.OS !== 'web' ||
+        typeof window === 'undefined' ||
+        typeof navigator === 'undefined' ||
+        !('serviceWorker' in navigator) ||
+        !('PushManager' in window) ||
+        !('Notification' in window)
+      ) {
+        showAlert(
+          'Push no disponible aquí',
+          'Las notificaciones Web Push funcionan en navegadores compatibles o desde la PWA instalada (en iOS Safari debes pulsar Compartir → Añadir a pantalla de inicio primero).'
+        );
+        return;
+      }
+
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') {
+        showAlert(
+          'Permiso denegado',
+          'Debes aceptar las notificaciones en tu navegador para recibir avisos de amigos y Tabernas.'
+        );
+        return;
+      }
+
+      let publicKey = process.env.EXPO_PUBLIC_VAPID_PUBLIC_KEY?.trim() || '';
+      if (!publicKey) {
+        const res = await socialApi.getVapidKey();
+        publicKey = res.publicKey;
+      }
+      if (!publicKey) {
+        showAlert(
+          'Push sin configurar',
+          'El servidor no tiene configuradas las claves VAPID todavía.'
+        );
+        return;
+      }
+
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(publicKey) as unknown as BufferSource,
+        });
+      }
+      const subJson = sub.toJSON();
+      if (!subJson.endpoint || !subJson.keys?.p256dh || !subJson.keys?.auth) {
+        throw new Error('La suscripción del navegador no devolvió las claves requeridas.');
+      }
+
+      await socialApi.subscribePush({
+        endpoint: subJson.endpoint,
+        keys: {
+          p256dh: subJson.keys.p256dh,
+          auth: subJson.keys.auth,
+        },
+      });
+      await socialApi.setPushEnabled(true);
+      await refreshMe({ force: true });
+      showAlert(
+        '¡Push activado!',
+        'Recibirás avisos cuando te envíen solicitudes, brindis o haya hitos en tu Taberna.'
+      );
+    } catch (err) {
+      showAlert(
+        'Error al configurar Push',
+        err instanceof Error ? err.message : 'No se pudo activar Web Push.'
+      );
+    } finally {
+      setPushBusy(false);
+    }
   };
 
   const profile = meProfile;
@@ -539,6 +714,259 @@ export default function ProfileScreen() {
                 </View>
               </LinearGradient>
 
+              {/* Resumen del Coleccionista (Bloque 1) */}
+              {collectorStats ? (
+                <LinearGradient
+                  colors={GRADIENTS.card}
+                  style={[styles.infoCard, SHADOWS.card]}
+                >
+                  <View style={styles.statsSectionHeader}>
+                    <Ionicons name="analytics-outline" size={18} color={theme.bright} />
+                    <Text style={styles.statsSectionTitle}>Resumen del Coleccionista</Text>
+                  </View>
+
+                  <View style={styles.kpiRow}>
+                    <View style={styles.kpiBox}>
+                      <Text style={[styles.kpiVal, { color: theme.bright }]}>
+                        {collectorStats.averageRating !== null
+                          ? `${collectorStats.averageRating.toFixed(1)}★`
+                          : '—'}
+                      </Text>
+                      <Text style={styles.kpiLabel}>Nota media</Text>
+                    </View>
+                    <View style={styles.kpiBox}>
+                      <Text style={[styles.kpiVal, { color: theme.bright }]}>
+                        {collectorStats.averageAbv !== null
+                          ? `${collectorStats.averageAbv.toFixed(1)}%`
+                          : '—'}
+                      </Text>
+                      <Text style={styles.kpiLabel}>ABV medio</Text>
+                    </View>
+                    <View style={styles.kpiBox}>
+                      <Text style={[styles.kpiVal, { color: theme.bright }]}>
+                        {collectorStats.currentStreakDays}d / {collectorStats.maxStreakDays}d
+                      </Text>
+                      <Text style={styles.kpiLabel}>Racha actual/máx</Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.favGrid}>
+                    <View style={styles.favRow}>
+                      <Text style={styles.favLabel}>Estilo favorito</Text>
+                      <Text style={styles.favValue} numberOfLines={1}>
+                        {collectorStats.favoriteStyle
+                          ? `${collectorStats.favoriteStyle.name} (${collectorStats.favoriteStyle.count})`
+                          : 'Sin registros'}
+                      </Text>
+                    </View>
+                    <View style={styles.favRow}>
+                      <Text style={styles.favLabel}>País favorito</Text>
+                      <Text style={styles.favValue} numberOfLines={1}>
+                        {collectorStats.favoriteCountry
+                          ? `${collectorStats.favoriteCountry.name} (${collectorStats.favoriteCountry.count})`
+                          : 'Sin registros'}
+                      </Text>
+                    </View>
+                    <View style={styles.favRow}>
+                      <Text style={styles.favLabel}>Casa predilecta</Text>
+                      <Text style={styles.favValue} numberOfLines={1}>
+                        {collectorStats.favoriteBrand
+                          ? `${collectorStats.favoriteBrand.name} (${collectorStats.favoriteBrand.count}/${collectorStats.favoriteBrand.total})`
+                          : 'Sin registros'}
+                      </Text>
+                    </View>
+                    <View style={styles.favRow}>
+                      <Text style={styles.favLabel}>Formato dominante</Text>
+                      <Text style={styles.favValue}>
+                        {collectorStats.dominantFormat
+                          ? `${FORMAT_LABELS[collectorStats.dominantFormat.format]} (${collectorStats.dominantFormat.count})`
+                          : 'Sin registros'}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.formatBarsWrap}>
+                    {collectorStats.formatBreakdown.map((fmt) => {
+                      const pct = fmt.total > 0 ? Math.round((fmt.count / fmt.total) * 100) : 0;
+                      return (
+                        <View key={fmt.format} style={styles.formatBarItem}>
+                          <View style={styles.formatBarHead}>
+                            <Text style={styles.formatBarName}>
+                              {FORMAT_LABELS[fmt.format as BeerFormat] ?? fmt.format}
+                            </Text>
+                            <Text style={styles.formatBarCount}>
+                              {fmt.count}/{fmt.total}
+                            </Text>
+                          </View>
+                          <View style={styles.formatBarTrack}>
+                            <View
+                              style={[
+                                styles.formatBarFill,
+                                { width: `${pct}%`, backgroundColor: theme.primary },
+                              ]}
+                            />
+                          </View>
+                        </View>
+                      );
+                    })}
+                  </View>
+
+                  {collectorStats.monthlyActivity.length > 0 ? (
+                    <View style={styles.monthlyWrap}>
+                      <Text style={styles.monthlyTitle}>Actividad últimos 6 meses</Text>
+                      <View style={styles.monthlyBarsRow}>
+                        {(() => {
+                          const maxVal = Math.max(
+                            1,
+                            ...collectorStats.monthlyActivity.map((m) => m.count)
+                          );
+                          return collectorStats.monthlyActivity.map((m) => {
+                            const h = m.count > 0 ? Math.max(8, Math.round((m.count / maxVal) * 44)) : 4;
+                            return (
+                              <View key={m.month} style={styles.monthlyCol}>
+                                <Text style={styles.monthlyCount}>{m.count}</Text>
+                                <View style={styles.monthlyBarBg}>
+                                  <View
+                                    style={[
+                                      styles.monthlyBarFill,
+                                      {
+                                        height: h,
+                                        backgroundColor:
+                                          m.count > 0 ? theme.primary : COLORS.border,
+                                      },
+                                    ]}
+                                  />
+                                </View>
+                                <Text style={styles.monthlyLabel}>{m.label}</Text>
+                              </View>
+                            );
+                          });
+                        })()}
+                      </View>
+                    </View>
+                  ) : null}
+                </LinearGradient>
+              ) : null}
+
+              {/* Invitación rápida por QR y enlace (Bloque 2) */}
+              {friendInviteUrl ? (
+                <LinearGradient
+                  colors={GRADIENTS.card}
+                  style={[styles.infoCard, SHADOWS.card]}
+                >
+                  <View style={styles.statsSectionHeader}>
+                    <Ionicons name="qr-code-outline" size={18} color={theme.bright} />
+                    <Text style={styles.statsSectionTitle}>Tu QR de Amistad</Text>
+                  </View>
+                  <Text style={styles.pushHint}>
+                    Cualquier amigo que escanee este código o abra tu enlace se conectará contigo al instante.
+                  </Text>
+                  <QrCodeSvg value={friendInviteUrl} size={146} />
+                  <Text style={styles.inviteCodeBadge}>Código: {friendInviteCode}</Text>
+                  <View style={styles.inviteBtnRow}>
+                    <Pressable
+                      onPress={() => void handleShareFriendInvite()}
+                      style={[
+                        styles.inviteActionBtn,
+                        { backgroundColor: theme.tintBg, borderColor: theme.border },
+                      ]}
+                    >
+                      <Ionicons name="share-social-outline" size={16} color={theme.bright} />
+                      <Text style={[styles.inviteActionText, { color: theme.bright }]}>
+                        Copiar / Compartir
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => void handleRegenFriendInvite()}
+                      disabled={regenInviteLoading}
+                      style={styles.inviteSecondaryBtn}
+                    >
+                      {regenInviteLoading ? (
+                        <ActivityIndicator size="small" color={COLORS.textSecondary} />
+                      ) : (
+                        <>
+                          <Ionicons name="refresh-outline" size={16} color={COLORS.textSecondary} />
+                          <Text style={styles.inviteSecondaryText}>Regenerar</Text>
+                        </>
+                      )}
+                    </Pressable>
+                  </View>
+                </LinearGradient>
+              ) : null}
+
+              {/* Notificaciones Web Push (Bloque 2) */}
+              <LinearGradient
+                colors={GRADIENTS.card}
+                style={[styles.infoCard, SHADOWS.card]}
+              >
+                <View style={styles.statsSectionHeader}>
+                  <Ionicons name="notifications-outline" size={18} color={theme.bright} />
+                  <Text style={styles.statsSectionTitle}>Notificaciones Push (PWA)</Text>
+                  <View
+                    style={[
+                      styles.pushStatusBadge,
+                      profile.user.pushEnabled
+                        ? { backgroundColor: COLORS.successBg, borderColor: COLORS.success }
+                        : { backgroundColor: COLORS.elevated, borderColor: COLORS.border },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.pushStatusText,
+                        profile.user.pushEnabled
+                          ? { color: COLORS.success }
+                          : { color: COLORS.textMuted },
+                      ]}
+                    >
+                      {profile.user.pushEnabled ? 'ACTIVAS' : 'DESACTIVADAS'}
+                    </Text>
+                  </View>
+                </View>
+                <Text style={styles.pushHint}>
+                  Recibe alertas de solicitudes de amistad, brindis en tus logros e hitos mensuales de tus Tabernas.
+                </Text>
+                <Pressable
+                  onPress={() => void handleTogglePush(!profile.user.pushEnabled)}
+                  disabled={pushBusy}
+                  style={[
+                    styles.pushActionBtn,
+                    profile.user.pushEnabled
+                      ? styles.inviteSecondaryBtn
+                      : { backgroundColor: theme.tintBg, borderColor: theme.border },
+                  ]}
+                >
+                  {pushBusy ? (
+                    <ActivityIndicator size="small" color={theme.bright} />
+                  ) : (
+                    <>
+                      <Ionicons
+                        name={
+                          profile.user.pushEnabled
+                            ? 'notifications-off-outline'
+                            : 'notifications'
+                        }
+                        size={17}
+                        color={profile.user.pushEnabled ? COLORS.textSecondary : theme.bright}
+                      />
+                      <Text
+                        style={[
+                          styles.inviteActionText,
+                          {
+                            color: profile.user.pushEnabled
+                              ? COLORS.textSecondary
+                              : theme.bright,
+                          },
+                        ]}
+                      >
+                        {profile.user.pushEnabled
+                          ? 'Desactivar avisos Push'
+                          : 'Activar avisos Push en este dispositivo'}
+                      </Text>
+                    </>
+                  )}
+                </Pressable>
+              </LinearGradient>
+
               {/* Cambiar contraseña */}
               <LinearGradient
                 colors={GRADIENTS.card}
@@ -561,20 +989,16 @@ export default function ProfileScreen() {
 
                 {showPwForm ? (
                   <View style={styles.pwForm}>
-                    <TextInput
+                    <PasswordInput
                       value={currentPassword}
                       onChangeText={setCurrentPassword}
                       placeholder="Contraseña actual"
-                      placeholderTextColor={COLORS.textMuted}
-                      secureTextEntry
                       style={styles.input}
                     />
-                    <TextInput
+                    <PasswordInput
                       value={newPassword}
                       onChangeText={setNewPassword}
                       placeholder="Nueva contraseña (mín. 6 caracteres)"
-                      placeholderTextColor={COLORS.textMuted}
-                      secureTextEntry
                       style={styles.input}
                     />
                     <Pressable onPress={handleChangePassword} disabled={pwSaving}>
@@ -1129,12 +1553,10 @@ export default function ProfileScreen() {
             <Text style={styles.modalBody}>
               Esta acción borrará tu perfil, tus cervezas registradas, tus fotos personales, tus logros y tus amistades de forma irreversible. Introduce tu contraseña para confirmar:
             </Text>
-            <TextInput
+            <PasswordInput
               value={deletePassword}
               onChangeText={setDeletePassword}
               placeholder="Tu contraseña actual"
-              placeholderTextColor={COLORS.textMuted}
-              secureTextEntry
               style={styles.input}
             />
             <View style={styles.modalActions}>
@@ -1809,5 +2231,213 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     fontSize: 10.5,
     textAlign: 'center',
+  },
+  statsSectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  statsSectionTitle: {
+    color: COLORS.text,
+    fontFamily: FONTS.display,
+    fontSize: 16,
+    fontWeight: '900',
+    flex: 1,
+  },
+  kpiRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  kpiBox: {
+    flex: 1,
+    backgroundColor: 'rgba(12, 9, 8, 0.55)',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.md,
+    paddingVertical: 10,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    gap: 2,
+  },
+  kpiVal: {
+    fontFamily: FONTS.display,
+    fontSize: 15,
+    fontWeight: '900',
+  },
+  kpiLabel: {
+    color: COLORS.textMuted,
+    fontSize: 10,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  favGrid: {
+    gap: 6,
+    backgroundColor: 'rgba(12, 9, 8, 0.45)',
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 10,
+  },
+  favRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  favLabel: {
+    color: COLORS.textSecondary,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  favValue: {
+    color: COLORS.text,
+    fontSize: 12.5,
+    fontWeight: '800',
+    flexShrink: 1,
+    textAlign: 'right',
+  },
+  formatBarsWrap: {
+    gap: 7,
+  },
+  formatBarItem: {
+    gap: 3,
+  },
+  formatBarHead: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  formatBarName: {
+    color: COLORS.textSecondary,
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
+  formatBarCount: {
+    color: COLORS.textMuted,
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
+  formatBarTrack: {
+    height: 6,
+    borderRadius: RADIUS.pill,
+    backgroundColor: 'rgba(12, 9, 8, 0.7)',
+    overflow: 'hidden',
+  },
+  formatBarFill: {
+    height: '100%',
+    borderRadius: RADIUS.pill,
+  },
+  monthlyWrap: {
+    gap: 6,
+    marginTop: 2,
+  },
+  monthlyTitle: {
+    color: COLORS.textMuted,
+    fontSize: 11,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  monthlyBarsRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    height: 76,
+    backgroundColor: 'rgba(12, 9, 8, 0.45)',
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  monthlyCol: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 3,
+  },
+  monthlyCount: {
+    color: COLORS.textMuted,
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  monthlyBarBg: {
+    height: 44,
+    justifyContent: 'flex-end',
+  },
+  monthlyBarFill: {
+    width: 16,
+    borderRadius: 4,
+  },
+  monthlyLabel: {
+    color: COLORS.textSecondary,
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  inviteCodeBadge: {
+    color: COLORS.amberBright,
+    fontSize: 13,
+    fontWeight: '900',
+    letterSpacing: 1,
+    textAlign: 'center',
+  },
+  inviteBtnRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  inviteActionBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderRadius: RADIUS.md,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+  },
+  inviteActionText: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  inviteSecondaryBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: COLORS.elevated,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.md,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  inviteSecondaryText: {
+    color: COLORS.textSecondary,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  pushStatusBadge: {
+    borderWidth: 1,
+    borderRadius: RADIUS.pill,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  pushStatusText: {
+    fontSize: 10,
+    fontWeight: '900',
+  },
+  pushHint: {
+    color: COLORS.textSecondary,
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  pushActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: RADIUS.md,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
   },
 });

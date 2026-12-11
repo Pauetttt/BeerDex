@@ -24,7 +24,8 @@ import { WebBarcodeScanner } from './WebBarcodeScanner';
 import { useAuth } from '../context/AuthContext';
 import { useAppTheme } from '../context/ThemeContext';
 import { useAchievementToast } from '../context/ToastContext';
-import { ApiError, tabernasApi } from '../services/api';
+import { ApiError, isNetworkOrServerError, tabernasApi } from '../services/api';
+import { enqueueOfflineScan } from '../services/offlineQueue';
 import {
   COLORS,
   FONTS,
@@ -85,7 +86,7 @@ export function TabernaQuickScannerModal({
 }: Props) {
   const insets = useSafeAreaInsets();
   const theme = useAppTheme();
-  const { refreshMe } = useAuth();
+  const { offlineMode, refreshMe, refreshOfflineQueueCount } = useAuth();
   const { showAchievements } = useAchievementToast();
 
   const [permission, requestPermission] = useCameraPermissions();
@@ -97,9 +98,11 @@ export function TabernaQuickScannerModal({
   const [scanResult, setScanResult] = useState<TabernaScanResponse | null>(null);
   const [varietyOptions, setVarietyOptions] = useState<BarcodeLookupBeerItem[]>([]);
   const [varietySearch, setVarietySearch] = useState('');
+  const [varietyBrandFilter, setVarietyBrandFilter] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
   const [isAntiCheatError, setIsAntiCheatError] = useState(false);
   const [isAntiCheatPenalty, setIsAntiCheatPenalty] = useState(false);
+  const [isOfflineQueued, setIsOfflineQueued] = useState(false);
   const [scanVerificationToken, setScanVerificationToken] = useState<string | null>(null);
 
   const resetScanner = useCallback(() => {
@@ -108,9 +111,11 @@ export function TabernaQuickScannerModal({
     setScanResult(null);
     setVarietyOptions([]);
     setVarietySearch('');
+    setVarietyBrandFilter(null);
     setErrorMessage('');
     setIsAntiCheatError(false);
     setIsAntiCheatPenalty(false);
+    setIsOfflineQueued(false);
     setScanVerificationToken(null);
   }, []);
 
@@ -125,6 +130,8 @@ export function TabernaQuickScannerModal({
       if (res.status === 'needs_variety_confirm') {
         setScanResult(res);
         setVarietyOptions(res.brandBeers || []);
+        setVarietySearch('');
+        setVarietyBrandFilter(null);
         setScanVerificationToken(res.scanVerificationToken ?? null);
         setStep('variety_confirm');
         return;
@@ -165,6 +172,25 @@ export function TabernaQuickScannerModal({
       setErrorMessage('');
       setIsAntiCheatError(false);
       setIsAntiCheatPenalty(false);
+      setIsOfflineQueued(false);
+
+      if (offlineMode) {
+        await enqueueOfflineScan({
+          target: 'taberna',
+          tabernaId,
+          tabernaName,
+          code: payload.code,
+          beerId: payload.beerId,
+          frameBase64: payload.frameBase64,
+        });
+        await refreshOfflineQueueCount();
+        setIsOfflineQueued(true);
+        setErrorMessage(
+          `Sin conexión: tu escaneo para «${tabernaName}» quedó guardado en la cola offline y se enviará al volver a tener red.`
+        );
+        setStep('error');
+        return;
+      }
 
       try {
         const res = await tabernasApi.scan(tabernaId, payload);
@@ -181,6 +207,22 @@ export function TabernaQuickScannerModal({
           setIsAntiCheatPenalty(
             Boolean(err.data?.antiCheatPenaltyActive || err.status === 429)
           );
+        } else if (isNetworkOrServerError(err)) {
+          await enqueueOfflineScan({
+            target: 'taberna',
+            tabernaId,
+            tabernaName,
+            code: payload.code,
+            beerId: payload.beerId,
+            frameBase64: payload.frameBase64,
+          });
+          await refreshOfflineQueueCount();
+          setIsOfflineQueued(true);
+          setErrorMessage(
+            `Conexión interrumpida: tu escaneo para «${tabernaName}» quedó guardado en la cola offline.`
+          );
+          setStep('error');
+          return;
         }
         setErrorMessage(
           err instanceof Error ? err.message : 'No se pudo validar el código de barras.'
@@ -188,7 +230,7 @@ export function TabernaQuickScannerModal({
         setStep('error');
       }
     },
-    [handleScanResponse, tabernaId]
+    [handleScanResponse, offlineMode, refreshOfflineQueueCount, tabernaId, tabernaName]
   );
 
   const handleWebBarcodeDetected = useCallback(
@@ -407,31 +449,100 @@ export function TabernaQuickScannerModal({
             </View>
           ) : null}
 
-          {step === 'variety_confirm' ? (
-            <View style={styles.card}>
-              <Text style={styles.varietyTitle}>
-                Marca detectada: {scanResult?.beer.brandName}
-              </Text>
-              <Text style={styles.statusSub}>
-                Toca la variedad exacta que estás escaneando para registrarla en el minijuego:
-              </Text>
-              {varietyOptions.length > 8 ? (
-                <TextInput
-                  value={varietySearch}
-                  onChangeText={setVarietySearch}
-                  placeholder="Filtrar variedad..."
-                  placeholderTextColor={COLORS.textMuted}
-                  style={styles.varietySearchInput}
-                />
-              ) : null}
-              <View style={styles.varietyList}>
-                {varietyOptions
-                  .filter((b) =>
-                    !varietySearch.trim()
-                      ? true
-                      : b.name.toLowerCase().includes(varietySearch.trim().toLowerCase())
-                  )
-                  .map((b) => (
+          {step === 'variety_confirm' ? (() => {
+            const uniqueBrandNames = Array.from(
+              new Set(varietyOptions.map((b) => b.brandName))
+            );
+            const hasMultipleBrands = uniqueBrandNames.length > 1;
+            const normQuery = varietySearch
+              .trim()
+              .toLowerCase()
+              .normalize('NFD')
+              .replace(/[\u0300-\u036f]/g, '');
+            const filteredOptions = varietyOptions.filter((b) => {
+              if (varietyBrandFilter && b.brandName !== varietyBrandFilter) {
+                return false;
+              }
+              if (!normQuery) return true;
+              const hay = `${b.name} ${b.brandName}`
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '');
+              return hay.includes(normQuery);
+            });
+
+            return (
+              <View style={styles.card}>
+                <Text style={styles.varietyTitle}>
+                  {hasMultipleBrands
+                    ? 'Fabricante detectado · Elige marca y variedad'
+                    : `Marca detectada: ${scanResult?.beer.brandName ?? ''}`}
+                </Text>
+                <Text style={styles.statusSub}>
+                  Toca la variedad exacta que estás escaneando para registrarla en el minijuego:
+                </Text>
+                {hasMultipleBrands ? (
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    style={styles.brandChipsScroll}
+                    contentContainerStyle={styles.brandChipsRow}
+                  >
+                    <Pressable
+                      onPress={() => setVarietyBrandFilter(null)}
+                      style={[
+                        styles.brandChip,
+                        !varietyBrandFilter && styles.brandChipActive,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.brandChipText,
+                          !varietyBrandFilter && styles.brandChipTextActive,
+                        ]}
+                      >
+                        Todas ({varietyOptions.length})
+                      </Text>
+                    </Pressable>
+                    {uniqueBrandNames.map((brand) => {
+                      const active = varietyBrandFilter === brand;
+                      return (
+                        <Pressable
+                          key={brand}
+                          onPress={() =>
+                            setVarietyBrandFilter((prev) =>
+                              prev === brand ? null : brand
+                            )
+                          }
+                          style={[
+                            styles.brandChip,
+                            active && styles.brandChipActive,
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.brandChipText,
+                              active && styles.brandChipTextActive,
+                            ]}
+                          >
+                            {brand}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </ScrollView>
+                ) : null}
+                {varietyOptions.length > 8 ? (
+                  <TextInput
+                    value={varietySearch}
+                    onChangeText={setVarietySearch}
+                    placeholder="Filtrar variedad o marca..."
+                    placeholderTextColor={COLORS.textMuted}
+                    style={styles.varietySearchInput}
+                  />
+                ) : null}
+                <View style={styles.varietyList}>
+                  {filteredOptions.map((b) => (
                     <Pressable
                       key={b.id}
                       onPress={() =>
@@ -445,18 +556,20 @@ export function TabernaQuickScannerModal({
                       <View style={{ flex: 1 }}>
                         <Text style={styles.varietyName}>{b.name}</Text>
                         <Text style={styles.varietyMeta}>
+                          {hasMultipleBrands ? `${b.brandName} · ` : ''}
                           {FORMAT_LABELS[b.format]} · {b.abv.toFixed(1)}° · {b.style} · {b.country}
                         </Text>
                       </View>
                       <Ionicons name="chevron-forward" size={18} color={theme.bright} />
                     </Pressable>
                   ))}
+                </View>
+                <Pressable onPress={resetScanner} style={styles.secondaryBtn}>
+                  <Text style={styles.secondaryBtnText}>Cancelar y volver a escanear</Text>
+                </Pressable>
               </View>
-              <Pressable onPress={resetScanner} style={styles.secondaryBtn}>
-                <Text style={styles.secondaryBtnText}>Cancelar y volver a escanear</Text>
-              </Pressable>
-            </View>
-          ) : null}
+            );
+          })() : null}
 
           {step === 'result' ? renderResultView() : null}
 
@@ -469,21 +582,30 @@ export function TabernaQuickScannerModal({
             >
               <Ionicons
                 name={
-                  isAntiCheatPenalty
-                    ? 'lock-closed'
-                    : isAntiCheatError
-                      ? 'warning'
-                      : 'alert-circle'
+                  isOfflineQueued
+                    ? 'cloud-upload-outline'
+                    : isAntiCheatPenalty
+                      ? 'lock-closed'
+                      : isAntiCheatError
+                        ? 'warning'
+                        : 'alert-circle'
                 }
                 size={50}
-                color={COLORS.danger}
+                color={isOfflineQueued ? COLORS.amberBright : COLORS.danger}
               />
-              <Text style={[styles.resultTitle, { color: COLORS.danger }]}>
-                {isAntiCheatPenalty
-                  ? 'Penalización temporal activa'
-                  : isAntiCheatError
-                    ? '¡Aviso antitrampas!'
-                    : 'No se pudo completar'}
+              <Text
+                style={[
+                  styles.resultTitle,
+                  { color: isOfflineQueued ? COLORS.amberBright : COLORS.danger },
+                ]}
+              >
+                {isOfflineQueued
+                  ? 'Guardado en cola offline'
+                  : isAntiCheatPenalty
+                    ? 'Penalización temporal activa'
+                    : isAntiCheatError
+                      ? '¡Aviso antitrampas!'
+                      : 'No se pudo completar'}
               </Text>
               <Text style={styles.resultMessage}>{errorMessage}</Text>
               <View style={styles.resultActions}>
@@ -631,6 +753,36 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     color: COLORS.text,
     fontSize: 14.5,
+  },
+  brandChipsScroll: {
+    maxHeight: 38,
+  },
+  brandChipsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 2,
+  },
+  brandChip: {
+    backgroundColor: COLORS.elevated,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.pill,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+  },
+  brandChipActive: {
+    backgroundColor: COLORS.amberBg,
+    borderColor: COLORS.amberBright,
+  },
+  brandChipText: {
+    color: COLORS.textSecondary,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  brandChipTextActive: {
+    color: COLORS.amberBright,
+    fontWeight: '900',
   },
   statusCard: {
     backgroundColor: COLORS.surface,

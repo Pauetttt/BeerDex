@@ -5,15 +5,18 @@ import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
 import { ProfileIcon } from '../../components/ProfileIcon';
+import { QrCodeSvg } from '../../components/QrCodeSvg';
 import { TabernaMissionBoard } from '../../components/TabernaMissionBoard';
 import { TabernaQuickScannerModal } from '../../components/TabernaQuickScannerModal';
 import { useAppAlert } from '../../context/AlertContext';
@@ -34,6 +37,7 @@ import {
   TabernaMissionDto,
   TabernaRequestItem,
   TabernaVisibility,
+  TabernaWallMessage,
 } from '../../types/api';
 
 export default function TabernaDetailScreen() {
@@ -59,6 +63,13 @@ export default function TabernaDetailScreen() {
   const [editMinBeers, setEditMinBeers] = useState('0');
   const [savingEdit, setSavingEdit] = useState(false);
 
+  // Fase 4: Muro de Taberna e Invitación QR
+  const [wallMessages, setWallMessages] = useState<TabernaWallMessage[]>([]);
+  const [wallText, setWallText] = useState('');
+  const [wallSending, setWallSending] = useState(false);
+  const [showQrModal, setShowQrModal] = useState(false);
+  const [regenQrBusy, setRegenQrBusy] = useState(false);
+
   const loadDetail = useCallback(
     async (isRefresh = false) => {
       if (!tabernaId) return;
@@ -74,6 +85,14 @@ export default function TabernaDetailScreen() {
           setRequests(reqRes.requests);
         } else {
           setRequests([]);
+        }
+        if (res.myRole) {
+          const wallRes = await tabernasApi.getMessages(tabernaId).catch(() => null);
+          if (wallRes) {
+            setWallMessages(wallRes.messages || []);
+          }
+        } else {
+          setWallMessages([]);
         }
       } catch (err) {
         showAlert('Error', err instanceof Error ? err.message : 'No se pudo cargar la Taberna.');
@@ -216,6 +235,98 @@ export default function TabernaDetailScreen() {
     }
   };
 
+  const handleSendWallMessage = async () => {
+    const clean = wallText.trim();
+    if (!clean || wallSending) return;
+    setWallSending(true);
+    try {
+      await tabernasApi.postMessage(tabernaId, clean);
+      setWallText('');
+      const wallRes = await tabernasApi.getMessages(tabernaId);
+      setWallMessages(wallRes.messages || []);
+    } catch (err) {
+      showAlert(
+        'No se pudo publicar',
+        err instanceof Error ? err.message : 'Error al enviar mensaje.'
+      );
+    } finally {
+      setWallSending(false);
+    }
+  };
+
+  const handleDeleteWallMessage = async (msgId: number) => {
+    try {
+      await tabernasApi.deleteMessage(tabernaId, msgId);
+      const wallRes = await tabernasApi.getMessages(tabernaId);
+      setWallMessages(wallRes.messages || []);
+    } catch (err) {
+      showAlert(
+        'Error',
+        err instanceof Error ? err.message : 'No se pudo eliminar el mensaje.'
+      );
+    }
+  };
+
+  const handlePinWallMessage = async (msgId: number) => {
+    try {
+      await tabernasApi.pinMessage(tabernaId, msgId);
+      const wallRes = await tabernasApi.getMessages(tabernaId);
+      setWallMessages(wallRes.messages || []);
+    } catch (err) {
+      showAlert(
+        'Error',
+        err instanceof Error ? err.message : 'No se pudo fijar el mensaje.'
+      );
+    }
+  };
+
+  const originUrl =
+    Platform.OS === 'web' && typeof window !== 'undefined'
+      ? window.location.origin
+      : 'https://beerdex-app-sigma.vercel.app';
+  const tabernaInviteCode = detail?.taberna.inviteCode || '';
+  const tabernaInviteUrl = tabernaInviteCode
+    ? `${originUrl}/invite/taberna/${tabernaInviteCode}`
+    : '';
+
+  const handleShareTabernaQr = async () => {
+    if (!tabernaInviteUrl) return;
+    if (Platform.OS === 'web') {
+      try {
+        const nav = globalThis.navigator as Navigator | undefined;
+        if (nav?.clipboard?.writeText) {
+          await nav.clipboard.writeText(tabernaInviteUrl);
+          showAlert('Enlace copiado', tabernaInviteUrl);
+          return;
+        }
+      } catch {
+        // continuar al Share nativo
+      }
+    }
+    try {
+      await Share.share({
+        message: `¡Únete a nuestra Taberna «${detail?.taberna.name}» en BeerDex! ${tabernaInviteUrl}`,
+        url: tabernaInviteUrl,
+      });
+    } catch {
+      showAlert('Enlace de invitación', tabernaInviteUrl);
+    }
+  };
+
+  const handleRegenerateTabernaQr = async () => {
+    if (regenQrBusy) return;
+    setRegenQrBusy(true);
+    try {
+      await tabernasApi.regenerateInviteCode(tabernaId);
+      await loadDetail();
+      showAlert('Código regenerado', 'Se ha generado un nuevo código y QR de Taberna.');
+    } catch (err) {
+      showAlert('Error', err instanceof Error ? err.message : 'No se pudo regenerar.');
+    } finally {
+      setRegenQrBusy(false);
+    }
+  };
+
   if (loading && !detail) {
     return (
       <View style={styles.center}>
@@ -238,6 +349,7 @@ export default function TabernaDetailScreen() {
   const { taberna, members, mission, myRole } = detail;
   const isMember = Boolean(myRole);
   const isLeader = myRole === 'leader';
+  const wallPinned = wallMessages.find((m) => m.pinned) ?? null;
 
   const prevLevelPts = (taberna.level - 1) * 500;
   const nextLevelPts = taberna.nextLevelPoints;
@@ -337,6 +449,20 @@ export default function TabernaDetailScreen() {
                 <Ionicons name="beer-outline" size={13} color={theme.bright} />
                 <Text style={styles.metaPillText}>Mín. {taberna.minBeers} cervezas</Text>
               </View>
+            ) : null}
+            {isMember && tabernaInviteCode ? (
+              <Pressable
+                onPress={() => setShowQrModal(true)}
+                style={[
+                  styles.metaPill,
+                  { borderColor: theme.border, backgroundColor: theme.tintBg },
+                ]}
+              >
+                <Ionicons name="qr-code-outline" size={13} color={theme.bright} />
+                <Text style={[styles.metaPillText, { color: theme.bright, fontWeight: '800' }]}>
+                  Invitar QR / Enlace
+                </Text>
+              </Pressable>
             ) : null}
           </View>
 
@@ -447,6 +573,140 @@ export default function TabernaDetailScreen() {
                 </Text>
               </View>
             ))}
+          </LinearGradient>
+        ) : null}
+
+        {/* Muro de la Taberna (solo miembros) */}
+        {isMember ? (
+          <LinearGradient colors={GRADIENTS.card} style={[styles.sectionCard, SHADOWS.card]}>
+            <View style={styles.wallHeaderRow}>
+              <Ionicons name="chatbubbles-outline" size={18} color={theme.bright} />
+              <Text style={styles.sectionTitle}>Muro de la Taberna</Text>
+            </View>
+
+            {wallPinned ? (
+              <View
+                style={[
+                  styles.pinnedBox,
+                  { borderColor: theme.border, backgroundColor: theme.tintBg },
+                ]}
+              >
+                <View style={styles.pinnedHead}>
+                  <Ionicons name="pin" size={13} color={theme.bright} />
+                  <Text style={[styles.pinnedBadge, { color: theme.bright }]}>
+                    FIJADO · @{wallPinned.username}
+                  </Text>
+                  {isLeader ? (
+                    <Pressable onPress={() => void handlePinWallMessage(wallPinned.id)}>
+                      <Text style={styles.unpinText}>Desfijar</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+                <Text style={styles.pinnedContent}>{wallPinned.message}</Text>
+              </View>
+            ) : null}
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.wallQuickChips}
+            >
+              {[
+                '¡Salud! 🍻',
+                '¿Cuál cae hoy?',
+                '¡A por la misión mensual!',
+                '¡Nivel subido! 🔥',
+              ].map((phrase) => (
+                <Pressable
+                  key={phrase}
+                  onPress={() => setWallText(phrase)}
+                  style={styles.wallQuickChip}
+                >
+                  <Text style={styles.wallQuickChipText}>{phrase}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+
+            <View style={styles.wallComposerRow}>
+              <TextInput
+                value={wallText}
+                onChangeText={(txt) => setWallText(txt.slice(0, 240))}
+                placeholder="Escribe en el muro (máx. 240 car.)..."
+                placeholderTextColor={COLORS.textMuted}
+                maxLength={240}
+                onSubmitEditing={() => void handleSendWallMessage()}
+                style={[styles.input, { flex: 1 }]}
+              />
+              <Pressable
+                onPress={() => void handleSendWallMessage()}
+                disabled={wallSending || !wallText.trim()}
+              >
+                <LinearGradient
+                  colors={theme.gradientBtn}
+                  style={[
+                    styles.wallSendBtn,
+                    (!wallText.trim() || wallSending) && { opacity: 0.5 },
+                  ]}
+                >
+                  {wallSending ? (
+                    <ActivityIndicator size="small" color={COLORS.bg} />
+                  ) : (
+                    <Ionicons name="send" size={17} color={COLORS.bg} />
+                  )}
+                </LinearGradient>
+              </Pressable>
+            </View>
+
+            {wallMessages.length === 0 ? (
+              <Text style={styles.emptyWallText}>
+                Todavía no hay mensajes en el muro. ¡Rompe el hielo!
+              </Text>
+            ) : (
+              <View style={styles.wallList}>
+                {wallMessages.map((msg) => {
+                  const canDelete = msg.userId === user?.id || isLeader;
+                  return (
+                    <View key={msg.id} style={styles.wallMsgCard}>
+                      <View style={styles.wallMsgTop}>
+                        <ProfileIcon imageUrl={msg.iconUrl} size={30} />
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.wallMsgAuthor}>@{msg.username}</Text>
+                          <Text style={styles.wallMsgDate}>
+                            {new Date(msg.createdAt).toLocaleDateString('es-ES', {
+                              day: '2-digit',
+                              month: 'short',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </Text>
+                        </View>
+                        {isLeader ? (
+                          <Pressable
+                            onPress={() => void handlePinWallMessage(msg.id)}
+                            style={styles.wallIconAction}
+                          >
+                            <Ionicons
+                              name={msg.pinned ? 'pin' : 'pin-outline'}
+                              size={15}
+                              color={msg.pinned ? theme.bright : COLORS.textMuted}
+                            />
+                          </Pressable>
+                        ) : null}
+                        {canDelete ? (
+                          <Pressable
+                            onPress={() => void handleDeleteWallMessage(msg.id)}
+                            style={styles.wallIconAction}
+                          >
+                            <Ionicons name="trash-outline" size={15} color={COLORS.danger} />
+                          </Pressable>
+                        ) : null}
+                      </View>
+                      <Text style={styles.wallMsgBody}>{msg.message}</Text>
+                    </View>
+                  );
+                })}
+              </View>
+            )}
           </LinearGradient>
         ) : null}
 
@@ -570,6 +830,61 @@ export default function TabernaDetailScreen() {
           onMissionUpdated={handleMissionUpdated}
         />
       ) : null}
+
+      {/* Modal Invitar QR / Enlace a Taberna */}
+      <Modal
+        visible={showQrModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowQrModal(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.modalCard, { borderColor: theme.border }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text style={styles.modalTitle}>Invitar a {taberna.name}</Text>
+              <Pressable onPress={() => setShowQrModal(false)}>
+                <Ionicons name="close" size={22} color={COLORS.text} />
+              </Pressable>
+            </View>
+            <Text style={styles.wallMsgDate}>
+              Incluso si la Taberna es privada, quienes entren por este QR o enlace podrán unirse directamente (respetando aforo y mínimo de cervezas).
+            </Text>
+            {tabernaInviteUrl ? (
+              <>
+                <QrCodeSvg value={tabernaInviteUrl} size={172} />
+                <Text style={styles.qrInviteCodeLabel}>Código: {tabernaInviteCode}</Text>
+                <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
+                  <Pressable
+                    onPress={() => void handleShareTabernaQr()}
+                    style={[
+                      styles.secondaryBtn,
+                      { flex: 1, backgroundColor: theme.tintBg, borderColor: theme.border },
+                    ]}
+                  >
+                    <Ionicons name="share-social-outline" size={16} color={theme.bright} />
+                    <Text style={[styles.secondaryBtnText, { color: theme.bright }]}>
+                      Copiar / Compartir
+                    </Text>
+                  </Pressable>
+                  {isLeader ? (
+                    <Pressable
+                      onPress={() => void handleRegenerateTabernaQr()}
+                      disabled={regenQrBusy}
+                      style={styles.secondaryBtn}
+                    >
+                      {regenQrBusy ? (
+                        <ActivityIndicator size="small" color={COLORS.text} />
+                      ) : (
+                        <Ionicons name="refresh-outline" size={16} color={COLORS.text} />
+                      )}
+                    </Pressable>
+                  ) : null}
+                </View>
+              </>
+            ) : null}
+          </View>
+        </View>
+      </Modal>
 
       {/* Modal Editar Taberna (Líder) */}
       <Modal
@@ -1032,5 +1347,111 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     fontWeight: '800',
     fontSize: 13,
+  },
+  wallHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  pinnedBox: {
+    borderWidth: 1,
+    borderRadius: RADIUS.md,
+    padding: SPACING.sm + 2,
+    gap: 4,
+  },
+  pinnedHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  pinnedBadge: {
+    fontSize: 11,
+    fontWeight: '900',
+    flex: 1,
+  },
+  unpinText: {
+    color: COLORS.textMuted,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  pinnedContent: {
+    color: COLORS.text,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '600',
+  },
+  wallQuickChips: {
+    gap: 6,
+    paddingVertical: 2,
+  },
+  wallQuickChip: {
+    backgroundColor: COLORS.elevated,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  wallQuickChipText: {
+    color: COLORS.amberBright,
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
+  wallComposerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  wallSendBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: RADIUS.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyWallText: {
+    color: COLORS.textMuted,
+    fontSize: 12.5,
+    fontStyle: 'italic',
+  },
+  wallList: {
+    gap: 8,
+  },
+  wallMsgCard: {
+    backgroundColor: 'rgba(12, 9, 8, 0.52)',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.md,
+    padding: 10,
+    gap: 6,
+  },
+  wallMsgTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  wallMsgAuthor: {
+    color: COLORS.text,
+    fontSize: 12.5,
+    fontWeight: '800',
+  },
+  wallMsgDate: {
+    color: COLORS.textMuted,
+    fontSize: 11,
+  },
+  wallIconAction: {
+    padding: 4,
+  },
+  wallMsgBody: {
+    color: COLORS.textSecondary,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  qrInviteCodeLabel: {
+    color: COLORS.amberBright,
+    fontSize: 13.5,
+    fontWeight: '900',
+    letterSpacing: 1,
+    textAlign: 'center',
   },
 });

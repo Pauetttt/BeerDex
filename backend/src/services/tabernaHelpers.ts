@@ -155,6 +155,7 @@ export interface TabernaSummaryDto {
   nextLevelPoints: number | null;
   memberCount: number;
   maxMembers: number;
+  inviteCode?: string | null;
   myRole: TabernaRole | null;
   pendingRequestId: string | null;
   cooldownUntil: string | null;

@@ -76,13 +76,16 @@ export const env = {
       geminiApiKeyOverride = value;
     },
     get model(): string {
-      return (readEnv('GEMINI_MODEL') || 'gemini-2.5-flash').trim();
+      return (readEnv('GEMINI_MODEL') || 'gemini-3.5-flash-lite').trim();
     },
     get strict(): boolean {
-      return readEnv('ANTI_CHEAT_STRICT') === 'true';
+      const raw = readEnv('ANTI_CHEAT_STRICT');
+      if (raw === 'false') return false;
+      if (raw === 'true') return true;
+      return Boolean(this.apiKey || isWorkersAiConfigured());
     },
     get adaptive(): boolean {
-      return readEnv('ANTI_CHEAT_ADAPTIVE') !== 'false';
+      return readEnv('ANTI_CHEAT_ADAPTIVE') === 'true';
     },
   },
   workersAi: {
@@ -96,7 +99,22 @@ export const env = {
       return (readEnv('WORKERS_AI_VISION_MODEL') || '@cf/google/gemma-4-26b-a4b-it').trim();
     },
   },
+  vapid: {
+    get publicKey(): string {
+      return (readEnv('VAPID_PUBLIC_KEY') || '').trim();
+    },
+    get privateKey(): string {
+      return (readEnv('VAPID_PRIVATE_KEY') || '').trim();
+    },
+    get subject(): string {
+      return (readEnv('VAPID_SUBJECT') || 'mailto:soporte@beerdex.app').trim();
+    },
+  },
 };
+
+export function isPushConfigured(): boolean {
+  return Boolean(env.vapid.publicKey && env.vapid.privateKey);
+}
 
 export function isWorkersAiConfigured(): boolean {
   return Boolean(getAiBinding() || (env.workersAi.accountId && env.workersAi.apiToken));

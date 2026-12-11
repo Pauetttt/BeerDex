@@ -1,13 +1,20 @@
 import {
   AchievementsResponse,
+  ActivityFeedItem,
+  AdminSuggestionItem,
   AuthResponse,
   BarcodeLookupResponse,
+  BeerDexAtlasResponse,
   BeerDexResponse,
   BeerFormat,
   BeerSuggestionItem,
+  CheerReaction,
+  CollectorHighlightsResponse,
+  CollectorStatsResponse,
   FriendItem,
   FriendRankingEntry,
   FriendRequestsResponse,
+  FriendUserSummary,
   MeProfileResponse,
   NewlyUnlockedItem,
   PublicProfileResponse,
@@ -24,6 +31,7 @@ import {
   TabernaScanResponse,
   TabernaSummary,
   TabernaVisibility,
+  TabernaWallMessage,
   UserSearchItem,
 } from '../types/api';
 import { clearTokens, getTokens, setTokens } from './tokenStorage';
@@ -50,10 +58,21 @@ export const API_ORIGIN = RAW_API_URL.replace(/\/api$/, '');
 
 export function resolveMediaUrl(url: string | null | undefined): string {
   if (!url) return '';
-  if (url.startsWith('/')) {
-    return `${API_ORIGIN}${url}`;
+  const trimmed = url.trim();
+  if (!trimmed || trimmed.startsWith('//')) return '';
+  if (trimmed.startsWith('/')) {
+    return `${API_ORIGIN}${trimmed}`;
   }
-  return url;
+  if (
+    /^https?:\/\//i.test(trimmed) ||
+    /^blob:/i.test(trimmed) ||
+    /^file:\/\//i.test(trimmed) ||
+    /^content:\/\//i.test(trimmed) ||
+    /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(trimmed)
+  ) {
+    return trimmed;
+  }
+  return '';
 }
 
 export class ApiError extends Error {
@@ -299,6 +318,12 @@ export const meApi = {
   getProfile() {
     return request<MeProfileResponse>('/me');
   },
+  getStats() {
+    return request<CollectorStatsResponse>('/me/stats');
+  },
+  getHighlights() {
+    return request<CollectorHighlightsResponse>('/me/highlights');
+  },
   equip(payload: {
     equippedIconId?: number;
     equippedTitleId?: number;
@@ -332,6 +357,18 @@ export const beerdexApi = {
   getDex() {
     return request<BeerDexResponse>('/beerdex');
   },
+  getAtlas() {
+    return request<BeerDexAtlasResponse>('/beerdex/atlas');
+  },
+  updateNote(beerId: number, tastingNotes: string | null) {
+    return request<{ beerId: number; tastingNotes: string | null }>(
+      `/beerdex/${beerId}/note`,
+      {
+        method: 'PATCH',
+        body: { tastingNotes },
+      }
+    );
+  },
   lookupBarcode(code: string) {
     return request<BarcodeLookupResponse>(
       `/beers/barcode/${encodeURIComponent(code.trim())}`
@@ -349,6 +386,9 @@ export const beerdexApi = {
     rating: number;
     photoBase64?: string;
     photoUri?: string;
+    tastingNotes?: string | null;
+    clientRequestId?: string;
+    capturedAt?: string;
     scannedViaPack?: boolean;
     scanVerificationToken?: string;
   }) {
@@ -359,6 +399,9 @@ export const beerdexApi = {
           beerId: payload.beerId,
           rating: payload.rating,
           photoBase64: payload.photoBase64,
+          tastingNotes: payload.tastingNotes ?? undefined,
+          clientRequestId: payload.clientRequestId,
+          capturedAt: payload.capturedAt,
           scannedViaPack: Boolean(payload.scannedViaPack),
           scanVerificationToken: payload.scanVerificationToken,
         },
@@ -369,6 +412,15 @@ export const beerdexApi = {
     const formData = new FormData();
     formData.append('beerId', String(payload.beerId));
     formData.append('rating', String(payload.rating));
+    if (payload.tastingNotes) {
+      formData.append('tastingNotes', payload.tastingNotes);
+    }
+    if (payload.clientRequestId) {
+      formData.append('clientRequestId', payload.clientRequestId);
+    }
+    if (payload.capturedAt) {
+      formData.append('capturedAt', payload.capturedAt);
+    }
     if (payload.scannedViaPack) {
       formData.append('scannedViaPack', 'true');
     }
@@ -578,5 +630,156 @@ export const tabernasApi = {
   },
   getRanking(scope: 'global' | 'monthly' = 'global') {
     return request<TabernaRankingResponse>(`/tabernas/ranking?scope=${scope}`);
+  },
+  regenerateInviteCode(tabernaId: string) {
+    return request<{ inviteCode: string }>(`/tabernas/${tabernaId}/invite-code/regenerate`, {
+      method: 'POST',
+    });
+  },
+  getMessages(tabernaId: string) {
+    return request<{ messages: TabernaWallMessage[] }>(`/tabernas/${tabernaId}/messages`);
+  },
+  postMessage(tabernaId: string, message: string) {
+    return request<{ message: TabernaWallMessage }>(`/tabernas/${tabernaId}/messages`, {
+      method: 'POST',
+      body: { message },
+    });
+  },
+  deleteMessage(tabernaId: string, messageId: number) {
+    return request<{ ok: boolean }>(`/tabernas/${tabernaId}/messages/${messageId}`, {
+      method: 'DELETE',
+    });
+  },
+  pinMessage(tabernaId: string, messageId: number) {
+    return request<{ id: number; pinned: boolean }>(
+      `/tabernas/${tabernaId}/messages/${messageId}/pin`,
+      { method: 'PATCH' }
+    );
+  },
+};
+
+export const socialApi = {
+  getFeed(scope: 'all' | 'friends' | 'tabernas' = 'all', limit = 30) {
+    return request<{ items: ActivityFeedItem[] }>(
+      `/feed?scope=${scope}&limit=${limit}`
+    );
+  },
+  cheerEvent(eventId: number, reaction: CheerReaction = 'beer') {
+    return request<{
+      eventId: number;
+      cheered: boolean;
+      reaction: CheerReaction | null;
+      cheersCount: number;
+    }>(`/feed/${eventId}/cheer`, {
+      method: 'POST',
+      body: { reaction },
+    });
+  },
+  regenerateFriendInviteCode() {
+    return request<{ friendInviteCode: string }>('/me/invite-code/regenerate', {
+      method: 'POST',
+    });
+  },
+  getFriendInvite(code: string) {
+    return request<{
+      user: FriendUserSummary;
+      relationshipStatus: 'self' | 'none' | 'pending' | 'accepted';
+    }>(`/invites/friend/${encodeURIComponent(code)}`);
+  },
+  acceptFriendInvite(code: string) {
+    return request<{
+      ok: boolean;
+      alreadyFriends: boolean;
+      friendUsername: string;
+      friendId: string;
+      newlyUnlocked: NewlyUnlockedItem[];
+    }>(`/invites/friend/${encodeURIComponent(code)}/accept`, {
+      method: 'POST',
+    });
+  },
+  getTabernaInvite(code: string) {
+    return request<{ taberna: TabernaSummary }>(
+      `/invites/taberna/${encodeURIComponent(code)}`
+    );
+  },
+  joinTabernaInvite(code: string) {
+    return request<{
+      joined: boolean;
+      tabernaId: string;
+      tabernaName: string;
+      newlyUnlocked: NewlyUnlockedItem[];
+    }>(`/invites/taberna/${encodeURIComponent(code)}/join`, {
+      method: 'POST',
+    });
+  },
+  getVapidKey() {
+    return request<{ configured: boolean; publicKey: string | null }>('/push/vapid-key');
+  },
+  subscribePush(sub: { endpoint: string; keys: { p256dh: string; auth: string } }) {
+    return request<{ ok: boolean; pushEnabled: boolean }>('/push/subscribe', {
+      method: 'POST',
+      body: sub,
+    });
+  },
+  unsubscribePush(endpoint?: string) {
+    return request<{ ok: boolean }>('/push/subscribe', {
+      method: 'DELETE',
+      body: endpoint ? { endpoint } : {},
+    });
+  },
+  setPushEnabled(pushEnabled: boolean) {
+    return request<{ ok: boolean; pushEnabled: boolean }>('/me/push-preferences', {
+      method: 'PATCH',
+      body: { pushEnabled },
+    });
+  },
+};
+
+export const adminApi = {
+  getSuggestions(status: 'pending' | 'approved' | 'rejected' = 'pending') {
+    return request<{ suggestions: AdminSuggestionItem[] }>(
+      `/admin/suggestions?status=${status}`
+    );
+  },
+  approveSuggestion(
+    id: string,
+    payload:
+      | {
+          mode: 'attach_to_beer';
+          targetBeerId: number;
+          isPack?: boolean;
+          adminNotes?: string;
+        }
+      | {
+          mode: 'create_beer';
+          brandId?: number;
+          brandName?: string;
+          beerName: string;
+          format: BeerFormat;
+          style: string;
+          abv: number;
+          country: string;
+          shortHistory: string;
+          adminNotes?: string;
+        }
+  ) {
+    return request<{
+      suggestion: AdminSuggestionItem;
+      resolvedBeerId: number;
+      resolvedBeerName: string;
+      rewardChapas: number;
+    }>(`/admin/suggestions/${id}/approve`, {
+      method: 'POST',
+      body: payload,
+    });
+  },
+  rejectSuggestion(id: string, adminNotes?: string) {
+    return request<{ suggestion: AdminSuggestionItem }>(
+      `/admin/suggestions/${id}/reject`,
+      {
+        method: 'POST',
+        body: { adminNotes },
+      }
+    );
   },
 };

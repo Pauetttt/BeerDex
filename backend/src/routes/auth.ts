@@ -7,9 +7,11 @@ import { env } from '../config/env';
 import { getDb, schema } from '../db';
 import { authLoginLimiter, authRecoveryLimiter } from '../middleware/rateLimiters';
 import { ensureUserAchievements } from '../services/achievementEngine';
+import { assertDbRateLimit, extractClientIpKey } from '../services/dbRateLimitService';
 import { sendPasswordRecoveryEmail } from '../services/emailService';
 import { getFullUserProfile } from '../services/profileService';
 import { asyncHandler, HttpError } from '../utils/httpError';
+import { generateInviteCode } from '../utils/inviteCodes';
 import { hashPassword, verifyPassword } from '../utils/password';
 
 const router = Router();
@@ -99,6 +101,23 @@ router.post(
     }
 
     const db = getDb();
+    await assertDbRateLimit(db, {
+      scope: 'auth_register',
+      subjectKey: extractClientIpKey(req),
+      req,
+      rules: [
+        {
+          limit: 5,
+          windowMs: 60 * 60 * 1000,
+          message: 'Demasiados registros de cuenta desde esta red. Inténtalo en una hora.',
+        },
+        {
+          limit: 10,
+          windowMs: 24 * 60 * 60 * 1000,
+          message: 'Límite diario de registros alcanzado desde esta red.',
+        },
+      ],
+    });
     const email = parsed.data.email.toLowerCase();
     const username = parsed.data.username;
 
@@ -129,6 +148,7 @@ router.post(
         equippedIconId: 1,
         equippedTitleId: 1,
         chapasBackfilled: true,
+        friendInviteCode: generateInviteCode(8),
       })
       .returning();
 

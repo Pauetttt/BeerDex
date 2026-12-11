@@ -14,6 +14,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { PasswordInput } from '../../components/PasswordInput';
 import { useAuth } from '../../context/AuthContext';
 import {
   COLORS,
@@ -103,12 +104,10 @@ export default function LoginScreen() {
 
           <View style={styles.field}>
             <Text style={styles.label}>Contraseña</Text>
-            <TextInput
+            <PasswordInput
               value={password}
               onChangeText={setPassword}
               placeholder="••••••••"
-              placeholderTextColor={COLORS.textMuted}
-              secureTextEntry
               onSubmitEditing={handleLogin}
               style={styles.input}
             />

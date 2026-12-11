@@ -34,6 +34,7 @@ import {
   verifyBeerFrameWithGemini,
 } from '../src/services/antiCheatService';
 import { backfillUserChapasIfNeeded } from '../src/services/profileService';
+import { resolveFromOpenFoodFacts } from '../src/services/barcodeService';
 import { deleteStoredPhoto, uploadBeerPhoto } from '../src/services/storageService';
 import { mapOffProductToCsvRow } from '../src/scripts/lookupOpenFoodFacts';
 
@@ -42,6 +43,51 @@ const TINY_JPEG_BASE64 =
   Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0xff, 0xd9]).toString(
     'base64'
   );
+
+let uniqueImgSeq = 0;
+function makeUniqueJpegBase64(seed = 'api'): string {
+  uniqueImgSeq += 1;
+  const marker = Buffer.from(`${seed}-${uniqueImgSeq}`);
+  return (
+    'data:image/jpeg;base64,' +
+    Buffer.concat([
+      Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01]),
+      Buffer.from([0xff, 0xfe, 0x00, marker.length + 2]),
+      marker,
+      Buffer.from([0xff, 0xd9]),
+    ]).toString('base64')
+  );
+}
+
+function makePaddedJpegBase64(seed = 'pad'): string {
+  uniqueImgSeq += 1;
+  const tag = Buffer.from(`${seed}-${uniqueImgSeq}`);
+  const payload = Buffer.concat([tag, Buffer.alloc(1040, 0x20)]);
+  const len = payload.length + 2;
+  return (
+    'data:image/jpeg;base64,' +
+    Buffer.concat([
+      Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01]),
+      Buffer.from([0xff, 0xfe, (len >> 8) & 0xff, len & 0xff]),
+      payload,
+      Buffer.from([0xff, 0xd9]),
+    ]).toString('base64')
+  );
+}
+
+async function getScanToken(
+  token: string,
+  barcode: string,
+  frameBase64?: string
+): Promise<string> {
+  const res = await request(app)
+    .post('/api/beers/verify-scan')
+    .set('Authorization', `Bearer ${token}`)
+    .send({ code: barcode, frameBase64: frameBase64 ?? makeUniqueJpegBase64('scan') });
+  expect(res.status).toBe(200);
+  expect(res.body.scanVerificationToken).toBeTypeOf('string');
+  return res.body.scanVerificationToken as string;
+}
 
 const createdLocalUploads: string[] = [];
 
@@ -476,6 +522,9 @@ describe('BeerDex Backend API & Achievement Engine', () => {
       ['4002103000037', 'Erdinger Weißbier Dunkel Botellín'],
       ['5000213008232', 'Guinness Foreign Extra Stout Botellín'],
       ['8480000664631', 'Steinburg Clásica Lata'],
+      ['8411090115277', 'El Águila Sin Filtrar Lata'],
+      ['8411090115116', 'El Águila Sin Filtrar Lata'],
+      ['8411090101393', 'El Águila Sin Filtrar Botellín'],
     ];
 
     for (const [code, expectedName] of packAndFormatCases) {
@@ -501,6 +550,30 @@ describe('BeerDex Backend API & Achievement Engine', () => {
     expect(returnedBrands.has('Victoria')).toBe(true);
     expect(returnedBrands.has('Keler')).toBe(true);
 
+    // Sub-prefijo 8411090115 -> sugiere El Águila directamente (sin caer a Cruzcampo Pilsen)
+    const aguilaSubPrefix = await request(app)
+      .get('/api/beers/barcode/8411090115994')
+      .set('Authorization', `Bearer ${accessTokenA}`);
+    expect(aguilaSubPrefix.status).toBe(200);
+    expect(aguilaSubPrefix.body.beer.brandName).toBe('El Águila');
+    expect(aguilaSubPrefix.body.needsVarietyConfirm).toBe(true);
+
+    // Prefijo compartido Heineken España 8411090 -> devuelve las marcas hermanas completas
+    const heinekenEsFallback = await request(app)
+      .get('/api/beers/barcode/8411090999990')
+      .set('Authorization', `Bearer ${accessTokenA}`);
+    expect(heinekenEsFallback.status).toBe(200);
+    expect(heinekenEsFallback.body.needsVarietyConfirm).toBe(true);
+    const heinekenBrands = new Set(
+      heinekenEsFallback.body.brandBeers.map((b: { brandName: string }) => b.brandName)
+    );
+    expect(heinekenBrands.has('Cruzcampo')).toBe(true);
+    expect(heinekenBrands.has('El Águila')).toBe(true);
+    expect(heinekenBrands.has('El Alcázar')).toBe(true);
+    expect(heinekenBrands.has('Desperados')).toBe(true);
+    expect(heinekenBrands.has('Heineken')).toBe(true);
+    expect(heinekenBrands.has('Amstel')).toBe(true);
+
     // Código inválido y código inexistente
     const badBarcode = await request(app)
       .get('/api/beers/barcode/123')
@@ -520,7 +593,8 @@ describe('BeerDex Backend API & Achievement Engine', () => {
     expect(validBarcode.status).toBe(200);
     expect(validBarcode.body.beer.id).toBe(firstBeer.id);
 
-    // Registrar con 5 estrellas via multipart/form-data
+    // Registrar con 5 estrellas via multipart/form-data tras verify-scan
+    const scanToken1 = await getScanToken(accessTokenA, firstBeer.barcode);
     const jpegBuf = Buffer.from([
       0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0xff, 0xd9,
     ]);
@@ -529,6 +603,7 @@ describe('BeerDex Backend API & Achievement Engine', () => {
       .set('Authorization', `Bearer ${accessTokenA}`)
       .field('beerId', String(firstBeer.id))
       .field('rating', '5')
+      .field('scanVerificationToken', scanToken1)
       .attach('photo', jpegBuf, 'beer.jpg');
 
     expect(regBeer1.status).toBe(201);
@@ -563,13 +638,15 @@ describe('BeerDex Backend API & Achievement Engine', () => {
     for (let i = 1; i < estrellaBeers.length; i += 1) {
       const b = estrellaBeers[i];
       const rating = i === 1 ? 1 : 4;
+      const scanToken = await getScanToken(accessTokenA, b.barcode);
       const res = await request(app)
         .post('/api/beers/register')
         .set('Authorization', `Bearer ${accessTokenA}`)
         .send({
           beerId: b.id,
           rating,
-          photoBase64: TINY_JPEG_BASE64,
+          photoBase64: makeUniqueJpegBase64('estrella'),
+          scanVerificationToken: scanToken,
         });
       expect(res.status).toBe(201);
       trackUploadUrl(res.body.userBeer.photoUrl);
@@ -579,13 +656,15 @@ describe('BeerDex Backend API & Achievement Engine', () => {
 
     // Registrar Mahou Clásica Litrona para tener los 3 formatos (Primera Litrona #62)
     expect(mahouLitrona).toBeDefined();
+    const litronaToken = await getScanToken(accessTokenA, mahouLitrona!.barcode);
     const regLitrona = await request(app)
       .post('/api/beers/register')
       .set('Authorization', `Bearer ${accessTokenA}`)
       .send({
         beerId: mahouLitrona!.id,
         rating: 3,
-        photoBase64: TINY_JPEG_BASE64,
+        photoBase64: makeUniqueJpegBase64('litrona'),
+        scanVerificationToken: litronaToken,
       });
     expect(regLitrona.status).toBe(201);
     trackUploadUrl(regLitrona.body.userBeer.photoUrl);
@@ -629,10 +708,16 @@ describe('BeerDex Backend API & Achievement Engine', () => {
       .slice(0, neededExtra);
 
     for (const eb of extraBeers) {
+      const ebToken = await getScanToken(accessTokenA, eb.barcode);
       const r = await request(app)
         .post('/api/beers/register')
         .set('Authorization', `Bearer ${accessTokenA}`)
-        .send({ beerId: eb.id, rating: 4, photoBase64: TINY_JPEG_BASE64 });
+        .send({
+          beerId: eb.id,
+          rating: 4,
+          photoBase64: makeUniqueJpegBase64('extra'),
+          scanVerificationToken: ebToken,
+        });
       expect(r.status).toBe(201);
       trackUploadUrl(r.body.userBeer.photoUrl);
     }
@@ -690,14 +775,16 @@ describe('BeerDex Backend API & Achievement Engine', () => {
       },
     ]);
 
+    const regTodayToken = await getScanToken(accessTokenB, allSeededBeers[2].barcode);
     const regTodayB = await request(app)
       .post('/api/beers/register')
       .set('Authorization', `Bearer ${accessTokenB}`)
       .send({
         beerId: allSeededBeers[2].id,
         rating: 4,
-        photoBase64: TINY_JPEG_BASE64,
+        photoBase64: makeUniqueJpegBase64('streak'),
         scannedViaPack: true,
+        scanVerificationToken: regTodayToken,
       });
     expect(regTodayB.status).toBe(201);
     trackUploadUrl(regTodayB.body.userBeer.photoUrl);
@@ -951,13 +1038,15 @@ describe('BeerDex Backend API & Achievement Engine', () => {
     expect(regC.status).toBe(201);
     const tokenC = regC.body.accessToken;
 
+    const tokenCScan = await getScanToken(tokenC, allSeededBeers[0].barcode);
     const beerReg = await request(app)
       .post('/api/beers/register')
       .set('Authorization', `Bearer ${tokenC}`)
       .send({
         beerId: allSeededBeers[0].id,
         rating: 4,
-        photoBase64: TINY_JPEG_BASE64,
+        photoBase64: makeUniqueJpegBase64('delete-me'),
+        scanVerificationToken: tokenCScan,
       });
     expect(beerReg.status).toBe(201);
     const photoUrl: string = beerReg.body.userBeer.photoUrl;
@@ -1180,17 +1269,19 @@ describe('BeerDex Backend API & Achievement Engine', () => {
     try {
       process.env.NODE_ENV = 'production';
       env.gemini.apiKey = 'fake_google_ai_studio_key';
-      const restResult = await verifyBeerFrameWithGemini({ base64: TINY_JPEG_BASE64 });
+      const restResult = await verifyBeerFrameWithGemini({
+        base64: makePaddedJpegBase64('gemini-rest'),
+      });
       expect(restResult.allowed).toBe(false);
       expect(restResult.es_pantalla).toBe(true);
       expect(mockFetch).toHaveBeenCalledTimes(1);
       const [calledUrl, calledInit] = mockFetch.mock.calls[0] as [string, RequestInit];
-      expect(calledUrl).toContain('gemini-2.5-flash:generateContent');
+      expect(calledUrl).toContain('gemini-3.5-flash-lite:generateContent');
       expect((calledInit.headers as Record<string, string>)['x-goog-api-key']).toBe(
         'fake_google_ai_studio_key'
       );
       const parsedBody = JSON.parse(String(calledInit.body));
-      expect(parsedBody.generationConfig.thinkingConfig.thinkingBudget).toBe(0);
+      expect(parsedBody.generationConfig.thinkingConfig).toBeUndefined();
       expect(parsedBody.generationConfig.responseMimeType).toBe('application/json');
     } finally {
       process.env.NODE_ENV = prevNodeEnv;
@@ -1280,10 +1371,11 @@ describe('BeerDex Backend API & Achievement Engine', () => {
           motivo: 'Lata real sostenida en mano',
         };
       });
+      const realCanFrame = makeUniqueJpegBase64('real-can');
       const verifiedRes = await request(app)
         .post('/api/beers/verify-scan')
         .set('Authorization', `Bearer ${accessTokenA}`)
-        .send({ code: targetBeer1.barcode, frameBase64: TINY_JPEG_BASE64 });
+        .send({ code: targetBeer1.barcode, frameBase64: realCanFrame });
       expect(verifiedRes.status).toBe(200);
       expect(verifiedRes.body.scanVerificationToken).toBeTypeOf('string');
       expect(verifiedRes.body.antiCheat.es_pantalla).toBe(false);
@@ -1295,14 +1387,41 @@ describe('BeerDex Backend API & Achievement Engine', () => {
         .send({
           beerId: verifiedRes.body.beer.id,
           rating: 5,
-          photoBase64: TINY_JPEG_BASE64,
+          photoBase64: realCanFrame,
           scanVerificationToken: verifiedRes.body.scanVerificationToken,
         });
       expect(regWithToken.status).toBe(201);
       trackUploadUrl(regWithToken.body.userBeer.photoUrl);
       expect(evalCalls).toBe(callsBeforeRegister);
 
-      // 7) Registro directo sin token (p.ej. entrada manual) subiendo foto de pantalla -> 422 bloqueado
+      // 7) Registro directo sin token -> 403 scanTokenRequired; con token pero foto paso 2 de pantalla -> 422 bloqueado
+      const missingTokenRegister = await request(app)
+        .post('/api/beers/register')
+        .set('Authorization', `Bearer ${accessTokenA}`)
+        .send({
+          beerId: targetBeer2.id,
+          rating: 4,
+          photoBase64: makeUniqueJpegBase64('no-token'),
+        });
+      expect(missingTokenRegister.status).toBe(403);
+      expect(missingTokenRegister.body.scanTokenRequired).toBe(true);
+
+      setAntiCheatEvaluatorForTest(async () => {
+        evalCalls += 1;
+        return {
+          allowed: true,
+          es_pantalla: false,
+          tipo_detectado: 'lata',
+          confianza: 0.98,
+          motivo: 'Paso 1 OK',
+        };
+      });
+      const step1Token = await getScanToken(
+        accessTokenA,
+        targetBeer2.barcode,
+        makeUniqueJpegBase64('step1-real')
+      );
+
       setAntiCheatEvaluatorForTest(async () => {
         evalCalls += 1;
         return {
@@ -1310,7 +1429,7 @@ describe('BeerDex Backend API & Achievement Engine', () => {
           es_pantalla: true,
           tipo_detectado: 'pantalla',
           confianza: 0.94,
-          motivo: 'Pantalla detectada en foto manual',
+          motivo: 'Pantalla detectada en foto paso 2',
         };
       });
       const blockedRegister = await request(app)
@@ -1319,7 +1438,8 @@ describe('BeerDex Backend API & Achievement Engine', () => {
         .send({
           beerId: targetBeer2.id,
           rating: 4,
-          photoBase64: TINY_JPEG_BASE64,
+          photoBase64: makeUniqueJpegBase64('step2-screen'),
+          scanVerificationToken: step1Token,
         });
       expect(blockedRegister.status).toBe(422);
       expect(blockedRegister.body.antiCheatBlocked).toBe(true);
@@ -1478,7 +1598,9 @@ describe('BeerDex Backend API & Achievement Engine', () => {
           },
         ],
       };
-      const blocked = await verifyBeerFrameWithGemini({ base64: TINY_JPEG_BASE64 });
+      const blocked = await verifyBeerFrameWithGemini({
+        base64: makePaddedJpegBase64('wai-blocked'),
+      });
       expect(blocked.allowed).toBe(false);
       expect(blocked.es_pantalla).toBe(true);
       expect(blocked.tipo_detectado).toBe('pantalla');
@@ -1499,7 +1621,9 @@ describe('BeerDex Backend API & Achievement Engine', () => {
           },
         ],
       };
-      const allowed = await verifyBeerFrameWithGemini({ base64: TINY_JPEG_BASE64 });
+      const allowed = await verifyBeerFrameWithGemini({
+        base64: makePaddedJpegBase64('wai-allowed'),
+      });
       expect(allowed.allowed).toBe(true);
       expect(allowed.es_pantalla).toBe(false);
       expect(allowed.tipo_detectado).toBe('botella');
@@ -1626,13 +1750,15 @@ describe('BeerDex Backend API & Achievement Engine', () => {
     );
     expect(lagerBotellines.length).toBeGreaterThanOrEqual(2);
 
+    const regWithRelicsToken = await getScanToken(tokenTester, lagerBotellines[0].barcode);
     const regWithRelics = await request(app)
       .post('/api/beers/register')
       .set('Authorization', `Bearer ${tokenTester}`)
       .send({
         beerId: lagerBotellines[0].id,
         rating: 3,
-        photoBase64: TINY_JPEG_BASE64,
+        photoBase64: makeUniqueJpegBase64('relics-1'),
+        scanVerificationToken: regWithRelicsToken,
       });
     expect(regWithRelics.status).toBe(201);
     trackUploadUrl(regWithRelics.body.userBeer.photoUrl);
@@ -1654,13 +1780,15 @@ describe('BeerDex Backend API & Achievement Engine', () => {
     expect(clearShowcase.status).toBe(200);
     expect(clearShowcase.body.activeRelicsSummary?.activeCount).toBe(0);
 
+    const regNoRelicsToken = await getScanToken(tokenTester, lagerBotellines[1].barcode);
     const regNoRelics = await request(app)
       .post('/api/beers/register')
       .set('Authorization', `Bearer ${tokenTester}`)
       .send({
         beerId: lagerBotellines[1].id,
         rating: 3,
-        photoBase64: TINY_JPEG_BASE64,
+        photoBase64: makeUniqueJpegBase64('relics-2'),
+        scanVerificationToken: regNoRelicsToken,
       });
     expect(regNoRelics.status).toBe(201);
     trackUploadUrl(regNoRelics.body.userBeer.photoUrl);
@@ -1777,7 +1905,9 @@ describe('BeerDex Backend API & Achievement Engine', () => {
       expect(healthRes.body.antiCheat).toBe('gemini+workers-ai');
 
       process.env.NODE_ENV = 'production';
-      const result = await verifyBeerFrameWithGemini({ base64: TINY_JPEG_BASE64 });
+      const result = await verifyBeerFrameWithGemini({
+        base64: makePaddedJpegBase64('cascade'),
+      });
       expect(result.allowed).toBe(true);
       expect(result.es_pantalla).toBe(false);
       expect(result.tipo_detectado).toBe('botella');
@@ -2064,10 +2194,11 @@ describe('BeerDex Backend API & Achievement Engine', () => {
         })
         .where(eq(schema.users.id, adaptiveUserId));
 
+      const adaptiveFrame5 = makeUniqueJpegBase64('adp-5');
       const skipRes1 = await request(app)
         .post('/api/beers/verify-scan')
         .set('Authorization', `Bearer ${adaptiveToken}`)
-        .send({ code: allSeededBeers[5].barcode, frameBase64: TINY_JPEG_BASE64 });
+        .send({ code: allSeededBeers[5].barcode, frameBase64: adaptiveFrame5 });
       expect(skipRes1.status).toBe(200);
       expect(skipRes1.body.antiCheat.adaptiveSkip).toBe(true);
       expect(skipRes1.body.antiCheat.reason).toBe('trusted_skip');
@@ -2080,7 +2211,7 @@ describe('BeerDex Backend API & Achievement Engine', () => {
         .send({
           beerId: skipRes1.body.beer.id,
           rating: 5,
-          photoBase64: TINY_JPEG_BASE64,
+          photoBase64: adaptiveFrame5,
           scanVerificationToken: skipRes1.body.scanVerificationToken,
         });
       expect(regWithSkippedToken.status).toBe(201);
@@ -2091,7 +2222,7 @@ describe('BeerDex Backend API & Achievement Engine', () => {
       const skipRes2 = await request(app)
         .post('/api/beers/verify-scan')
         .set('Authorization', `Bearer ${adaptiveToken}`)
-        .send({ code: allSeededBeers[6].barcode, frameBase64: TINY_JPEG_BASE64 });
+        .send({ code: allSeededBeers[6].barcode, frameBase64: makeUniqueJpegBase64('adp-6') });
       expect(skipRes2.status).toBe(200);
       expect(skipRes2.body.antiCheat.reason).toBe('trusted_skip');
       expect(evalCalls).toBe(1);
@@ -2099,7 +2230,7 @@ describe('BeerDex Backend API & Achievement Engine', () => {
       const burstRes = await request(app)
         .post('/api/beers/verify-scan')
         .set('Authorization', `Bearer ${adaptiveToken}`)
-        .send({ code: allSeededBeers[7].barcode, frameBase64: TINY_JPEG_BASE64 });
+        .send({ code: allSeededBeers[7].barcode, frameBase64: makeUniqueJpegBase64('adp-7') });
       expect(burstRes.status).toBe(200);
       expect(burstRes.body.antiCheat.reason).toBe('burst');
       expect(burstRes.body.antiCheat.verified).toBe(true);
@@ -2115,7 +2246,7 @@ describe('BeerDex Backend API & Achievement Engine', () => {
       const sampleRes = await request(app)
         .post('/api/beers/verify-scan')
         .set('Authorization', `Bearer ${adaptiveToken}`)
-        .send({ code: allSeededBeers[8].barcode, frameBase64: TINY_JPEG_BASE64 });
+        .send({ code: allSeededBeers[8].barcode, frameBase64: makeUniqueJpegBase64('adp-8') });
       expect(sampleRes.status).toBe(200);
       expect(sampleRes.body.antiCheat.reason).toBe('random_sample');
       expect(sampleRes.body.antiCheat.verified).toBe(true);
@@ -2126,7 +2257,7 @@ describe('BeerDex Backend API & Achievement Engine', () => {
       const failWatchRes = await request(app)
         .post('/api/beers/verify-scan')
         .set('Authorization', `Bearer ${adaptiveToken}`)
-        .send({ code: allSeededBeers[9].barcode, frameBase64: TINY_JPEG_BASE64 });
+        .send({ code: allSeededBeers[9].barcode, frameBase64: makeUniqueJpegBase64('adp-9') });
       expect(failWatchRes.status).toBe(422);
       expect(evalCalls).toBe(4);
 
@@ -2153,24 +2284,41 @@ describe('BeerDex Backend API & Achievement Engine', () => {
       const watchedRes = await request(app)
         .post('/api/beers/verify-scan')
         .set('Authorization', `Bearer ${adaptiveToken}`)
-        .send({ code: allSeededBeers[9].barcode, frameBase64: TINY_JPEG_BASE64 });
+        .send({ code: allSeededBeers[9].barcode, frameBase64: makeUniqueJpegBase64('adp-9b') });
       expect(watchedRes.status).toBe(200);
       expect(watchedRes.body.antiCheat.reason).toBe('watch_active');
       expect(watchedRes.body.antiCheat.verified).toBe(true);
       expect(evalCalls).toBe(5);
 
-      // 6) Subida manual sin scanVerificationToken siempre valida la foto con IA (100 %)
+      // 6) Registro sin scanVerificationToken rechazado (403) y con token + foto diferente validado por IA (100 %)
+      const noTokRes = await request(app)
+        .post('/api/beers/register')
+        .set('Authorization', `Bearer ${adaptiveToken}`)
+        .send({
+          beerId: allSeededBeers[10].id,
+          rating: 4,
+          photoBase64: makeUniqueJpegBase64('adp-10-no-tok'),
+        });
+      expect(noTokRes.status).toBe(403);
+      expect(noTokRes.body.scanTokenRequired).toBe(true);
+
+      const step1Token10 = await getScanToken(
+        adaptiveToken,
+        allSeededBeers[10].barcode,
+        makeUniqueJpegBase64('adp-10-frame')
+      );
       const manualRes = await request(app)
         .post('/api/beers/register')
         .set('Authorization', `Bearer ${adaptiveToken}`)
         .send({
           beerId: allSeededBeers[10].id,
           rating: 4,
-          photoBase64: TINY_JPEG_BASE64,
+          photoBase64: makeUniqueJpegBase64('adp-10-photo'),
+          scanVerificationToken: step1Token10,
         });
       expect(manualRes.status).toBe(201);
       trackUploadUrl(manualRes.body.userBeer.photoUrl);
-      expect(evalCalls).toBe(6);
+      expect(evalCalls).toBe(7);
     } finally {
       setAntiCheatAdaptiveForTest(null);
       setAntiCheatRandomForTest(null);
@@ -2239,6 +2387,7 @@ describe('BeerDex Backend API & Achievement Engine', () => {
       const joinedBeers = await db
         .select({
           id: schema.beers.id,
+          barcode: schema.beers.barcode,
           name: schema.beers.name,
           abv: schema.beers.abv,
           country: schema.beers.country,
@@ -2270,13 +2419,15 @@ describe('BeerDex Backend API & Achievement Engine', () => {
       ];
 
       for (const entry of plan) {
+        const entryScanToken = await getScanToken(tok, entry.beer.barcode);
         const res = await request(app)
           .post('/api/beers/register')
           .set('Authorization', `Bearer ${tok}`)
           .send({
             beerId: entry.beer.id,
             rating: entry.rating,
-            photoBase64: TINY_JPEG_BASE64,
+            photoBase64: makeUniqueJpegBase64('ach200'),
+            scanVerificationToken: entryScanToken,
           });
         expect(res.status).toBe(201);
         trackUploadUrl(res.body.userBeer.photoUrl);
@@ -2297,6 +2448,84 @@ describe('BeerDex Backend API & Achievement Engine', () => {
       expect(unlocked.has(156)).toBe(true); // Criterio Equilibrado (1★..5★)
     } finally {
       await db.delete(schema.users).where(eq(schema.users.id, uid));
+    }
+  });
+
+  it('resuelve cervezas en Open Products Facts sin contaminar marca ni empatar con variantes Limón', async () => {
+    const origFetch = globalThis.fetch;
+    try {
+      let callIndex = 0;
+      globalThis.fetch = (async (input: string | URL) => {
+        const url = String(input);
+        callIndex += 1;
+        if (callIndex === 1) {
+          expect(url).toContain('world.openfoodfacts.org/api/v2/product/');
+          expect(url).toContain('product_type=all');
+          return {
+            ok: true,
+            json: async () => ({
+              status: 0,
+              status_verbose: 'product found with a different product type: product',
+            }),
+          } as Response;
+        }
+        expect(url).toContain('world.openproductsfacts.org/api/v2/product/');
+        return {
+          ok: true,
+          json: async () => ({
+            status: 1,
+            product: {
+              brands: 'El Aguila',
+              categories: 'Alcohol, Beer, Beverage',
+              product_name: 'Lager Especial Sin Filtrar',
+            },
+          }),
+        } as Response;
+      }) as typeof fetch;
+
+      const res1 = await resolveFromOpenFoodFacts(
+        getDb(),
+        '8411090115994',
+        ['8411090115994'],
+        { allowInTest: true }
+      );
+      expect(res1).toBeDefined();
+      expect(res1?.beer.brandName).toBe('El Águila');
+      expect([
+        'El Águila Sin Filtrar Botellín',
+        'El Águila Sin Filtrar Lata',
+      ]).toContain(res1?.beer.name);
+      expect(res1?.beer.name).not.toContain('Limón');
+      expect(res1?.needsVarietyConfirm).toBe(true);
+      expect(res1?.relatedBrandNames).toBeUndefined();
+
+      globalThis.fetch = (async (input: string | URL) => {
+        const url = String(input);
+        expect(url).toContain('product_type=all');
+        return {
+          ok: true,
+          json: async () => ({
+            status: 1,
+            product: {
+              brands: 'El Aguila',
+              categories: 'Beer',
+              product_name: 'El Aguila Sin Filtrar Lata 33cl',
+            },
+          }),
+        } as Response;
+      }) as typeof fetch;
+
+      const res2 = await resolveFromOpenFoodFacts(
+        getDb(),
+        '8411090115994',
+        ['8411090115994'],
+        { allowInTest: true }
+      );
+      expect(res2).toBeDefined();
+      expect(res2?.beer.name).toBe('El Águila Sin Filtrar Lata');
+      expect(res2?.needsVarietyConfirm).toBe(false);
+    } finally {
+      globalThis.fetch = origFetch;
     }
   });
 });

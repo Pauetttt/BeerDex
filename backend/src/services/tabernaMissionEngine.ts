@@ -6,12 +6,16 @@ import {
   NewlyUnlockedAchievement,
 } from './achievementEngine';
 import {
+  assertFrameNotReused,
   assertNotAntiCheatPenalized,
+  buildAntiCheatMessage,
+  consumeScanVerificationToken,
+  extractBase64Image,
+  issueScanVerificationToken,
+  recordScanActivity,
   resetAntiCheatFailures,
-  signScanVerificationToken,
   throwAntiCheatBlockedError,
   verifyBeerFrameWithGemini,
-  verifyScanVerificationToken,
 } from './antiCheatService';
 import {
   getScopedBrandBeers,
@@ -25,6 +29,7 @@ import {
   CATA_STYLES,
   computeLevelFromPoints,
   ESCALERA_STEPS,
+  GAME_META,
   GAME_TYPES,
   getAbvStepIndex,
   getMadridMonthKey,
@@ -1443,6 +1448,52 @@ export async function contributeBeerToMission(
     }
   }
 
+  // Feed social y avisos Push de Taberna (no bloqueantes)
+  try {
+    const { recordActivityEvent } = await import('./activityService');
+    const { sendPushToUsers } = await import('./pushService');
+    const otherMemberIds = memberIds.filter((uid) => uid !== userId);
+
+    if (levelResult.newLevel > levelResult.oldLevel) {
+      await recordActivityEvent(db, {
+        userId,
+        tabernaId,
+        eventType: 'taberna_level_up',
+        payload: {
+          tabernaName: taberna.name,
+          newLevel: levelResult.newLevel,
+        },
+      });
+      await sendPushToUsers(db, otherMemberIds, {
+        title: `¡${taberna.name} subió a Nivel ${levelResult.newLevel}!`,
+        body: `${actingUsername} impulsó a la hermandad (+${levelResult.newLevel * 100} Chapas).`,
+        url: `/tabernas/${tabernaId}`,
+        tag: `taberna-lvl-${tabernaId}-${levelResult.newLevel}`,
+      });
+    } else if (missionCompletedNow || milestonesReached.length > 0) {
+      await recordActivityEvent(db, {
+        userId,
+        tabernaId,
+        eventType: 'taberna_milestone',
+        payload: {
+          tabernaName: taberna.name,
+          milestone: milestonesReached[0] || `Progreso en ${GAME_META[mission.gameType].title}`,
+          completed: missionCompletedNow,
+        },
+      });
+      if (missionCompletedNow) {
+        await sendPushToUsers(db, otherMemberIds, {
+          title: `¡Reto completado en ${taberna.name}!`,
+          body: `${actingUsername} cerró el minijuego de este mes (+${pointsDelta} pts).`,
+          url: `/tabernas/${tabernaId}`,
+          tag: `taberna-complete-${mission.id}`,
+        });
+      }
+    }
+  } catch (err) {
+    console.error('[Taberna] Error emitiendo feed/push de misión:', err);
+  }
+
   let actingUserNewlyUnlocked: NewlyUnlockedAchievement[] = [];
   if (usersToEvaluateAchievements.size > 0) {
     for (const uid of usersToEvaluateAchievements) {
@@ -1587,79 +1638,109 @@ export async function scanForTaberna(
     }
   }
 
-  // 5) Reutilizar scanVerificationToken válido si ya superó el antitrampas; si no, verificar frame con IA
-  const hasValidScanToken = verifyScanVerificationToken(input.scanVerificationToken, {
-    userId,
-    brandId: targetBeer.brandId,
-  });
+  // 5) Exigir token de un solo uso válido (para confirmar variedad) o captura de cámara en vivo con IA
+  if (input.scanVerificationToken) {
+    const consumed = await consumeScanVerificationToken(db, input.scanVerificationToken, {
+      userId,
+      purpose: 'taberna',
+      beerId: targetBeer.id,
+      brandId: targetBeer.brandId,
+    });
+    if (!consumed.valid) {
+      throw new HttpError(
+        403,
+        'Token de escaneo de Taberna inválido, expirado o ya utilizado. Vuelve a escanear la cerveza.',
+        { scanTokenRequired: true }
+      );
+    }
+  } else {
+    if (!input.frameBase64 || !cleanCode) {
+      throw new HttpError(
+        400,
+        'Se requiere escanear el código de barras con cámara en vivo para aportar a la Taberna.',
+        { frameRequired: true }
+      );
+    }
 
-  let verifiedByAi = false;
-  if (!hasValidScanToken && input.frameBase64) {
+    const frameInfo = extractBase64Image(input.frameBase64);
+    await assertFrameNotReused(db, userId, cleanCode, frameInfo.sha256);
+
     const antiCheat = await verifyBeerFrameWithGemini({ base64: input.frameBase64 });
     if (!antiCheat.allowed) {
       await throwAntiCheatBlockedError(
         db,
         userId,
         antiCheat,
-        `Escaneo bloqueado: parece ${antiCheat.tipo_detectado || 'una pantalla o papel'}. Escanea una cerveza real.`
+        buildAntiCheatMessage(antiCheat)
       );
     }
     if (!antiCheat.skipped) {
       await resetAntiCheatFailures(db, userId);
-      verifiedByAi = true;
     }
+
+    if (resolvedByBarcode && resolvedByBarcode.needsVarietyConfirm) {
+      const [taberna] = await db
+        .select()
+        .from(schema.tabernas)
+        .where(eq(schema.tabernas.id, tabernaId));
+      const members = await db
+        .select({ userId: schema.tabernaMembers.userId })
+        .from(schema.tabernaMembers)
+        .where(eq(schema.tabernaMembers.tabernaId, tabernaId));
+      const hydrated = await hydrateMissionDto(db, mission, members.length);
+      const brandBeers = await getScopedBrandBeers(db, resolvedByBarcode);
+      const allowedBrandIds = Array.from(new Set(brandBeers.map((b) => b.brandId)));
+      const issuedToken = await issueScanVerificationToken(db, {
+        userId,
+        purpose: 'taberna',
+        allowedBrandIds,
+        allowedBeerId: null,
+        barcode: cleanCode,
+        frameSha256: frameInfo.sha256,
+      });
+
+      await recordScanActivity(db, userId);
+
+      return {
+        status: 'needs_variety_confirm',
+        message: `Hemos reconocido la marca ${resolvedByBarcode.beer.brandName}. Selecciona la variedad exacta:`,
+        scanVerificationToken: issuedToken,
+        taberna: {
+          id: taberna.id,
+          name: taberna.name,
+          level: taberna.level,
+          points: taberna.points,
+          nextLevelPoints: getNextLevelThreshold(taberna.level),
+        },
+        beer: {
+          ...resolvedByBarcode.beer,
+          abv: Number(resolvedByBarcode.beer.abv),
+        },
+        brandBeers: brandBeers.map((b) => ({
+          ...b,
+          abv: Number(b.abv),
+        })),
+        milestonesReached: [],
+        chapasEarned: 0,
+        pointsAwarded: 0,
+        levelUp: null,
+        newlyUnlocked: [],
+        mission: hydrated,
+      };
+    }
+
+    await issueScanVerificationToken(db, {
+      userId,
+      purpose: 'taberna',
+      allowedBrandIds: [targetBeer.brandId],
+      allowedBeerId: targetBeer.id,
+      barcode: cleanCode,
+      frameSha256: frameInfo.sha256,
+      markUsedImmediately: true,
+    });
   }
 
-  if (resolvedByBarcode && resolvedByBarcode.needsVarietyConfirm) {
-    const [taberna] = await db
-      .select()
-      .from(schema.tabernas)
-      .where(eq(schema.tabernas.id, tabernaId));
-    const members = await db
-      .select({ userId: schema.tabernaMembers.userId })
-      .from(schema.tabernaMembers)
-      .where(eq(schema.tabernaMembers.tabernaId, tabernaId));
-    const hydrated = await hydrateMissionDto(db, mission, members.length);
-    const brandBeers = await getScopedBrandBeers(db, resolvedByBarcode);
-    const allowedBrandIds = Array.from(new Set(brandBeers.map((b) => b.brandId)));
-    const issuedToken = hasValidScanToken
-      ? input.scanVerificationToken
-      : verifiedByAi
-        ? signScanVerificationToken({
-            userId,
-            allowedBrandIds,
-            barcode: cleanCode,
-          })
-        : undefined;
-
-    return {
-      status: 'needs_variety_confirm',
-      message: `Hemos reconocido la marca ${resolvedByBarcode.beer.brandName}. Selecciona la variedad exacta:`,
-      scanVerificationToken: issuedToken,
-      taberna: {
-        id: taberna.id,
-        name: taberna.name,
-        level: taberna.level,
-        points: taberna.points,
-        nextLevelPoints: getNextLevelThreshold(taberna.level),
-      },
-      beer: {
-        ...resolvedByBarcode.beer,
-        abv: Number(resolvedByBarcode.beer.abv),
-      },
-      brandBeers: brandBeers.map((b) => ({
-        ...b,
-        abv: Number(b.abv),
-      })),
-      milestonesReached: [],
-      chapasEarned: 0,
-      pointsAwarded: 0,
-      levelUp: null,
-      newlyUnlocked: [],
-      mission: hydrated,
-    };
-  }
-
+  await recordScanActivity(db, userId);
   return contributeBeerToMission(db, tabernaId, userId, targetBeer);
 }
 

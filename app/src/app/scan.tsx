@@ -32,7 +32,8 @@ import { WebBarcodeScanner } from '../components/WebBarcodeScanner';
 import { useAppAlert } from '../context/AlertContext';
 import { useAuth } from '../context/AuthContext';
 import { useAchievementToast } from '../context/ToastContext';
-import { ApiError, beerdexApi } from '../services/api';
+import { ApiError, beerdexApi, isNetworkOrServerError } from '../services/api';
+import { enqueueOfflineScan } from '../services/offlineQueue';
 import {
   COLORS,
   FONTS,
@@ -131,8 +132,12 @@ export default function ScanRegisterScreen() {
   const [needsVarietyConfirm, setNeedsVarietyConfirm] = useState(false);
   const [showVarietyPicker, setShowVarietyPicker] = useState(false);
   const [varietySearch, setVarietySearch] = useState('');
+  const [varietyBrandFilter, setVarietyBrandFilter] = useState<string | null>(null);
   const [capturedPhotoUri, setCapturedPhotoUri] = useState<string | null>(null);
+  const [capturedFrameBase64, setCapturedFrameBase64] = useState<string | null>(null);
   const [rating, setRating] = useState<number>(0);
+  const [tastingNotes, setTastingNotes] = useState<string>('');
+  const [offlineQueuedMode, setOfflineQueuedMode] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [scanVerificationToken, setScanVerificationToken] = useState<string | null>(null);
   const [verifyingWithAi, setVerifyingWithAi] = useState(false);
@@ -189,14 +194,26 @@ export default function ScanRegisterScreen() {
       setShowSuggestForm(false);
       setSugSent(false);
       setVarietySearch('');
+      setVarietyBrandFilter(null);
       setScanVerificationToken(null);
       setAntiCheatInfo(null);
+      setOfflineQueuedMode(false);
+      setCapturedFrameBase64(capturedFrameBase64 ?? null);
       setVerifyingWithAi(Boolean(capturedFrameBase64));
       setStep('validating');
       setBarcodeError('');
 
       if (fromCamera && Platform.OS !== 'web') {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      }
+
+      if (offlineMode) {
+        setValidatedBeer(null);
+        setBrandBeersList([]);
+        setOfflineQueuedMode(true);
+        setVerifyingWithAi(false);
+        setStep('photo');
+        return;
       }
 
       try {
@@ -224,6 +241,18 @@ export default function ScanRegisterScreen() {
             err.data?.antiCheatPenaltyActive)
         ) {
           triggerAntiCheatBlock(err, capturedFrameBase64);
+          return;
+        }
+        if (err instanceof ApiError && err.data?.antiCheatUnavailable) {
+          setBarcodeError(err.message);
+          setStep('barcode_error');
+          return;
+        }
+        if (isNetworkOrServerError(err)) {
+          setValidatedBeer(null);
+          setBrandBeersList([]);
+          setOfflineQueuedMode(true);
+          setStep('photo');
           return;
         }
         if (err instanceof ApiError && err.status === 404) {
@@ -260,15 +289,28 @@ export default function ScanRegisterScreen() {
 
     scanLockRef.current = true;
     let capturedFrameBase64: string | undefined;
-    try {
-      const snap = await cameraRef.current?.takePictureAsync({
-        quality: 0.5,
-      });
-      if (snap?.uri) {
-        capturedFrameBase64 = await compressAntiCheatFrame(snap.uri);
+    for (let attempt = 0; attempt < 2 && !capturedFrameBase64; attempt += 1) {
+      try {
+        const snap = await cameraRef.current?.takePictureAsync({
+          quality: 0.5,
+        });
+        if (snap?.uri) {
+          capturedFrameBase64 = await compressAntiCheatFrame(snap.uri);
+        }
+      } catch {
+        // Reintentar una vez tras breve espera si la cámara aún estaba decodificando
       }
-    } catch {
-      // Continuar de forma segura si un dispositivo no permite captura simultánea
+      if (!capturedFrameBase64 && attempt === 0) {
+        await new Promise((r) => setTimeout(r, 180));
+      }
+    }
+    if (!capturedFrameBase64) {
+      setLastScannedCode(result.data.trim());
+      setBarcodeError(
+        'No pudimos capturar el fotograma de verificación de la cámara. Vuelve a enfocar el código de barras.'
+      );
+      setStep('barcode_error');
+      return;
     }
     void validateCode(result.data, true, capturedFrameBase64);
   };
@@ -296,8 +338,12 @@ export default function ScanRegisterScreen() {
     setNeedsVarietyConfirm(false);
     setShowVarietyPicker(false);
     setVarietySearch('');
+    setVarietyBrandFilter(null);
     setCapturedPhotoUri(null);
+    setCapturedFrameBase64(null);
+    setOfflineQueuedMode(false);
     setRating(0);
+    setTastingNotes('');
     setBarcodeError('');
     setBarcodeNotFound(false);
     setScanVerificationToken(null);
@@ -346,7 +392,7 @@ export default function ScanRegisterScreen() {
   };
 
   const handleRegisterBeer = async () => {
-    if (!validatedBeer || !capturedPhotoUri) return;
+    if ((!validatedBeer && !offlineQueuedMode) || !capturedPhotoUri) return;
     if (rating < 1 || rating > 5) {
       showAlert(
         'Valoración obligatoria',
@@ -356,13 +402,43 @@ export default function ScanRegisterScreen() {
     }
 
     setSubmitting(true);
+    const notePayload = tastingNotes.trim() || undefined;
+    const clientRequestId = `scan_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    let compressedPhotoBase64: string | undefined;
+
     try {
       // Compresión obligatoria: ancho máx 600px, JPEG calidad 0.7
       const compressed = await compressBeerPhoto(capturedPhotoUri);
+      compressedPhotoBase64 = compressed.base64;
+
+      if (offlineQueuedMode || offlineMode || !validatedBeer) {
+        await enqueueOfflineScan({
+          target: 'personal',
+          localId: clientRequestId,
+          beerId: validatedBeer?.id,
+          beerName: validatedBeer?.name || `Código ${lastScannedCode || 'escaneado'}`,
+          code: lastScannedCode || undefined,
+          rating,
+          tastingNotes: notePayload,
+          photoBase64: compressed.base64,
+          frameBase64: capturedFrameBase64 ?? undefined,
+          scannedViaPack,
+          scanVerificationToken: scanVerificationToken ?? undefined,
+        });
+        showAlert(
+          'Guardado en cola offline',
+          'Tu registro y tu foto están guardados de forma segura. Se enviarán automáticamente en cuanto recuperes la conexión.'
+        );
+        handleResetToScan();
+        router.replace('/menu');
+        return;
+      }
 
       const res = await beerdexApi.registerBeer({
         beerId: validatedBeer.id,
         rating,
+        tastingNotes: notePayload ?? null,
+        clientRequestId,
         photoBase64: compressed.base64,
         photoUri: compressed.uri,
         scannedViaPack,
@@ -404,12 +480,46 @@ export default function ScanRegisterScreen() {
     } catch (err) {
       if (
         err instanceof ApiError &&
+        err.status === 403 &&
+        err.data?.scanTokenRequired
+      ) {
+        showAlert(
+          'Verificación caducada',
+          'Vuelve a escanear el código de barras en vivo para registrar esta cerveza.'
+        );
+        handleResetToScan();
+        return;
+      }
+      if (
+        err instanceof ApiError &&
         (err.status === 422 || err.status === 429) &&
         (err.data?.antiCheatBlocked ||
           err.data?.es_pantalla ||
           err.data?.antiCheatPenaltyActive)
       ) {
         triggerAntiCheatBlock(err, capturedPhotoUri);
+        return;
+      }
+      if (isNetworkOrServerError(err) && compressedPhotoBase64) {
+        await enqueueOfflineScan({
+          target: 'personal',
+          localId: clientRequestId,
+          beerId: validatedBeer?.id,
+          beerName: validatedBeer?.name || `Código ${lastScannedCode || 'escaneado'}`,
+          code: lastScannedCode || undefined,
+          rating,
+          tastingNotes: notePayload,
+          photoBase64: compressedPhotoBase64,
+          frameBase64: capturedFrameBase64 ?? undefined,
+          scannedViaPack,
+          scanVerificationToken: scanVerificationToken ?? undefined,
+        });
+        showAlert(
+          'Conexión perdida: guardado offline',
+          'Tu cerveza quedó en la cola pendiente y se sincronizará automáticamente al recuperar internet.'
+        );
+        handleResetToScan();
+        router.replace('/menu');
         return;
       }
       showAlert(
@@ -499,21 +609,24 @@ export default function ScanRegisterScreen() {
         </View>
 
         {offlineMode ? (
-          <View style={styles.statusCard}>
-            <Ionicons name="cloud-offline-outline" size={50} color={COLORS.amberBright} />
-            <Text style={styles.statusTitle}>Modo lectura sin conexión</Text>
-            <Text style={styles.subtitle}>
-              Sin conexión: escanear y registrar cervezas requiere internet para validar el catálogo y la foto.
-            </Text>
+          <View style={styles.offlineBanner}>
+            <Ionicons name="cloud-offline-outline" size={20} color={COLORS.amberBright} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.offlineBannerTitle}>Modo sin conexión activo</Text>
+              <Text style={styles.offlineBannerSub}>
+                Puedes escanear y fotografiar igual: el registro se guardará en tu cola offline para validarse al conectar.
+              </Text>
+            </View>
             <Pressable
               onPress={() => void refreshMe({ force: true })}
-              style={styles.primaryBtn}
+              style={styles.offlineRetryBtn}
             >
-              <Ionicons name="refresh" size={18} color={COLORS.bg} />
-              <Text style={styles.primaryBtnText}>Comprobar conexión</Text>
+              <Ionicons name="refresh" size={16} color={COLORS.amberBright} />
             </Pressable>
           </View>
-        ) : step === 'scan' ? (
+        ) : null}
+
+        {step === 'scan' ? (
           <View style={styles.card}>
             <Text style={styles.title}>Escanea el código de barras</Text>
             <Text style={styles.subtitle}>
@@ -737,58 +850,159 @@ export default function ScanRegisterScreen() {
           </View>
         ) : null}
 
-        {step === 'photo' && validatedBeer ? (
-          <View style={styles.card}>
-            <View style={styles.foundBanner}>
-              <Ionicons name="checkmark-circle" size={22} color={COLORS.success} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.foundName}>{validatedBeer.name}</Text>
-                <Text style={styles.foundMeta}>
-                  {validatedBeer.brandName} · {FORMAT_LABELS[validatedBeer.format]} ·{' '}
-                  {validatedBeer.abv.toFixed(1)}% · {validatedBeer.style}
-                </Text>
-              </View>
-              {brandBeersList.length > 1 ? (
-                <Pressable
-                  onPress={() => setShowVarietyPicker((v) => !v)}
-                  style={styles.switchVarietyBtn}
-                >
+        {step === 'photo' && (validatedBeer || offlineQueuedMode) ? (() => {
+          const uniqueBrandNames = Array.from(
+            new Set(brandBeersList.map((b) => b.brandName))
+          );
+          const hasMultipleBrands = uniqueBrandNames.length > 1;
+          const normQuery = varietySearch
+            .trim()
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '');
+          const filteredBrandBeers = brandBeersList.filter((b) => {
+            if (varietyBrandFilter && b.brandName !== varietyBrandFilter) {
+              return false;
+            }
+            if (!normQuery) return true;
+            const hay = `${b.name} ${b.brandName}`
+              .toLowerCase()
+              .normalize('NFD')
+              .replace(/[\u0300-\u036f]/g, '');
+            return hay.includes(normQuery);
+          });
+
+          return (
+            <View style={styles.card}>
+              {validatedBeer ? (
+                needsVarietyConfirm ? (
+                  <View style={styles.foundBannerPending}>
+                    <Ionicons
+                      name="help-circle"
+                      size={22}
+                      color={COLORS.amberBright}
+                    />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.foundName}>
+                        {hasMultipleBrands
+                          ? 'Fabricante reconocido · Elige tu cerveza'
+                          : `Marca reconocida: ${validatedBeer.brandName}`}
+                      </Text>
+                      <Text style={styles.foundMeta}>
+                        {hasMultipleBrands
+                          ? `Código ${lastScannedCode} compartido por ${uniqueBrandNames.join(', ')}. Selecciona la marca y cerveza exacta.`
+                          : `Código ${lastScannedCode} · Confirma la variedad y formato exactos antes de hacer la foto.`}
+                      </Text>
+                    </View>
+                  </View>
+                ) : (
+                  <View style={styles.foundBanner}>
+                    <Ionicons
+                      name="checkmark-circle"
+                      size={22}
+                      color={COLORS.success}
+                    />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.foundName}>{validatedBeer.name}</Text>
+                      <Text style={styles.foundMeta}>
+                        {validatedBeer.brandName} ·{' '}
+                        {FORMAT_LABELS[validatedBeer.format]} ·{' '}
+                        {validatedBeer.abv.toFixed(1)}% · {validatedBeer.style}
+                      </Text>
+                    </View>
+                    {brandBeersList.length > 1 ? (
+                      <Pressable
+                        onPress={() => setShowVarietyPicker((v) => !v)}
+                        style={styles.switchVarietyBtn}
+                      >
+                        <Ionicons
+                          name={showVarietyPicker ? 'chevron-up' : 'swap-horizontal'}
+                          size={15}
+                          color={COLORS.amberBright}
+                        />
+                        <Text style={styles.switchVarietyBtnText}>
+                          {showVarietyPicker ? 'Cerrar' : 'Cambiar'}
+                        </Text>
+                      </Pressable>
+                    ) : null}
+                  </View>
+                )
+              ) : (
+                <View style={styles.foundBanner}>
                   <Ionicons
-                    name={showVarietyPicker ? 'chevron-up' : 'swap-horizontal'}
-                    size={15}
+                    name="cloud-offline-outline"
+                    size={22}
                     color={COLORS.amberBright}
                   />
-                  <Text style={styles.switchVarietyBtnText}>
-                    {showVarietyPicker ? 'Cerrar' : 'Cambiar'}
-                  </Text>
-                </Pressable>
-              ) : null}
-            </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.foundName}>Código {lastScannedCode}</Text>
+                    <Text style={styles.foundMeta}>
+                      Captura sin red · Se validará automáticamente al sincronizar
+                    </Text>
+                  </View>
+                </View>
+              )}
 
-            {showVarietyPicker && brandBeersList.length > 1 ? (() => {
-              const hasMultipleBrands =
-                new Set(brandBeersList.map((b) => b.brandName)).size > 1;
-              const normQuery = varietySearch
-                .trim()
-                .toLowerCase()
-                .normalize('NFD')
-                .replace(/[\u0300-\u036f]/g, '');
-              const filteredBrandBeers = normQuery
-                ? brandBeersList.filter((b) => {
-                    const hay = `${b.name} ${b.brandName}`
-                      .toLowerCase()
-                      .normalize('NFD')
-                      .replace(/[\u0300-\u036f]/g, '');
-                    return hay.includes(normQuery);
-                  })
-                : brandBeersList;
-              return (
+              {showVarietyPicker && brandBeersList.length > 1 ? (
                 <View style={styles.varietyPickerBox}>
                   <Text style={styles.varietyPickerTitle}>
-                    {needsVarietyConfirm
-                      ? `Confirma qué variedad o formato de ${validatedBeer.brandName} has escaneado:`
-                      : `¿Es otra variedad o formato de ${validatedBeer.brandName}? Elígela aquí:`}
+                    {needsVarietyConfirm && hasMultipleBrands
+                      ? 'Selecciona primero la marca o busca la cerveza que estás escaneando:'
+                      : needsVarietyConfirm
+                        ? `Confirma qué variedad o formato de ${validatedBeer?.brandName ?? ''} has escaneado:`
+                        : `¿Es otra variedad o formato de ${validatedBeer?.brandName ?? ''}? Elígela aquí:`}
                   </Text>
+                  {hasMultipleBrands ? (
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      style={styles.brandChipsScroll}
+                      contentContainerStyle={styles.brandChipsRow}
+                    >
+                      <Pressable
+                        onPress={() => setVarietyBrandFilter(null)}
+                        style={[
+                          styles.brandChip,
+                          !varietyBrandFilter && styles.brandChipActive,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.brandChipText,
+                            !varietyBrandFilter && styles.brandChipTextActive,
+                          ]}
+                        >
+                          Todas ({brandBeersList.length})
+                        </Text>
+                      </Pressable>
+                      {uniqueBrandNames.map((brand) => {
+                        const active = varietyBrandFilter === brand;
+                        return (
+                          <Pressable
+                            key={brand}
+                            onPress={() =>
+                              setVarietyBrandFilter((prev) =>
+                                prev === brand ? null : brand
+                              )
+                            }
+                            style={[
+                              styles.brandChip,
+                              active && styles.brandChipActive,
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.brandChipText,
+                                active && styles.brandChipTextActive,
+                              ]}
+                            >
+                              {brand}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </ScrollView>
+                  ) : null}
                   {brandBeersList.length > 10 ? (
                     <TextInput
                       value={varietySearch}
@@ -803,7 +1017,9 @@ export default function ScanRegisterScreen() {
                     nestedScrollEnabled
                   >
                     {filteredBrandBeers.map((item) => {
-                      const isSelected = item.id === validatedBeer.id;
+                      const isSelected =
+                        !(needsVarietyConfirm && hasMultipleBrands) &&
+                        item.id === validatedBeer?.id;
                       const isRegistered = Boolean(item.alreadyRegistered);
                       return (
                         <Pressable
@@ -814,6 +1030,7 @@ export default function ScanRegisterScreen() {
                             setNeedsVarietyConfirm(false);
                             setShowVarietyPicker(false);
                             setVarietySearch('');
+                            setVarietyBrandFilter(null);
                           }}
                           style={[
                             styles.varietyOptionRow,
@@ -852,66 +1069,76 @@ export default function ScanRegisterScreen() {
                     })}
                   </ScrollView>
                 </View>
-              );
-            })() : null}
+              ) : null}
 
-            <Text style={styles.title}>Haz tu foto personal</Text>
-            <Text style={styles.subtitle}>
-              Inmortaliza esta cerveza con una foto libre para tu carta de BeerDex.
-            </Text>
+              {!needsVarietyConfirm ? (
+                <>
+                  <Text style={styles.title}>Haz tu foto personal</Text>
+                  <Text style={styles.subtitle}>
+                    Inmortaliza esta cerveza con una foto libre para tu carta de BeerDex.
+                  </Text>
 
-            {Platform.OS === 'web' ? (
-              <WebBarcodeScanner
-                mode="photo"
-                onPhotoCaptured={handleWebPhotoCaptured}
-              />
-            ) : nativePermissionGate ? (
-              nativePermissionGate
-            ) : (
-              <>
-                <View style={styles.nativeCamBox}>
-                  <CameraView
-                    ref={cameraRef}
-                    style={styles.nativeCamera}
-                    facing="back"
-                    enableTorch={torchOn}
-                  />
-                  <Pressable
-                    onPress={() => setTorchOn((v) => !v)}
-                    style={[styles.torchBtn, torchOn && styles.torchBtnActive]}
-                  >
-                    <Ionicons
-                      name={torchOn ? 'flashlight' : 'flashlight-outline'}
-                      size={18}
-                      color={torchOn ? COLORS.bg : COLORS.text}
+                  {Platform.OS === 'web' ? (
+                    <WebBarcodeScanner
+                      mode="photo"
+                      onPhotoCaptured={handleWebPhotoCaptured}
                     />
-                    <Text
-                      style={[
-                        styles.torchText,
-                        torchOn && styles.torchTextActive,
-                      ]}
-                    >
-                      Linterna
-                    </Text>
-                  </Pressable>
-                </View>
-                <Pressable onPress={handleNativeTakePhoto} style={styles.primaryBtn}>
-                  <Ionicons name="camera" size={20} color={COLORS.bg} />
-                  <Text style={styles.primaryBtnText}>Capturar foto</Text>
-                </Pressable>
-              </>
-            )}
+                  ) : nativePermissionGate ? (
+                    nativePermissionGate
+                  ) : (
+                    <>
+                      <View style={styles.nativeCamBox}>
+                        <CameraView
+                          ref={cameraRef}
+                          style={styles.nativeCamera}
+                          facing="back"
+                          enableTorch={torchOn}
+                        />
+                        <Pressable
+                          onPress={() => setTorchOn((v) => !v)}
+                          style={[styles.torchBtn, torchOn && styles.torchBtnActive]}
+                        >
+                          <Ionicons
+                            name={torchOn ? 'flashlight' : 'flashlight-outline'}
+                            size={18}
+                            color={torchOn ? COLORS.bg : COLORS.text}
+                          />
+                          <Text
+                            style={[
+                              styles.torchText,
+                              torchOn && styles.torchTextActive,
+                            ]}
+                          >
+                            Linterna
+                          </Text>
+                        </Pressable>
+                      </View>
+                      <Pressable onPress={handleNativeTakePhoto} style={styles.primaryBtn}>
+                        <Ionicons name="camera" size={20} color={COLORS.bg} />
+                        <Text style={styles.primaryBtnText}>Capturar foto</Text>
+                      </Pressable>
+                    </>
+                  )}
+                </>
+              ) : null}
 
-            <Pressable onPress={handleResetToScan} style={styles.secondaryBtn}>
-              <Text style={styles.secondaryBtnText}>Escanear otra cerveza</Text>
-            </Pressable>
-          </View>
-        ) : null}
+              <Pressable onPress={handleResetToScan} style={styles.secondaryBtn}>
+                <Text style={styles.secondaryBtnText}>Escanear otra cerveza</Text>
+              </Pressable>
+            </View>
+          );
+        })() : null}
 
-        {step === 'preview' && validatedBeer && capturedPhotoUri ? (
+        {step === 'preview' && (validatedBeer || offlineQueuedMode) && capturedPhotoUri ? (
           <View style={styles.card}>
-            <Text style={styles.title}>Previsualización y valoración</Text>
-            <Text style={styles.foundName}>{validatedBeer.name}</Text>
+            <Text style={styles.title}>
+              {offlineQueuedMode
+                ? 'Guardar escaneo sin conexión'
+                : 'Previsualización y valoración'}
+            </Text>
+            <Text style={styles.foundName}>
+              {validatedBeer?.name ?? `Código ${lastScannedCode}`}
+            </Text>
 
             <View style={styles.previewBox}>
               <Image
@@ -938,6 +1165,42 @@ export default function ScanRegisterScreen() {
               </Text>
             </View>
 
+            <View style={styles.notesBox}>
+              <View style={styles.notesHeaderRow}>
+                <Text style={styles.ratingLabel}>Nota de cata (opcional)</Text>
+                <Text style={styles.notesCounter}>{tastingNotes.length}/280</Text>
+              </View>
+              <TextInput
+                value={tastingNotes}
+                onChangeText={(txt) => setTastingNotes(txt.slice(0, 280))}
+                placeholder="Ej: Muy fría, espuma cremosa y final ligeramente amargo..."
+                placeholderTextColor={COLORS.textMuted}
+                multiline
+                maxLength={280}
+                style={styles.notesInput}
+              />
+              <View style={styles.notesChipsRow}>
+                {['Muy fresca', 'Amargor marcado', 'Tostada / dulce', 'Ideal de bar'].map(
+                  (chip) => (
+                    <Pressable
+                      key={chip}
+                      onPress={() =>
+                        setTastingNotes((prev) => {
+                          const base = prev.trim();
+                          if (!base) return chip;
+                          if (base.toLowerCase().includes(chip.toLowerCase())) return prev;
+                          return `${base}, ${chip}`.slice(0, 280);
+                        })
+                      }
+                      style={styles.notesChip}
+                    >
+                      <Text style={styles.notesChipText}>+ {chip}</Text>
+                    </Pressable>
+                  )
+                )}
+              </View>
+            </View>
+
             <Pressable
               onPress={handleRegisterBeer}
               disabled={submitting || rating === 0}
@@ -956,7 +1219,11 @@ export default function ScanRegisterScreen() {
                 {submitting ? (
                   <ActivityIndicator color={COLORS.bg} />
                 ) : (
-                  <Text style={styles.primaryBtnText}>Registrar en BeerDex</Text>
+                  <Text style={styles.primaryBtnText}>
+                    {offlineQueuedMode || offlineMode
+                      ? 'Guardar en cola offline'
+                      : 'Registrar en BeerDex'}
+                  </Text>
                 )}
               </LinearGradient>
             </Pressable>
@@ -1393,6 +1660,46 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.md,
     padding: SPACING.md,
   },
+  foundBannerPending: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    backgroundColor: COLORS.amberBg,
+    borderWidth: 1,
+    borderColor: COLORS.amber,
+    borderRadius: RADIUS.md,
+    padding: SPACING.md,
+  },
+  brandChipsScroll: {
+    maxHeight: 38,
+  },
+  brandChipsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 2,
+  },
+  brandChip: {
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.pill,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+  },
+  brandChipActive: {
+    backgroundColor: COLORS.amberBg,
+    borderColor: COLORS.amberBright,
+  },
+  brandChipText: {
+    color: COLORS.textSecondary,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  brandChipTextActive: {
+    color: COLORS.amberBright,
+    fontWeight: '900',
+  },
   foundName: {
     color: COLORS.amberBright,
     fontSize: 16,
@@ -1555,6 +1862,87 @@ const styles = StyleSheet.create({
   secondaryBtnText: {
     color: COLORS.textSecondary,
     fontSize: 14,
+    fontWeight: '700',
+  },
+  offlineBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: 'rgba(245, 158, 11, 0.12)',
+    borderWidth: 1,
+    borderColor: COLORS.amber,
+    borderRadius: RADIUS.lg,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm + 2,
+  },
+  offlineBannerTitle: {
+    color: COLORS.amberBright,
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  offlineBannerSub: {
+    color: COLORS.textSecondary,
+    fontSize: 11.5,
+    lineHeight: 16,
+    marginTop: 2,
+  },
+  offlineRetryBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: COLORS.elevated,
+    borderWidth: 1,
+    borderColor: COLORS.borderGold,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  notesBox: {
+    gap: SPACING.xs + 2,
+    backgroundColor: COLORS.elevated,
+    borderRadius: RADIUS.lg,
+    padding: SPACING.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  notesHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  notesCounter: {
+    color: COLORS.textMuted,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  notesInput: {
+    minHeight: 72,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.borderStrong,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    color: COLORS.text,
+    fontSize: 13,
+    textAlignVertical: 'top',
+  },
+  notesChipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 2,
+  },
+  notesChip: {
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.borderGold,
+    borderRadius: RADIUS.pill,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+  },
+  notesChipText: {
+    color: COLORS.amberBright,
+    fontSize: 11,
     fontWeight: '700',
   },
 });

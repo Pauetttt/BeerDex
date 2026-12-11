@@ -2933,6 +2933,7 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "barcode": "8410590111017",
         "extraBarcodes": [
           "8410590111086",
+          "8411090101393",
           "8411090115161"
         ],
         "shortHistory": "Cerveza turbia inspirada en recetas de 1900 que conserva sus levaduras en suspensión; gírala suavemente antes de abrir para despertar aromas.",
@@ -2946,6 +2947,8 @@ export const BRANDS_SEED: BrandSeedInput[] = [
         "barcode": "8410590111031",
         "extraBarcodes": [
           "8410590111109",
+          "8411090115116",
+          "8411090115277",
           "8411090174144"
         ],
         "shortHistory": "Versión en lata de El Águila Sin Filtrar, conservando la intensidad maltosa, frescura de levadura viva y amargor suave listos para cualquier ocasión.",
