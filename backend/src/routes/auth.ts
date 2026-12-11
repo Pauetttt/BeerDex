@@ -9,6 +9,10 @@ import { authLoginLimiter, authRecoveryLimiter } from '../middleware/rateLimiter
 import { ensureUserAchievements } from '../services/achievementEngine';
 import { assertDbRateLimit, extractClientIpKey } from '../services/dbRateLimitService';
 import { sendPasswordRecoveryEmail } from '../services/emailService';
+import {
+  createAndSendVerificationCode,
+  verifyAndConsumeCode,
+} from '../services/emailVerificationService';
 import { getFullUserProfile } from '../services/profileService';
 import { asyncHandler, HttpError } from '../utils/httpError';
 import { generateInviteCode } from '../utils/inviteCodes';
@@ -16,7 +20,7 @@ import { hashPassword, verifyPassword } from '../utils/password';
 
 const router = Router();
 
-const registerSchema = z.object({
+const registerBaseSchema = z.object({
   email: z.string().trim().email('Correo electrónico no válido.'),
   username: z
     .string()
@@ -31,6 +35,14 @@ const registerSchema = z.object({
     .string()
     .min(6, 'La contraseña debe tener al menos 6 caracteres.')
     .max(100, 'La contraseña es demasiado larga.'),
+});
+
+const registerSchema = registerBaseSchema.extend({
+  verificationCode: z
+    .string()
+    .trim()
+    .regex(/^\d{4}$/, 'Introduce el código de verificación de 4 cifras enviado a tu correo.'),
+  verificationId: z.string().uuid().optional(),
 });
 
 const loginSchema = z.object({
@@ -92,6 +104,84 @@ async function issueTokens(userId: string): Promise<{
 }
 
 router.post(
+  '/register/request-code',
+  authLoginLimiter,
+  asyncHandler(async (req, res) => {
+    const parsed = registerBaseSchema.safeParse(req.body);
+    if (!parsed.success) {
+      throw new HttpError(400, parsed.error.issues[0]?.message || 'Datos inválidos.');
+    }
+
+    const db = getDb();
+    const email = parsed.data.email.toLowerCase();
+    const username = parsed.data.username;
+
+    await assertDbRateLimit(db, {
+      scope: 'email_verify_send_ip',
+      subjectKey: extractClientIpKey(req),
+      req,
+      rules: [
+        {
+          limit: 5,
+          windowMs: 60 * 60 * 1000,
+          message: 'Demasiados envíos de código desde esta red. Inténtalo en una hora.',
+        },
+        {
+          limit: 10,
+          windowMs: 24 * 60 * 60 * 1000,
+          message: 'Límite diario de envíos alcanzado desde esta red.',
+        },
+      ],
+    });
+
+    await assertDbRateLimit(db, {
+      scope: 'email_verify_send_email',
+      subjectKey: sha256(email).slice(0, 32),
+      req,
+      rules: [
+        {
+          limit: 3,
+          windowMs: 10 * 60 * 1000,
+          message: 'Has pedido demasiados códigos para este correo. Espera unos minutos.',
+        },
+      ],
+    });
+
+    const [existingEmail] = await db
+      .select({ id: schema.users.id })
+      .from(schema.users)
+      .where(sql`LOWER(${schema.users.email}) = LOWER(${email})`);
+    if (existingEmail) {
+      throw new HttpError(409, 'Este correo electrónico ya está registrado.');
+    }
+
+    const [existingUsername] = await db
+      .select({ id: schema.users.id })
+      .from(schema.users)
+      .where(sql`LOWER(${schema.users.username}) = LOWER(${username})`);
+    if (existingUsername) {
+      throw new HttpError(409, 'Este nombre de usuario ya está en uso.');
+    }
+
+    const sent = await createAndSendVerificationCode(db, {
+      purpose: 'register',
+      email,
+      username,
+    });
+
+    res.status(200).json({
+      ok: true,
+      sent: true,
+      verificationId: sent.verificationId,
+      email: sent.email,
+      expiresInSeconds: sent.expiresInSeconds,
+      message: `Hemos enviado un código de 4 cifras a ${sent.email} desde ${env.gmail.user}.`,
+      ...(sent.devCode ? { devCode: sent.devCode } : {}),
+    });
+  })
+);
+
+router.post(
   '/register',
   authLoginLimiter,
   asyncHandler(async (req, res) => {
@@ -137,6 +227,13 @@ router.post(
       throw new HttpError(409, 'Este nombre de usuario ya está en uso.');
     }
 
+    await verifyAndConsumeCode(db, {
+      purpose: 'register',
+      email,
+      code: parsed.data.verificationCode,
+      verificationId: parsed.data.verificationId,
+    });
+
     const passwordHash = await hashPassword(parsed.data.password);
 
     const [createdUser] = await db
@@ -149,6 +246,8 @@ router.post(
         equippedTitleId: 1,
         chapasBackfilled: true,
         friendInviteCode: generateInviteCode(8),
+        isVerificada: true,
+        verificationDeadline: null,
       })
       .returning();
 

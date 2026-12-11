@@ -12,6 +12,7 @@ import { closeDb, getDb, initDb, schema } from '../src/db';
 import { isValidEan13, seedDatabase } from '../src/db/seedData';
 import { setAntiCheatEvaluatorForTest } from '../src/services/antiCheatService';
 import { buildRecoveryEmailHtml, escapeHtml } from '../src/services/emailService';
+import { registerVerifiedTestUser } from './helpers/authTestHelper';
 
 const TINY_JPEG_BASE64 =
   'data:image/jpeg;base64,' +
@@ -62,7 +63,7 @@ describe('BeerDex Fase 4 — Atlas, Stats, Social Feed, QR, Muro, Push, Offline 
     await seedDatabase(db);
     allBeers = await db.select().from(schema.beers);
 
-    const regA = await request(app).post('/api/auth/register').send({
+    const regA = await registerVerifiedTestUser({
       email: 'f4_admin@beerdex.app',
       username: 'Fase4Admin',
       password: 'password123',
@@ -78,7 +79,7 @@ describe('BeerDex Fase 4 — Atlas, Stats, Social Feed, QR, Muro, Push, Offline 
       .set({ isAdmin: true, chapas: 500 })
       .where(eq(schema.users.id, adminId));
 
-    const regB = await request(app).post('/api/auth/register').send({
+    const regB = await registerVerifiedTestUser({
       email: 'f4_user@beerdex.app',
       username: 'Fase4Colega',
       password: 'password123',
@@ -88,7 +89,7 @@ describe('BeerDex Fase 4 — Atlas, Stats, Social Feed, QR, Muro, Push, Offline 
     userId = regB.body.user.id;
     await db.update(schema.users).set({ chapas: 500 }).where(eq(schema.users.id, userId));
 
-    const regC = await request(app).post('/api/auth/register').send({
+    const regC = await registerVerifiedTestUser({
       email: 'f4_stranger@beerdex.app',
       username: 'Fase4Extrano',
       password: 'password123',

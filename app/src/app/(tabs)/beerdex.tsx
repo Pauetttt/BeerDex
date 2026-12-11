@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { BeerCard } from '../../components/BeerCard';
 import { BrandLogo } from '../../components/BrandLogo';
+import { useAppAlert } from '../../context/AlertContext';
 import { useAuth } from '../../context/AuthContext';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useAchievementToast } from '../../context/ToastContext';
@@ -226,6 +227,7 @@ export default function BeerDexScreen() {
   const { country: countryParam, brandId: brandIdParam, filter: filterParam } =
     useLocalSearchParams<{ country?: string; brandId?: string; filter?: string }>();
   const { user, meProfile, offlineMode, refreshMe } = useAuth();
+  const { showConfirm } = useAppAlert();
   const theme = useAppTheme();
   const { showAchievements } = useAchievementToast();
 
@@ -671,7 +673,18 @@ export default function BeerDexScreen() {
 
         {/* Botón superior destacado Registrar Cerveza */}
         <Pressable
-          onPress={() => router.push('/scan')}
+          onPress={() => {
+            if (user?.isVerificada === false && user?.verificationExpired) {
+              showConfirm(
+                'Verificación obligatoria',
+                'Debes de verificar tu cuenta primero. Ves a ajustes -> perfil -> verificar correo',
+                () => router.push('/profile'),
+                { confirmText: 'Ir a Perfil', cancelText: 'Cerrar' }
+              );
+              return;
+            }
+            router.push('/scan');
+          }}
           style={({ pressed }) => [pressed && styles.pressed]}
         >
           <LinearGradient

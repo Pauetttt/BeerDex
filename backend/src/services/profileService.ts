@@ -8,6 +8,7 @@ import {
   getCachedIcons,
   getCachedTitles,
 } from './catalogCache';
+import { computeEmailVerificationStatus } from './emailVerificationService';
 import {
   ActiveRelicsSummaryDto,
   buildActiveRelicsSummary,
@@ -446,6 +447,7 @@ export async function getFullUserProfile(
     .filter((item): item is NonNullable<typeof item> => item !== null);
   const activeRelicsSummary: ActiveRelicsSummaryDto =
     buildActiveRelicsSummary(activeRelicInstances);
+  const verificationStatus = computeEmailVerificationStatus(user);
 
   return {
     user: {
@@ -470,6 +472,10 @@ export async function getFullUserProfile(
       friendInviteCode: user.friendInviteCode ?? null,
       pushEnabled: user.pushEnabled,
       isAdmin: user.isAdmin,
+      isVerificada: verificationStatus.isVerificada,
+      verificationDeadline: verificationStatus.verificationDeadline,
+      verificationExpired: verificationStatus.verificationExpired,
+      verificationDaysLeft: verificationStatus.verificationDaysLeft,
     },
     stats: {
       beersRegistered: userBeerCount,

@@ -42,7 +42,13 @@ interface AuthContextValue {
   ageVerified: boolean;
   confirmAge: () => Promise<void>;
   login: (username: string, password: string) => Promise<void>;
-  register: (email: string, username: string, password: string) => Promise<void>;
+  register: (
+    email: string,
+    username: string,
+    password: string,
+    verificationCode: string,
+    verificationId?: string
+  ) => Promise<void>;
   logout: () => Promise<void>;
   refreshMe: (options?: { force?: boolean }) => Promise<MeProfileResponse | null>;
   applyMeProfile: (profile: MeProfileResponse) => void;
@@ -254,7 +260,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const register = useCallback(
-    async (email: string, username: string, password: string) => {
+    async (
+      email: string,
+      username: string,
+      password: string,
+      verificationCode: string,
+      verificationId?: string
+    ) => {
       sessionGenRef.current += 1;
       meProfileRef.current = null;
       lastFetchedAtRef.current = 0;
@@ -263,7 +275,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setOfflineMode(false);
       setOfflineCachedAt(null);
       const gen = sessionGenRef.current;
-      const res = await authApi.register({ email, username, password });
+      const res = await authApi.register({
+        email,
+        username,
+        password,
+        verificationCode,
+        verificationId,
+      });
       if (sessionGenRef.current !== gen) return;
       await setTokens(res.accessToken, res.refreshToken);
       setUser(res.user);

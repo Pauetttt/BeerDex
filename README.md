@@ -27,7 +27,9 @@
 - 🪙 **Economía de Chapas, La Bodega y Tesorería:**
   Gana chapas con cada registro, al completar el 100 % de una marca o en misiones de Taberna; compra cosméticos y reliquias en *La Bodega*, mejora las **16 reliquias** del Nv. 1 al Nv. 5 en *Tesorería*, activa tu Vitrina `3/3` con sinergias de multiplicadores y descuentos, y desbloquea logros dedicados al comprar, equipar y forjar.
 - 🛡️ **Moderación Admin y Seguridad Web:**
-  Panel `/admin/suggestions` exclusivo para cuentas `is_admin` con aprobación directa a `beer_extra_barcodes`; CSP estricta basada en hash SHA-256 (`app/vercel.json`, `register-sw.js`); cabeceras HTTP de seguridad (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`); y escape HTML en correos de recuperación.
+  Panel `/admin/suggestions` exclusivo para cuentas `is_admin` con aprobación directa a `beer_extra_barcodes`; CSP estricta basada en hash SHA-256 (`app/vercel.json`, `register-sw.js`); cabeceras HTTP de seguridad (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`); escape HTML en correos; y extracción endurecida de IP del cliente en Vercel (`x-vercel-forwarded-for` / `x-real-ip`) frente a spoofing de cabeceras.
+- ✉️ **Verificación de Correo en 2 Pasos (Gmail 4 Cifras):**
+  Registro obligatorio con verificación previa mediante código de 4 cifras enviado desde `beerdexoficial@gmail.com` (`nodemailer` SMTP SSL, caducidad 10 min, máx. 5 intentos); campo `is_verificada` por cuenta; inicio de sesión sin código; periodo de gracia de **1 mes** para cuentas anteriores verificable (y con cambio de correo opcional) desde `Ajustes -> Perfil -> Verificar mi correo`; y bloqueo automático del registro de cervezas una vez vencido el plazo.
 
 ---
 
@@ -50,12 +52,13 @@
 
 ## 🛠️ Stack Tecnológico
 
-- **Frontend (PWA):** React Native + Expo (SDK 58) + Expo Router + TypeScript + Service Worker (`sw.js` `beerdex-pwa-v21`)
+- **Frontend (PWA):** React Native + Expo (SDK 58) + Expo Router + TypeScript + Service Worker (`sw.js` `beerdex-pwa-v22`)
 - **Hosting Principal & Serverless:** Vercel (`beerdex-app-sigma.vercel.app` y `beerdex-api.vercel.app`) y soporte alternativo Cloudflare Workers (`beerdex.pauagurei.workers.dev`)
 - **Backend API:** Express + TypeScript + Drizzle ORM + Zod + Web Crypto `PBKDF2-SHA256`
-- **Base de Datos:** Neon PostgreSQL (driver HTTP serverless `@neondatabase/serverless`, migraciones Drizzle + SQL `0008`/`0009`)
+- **Base de Datos:** Neon PostgreSQL (driver HTTP serverless `@neondatabase/serverless`, migraciones Drizzle + SQL `0008`/`0009`/`0010`)
 - **Almacenamiento de Fotos:** Vercel Blob (con soporte alternativo Cloudflare R2 / Cloudinary)
 - **IA Antitrampas:** Google AI Studio (`GEMINI_API_KEY`) + cascada Cloudflare Workers AI (`@cf/google/gemma-4-26b-a4b-it`) en modo estricto fail-closed
+- **Correo SMTP:** Gmail SMTP SSL (`nodemailer` desde `beerdexoficial@gmail.com`) para códigos de verificación de 4 cifras y recuperación
 - **Notificaciones Push:** Web Push (`web-push` + claves `VAPID`)
 
 ---
@@ -63,7 +66,7 @@
 ## 📁 Estructura del Proyecto
 
 - `/app` — Frontend multiplataforma Expo + Expo Router (exportación estática PWA en `app/dist/` + `vercel.json` CSP/headers).
-- `/backend` — API REST en Express + Drizzle ORM + Vitest (**45 tests de integración y seguridad** en 4 suites con PGlite: `api.test.ts`, `tabernas.test.ts`, `fase4.test.ts`, `anticheat.test.ts`).
+- `/backend` — API REST en Express + Drizzle ORM + Vitest (**50 tests de integración y seguridad** en 5 suites con PGlite: `api.test.ts`, `tabernas.test.ts`, `fase4.test.ts`, `anticheat.test.ts`, `emailVerification.test.ts`).
 - `/worker` — Entrypoint alternativo de Cloudflare Workers (`worker/index.ts`) que monta Express vía `cloudflare:node`.
 - `/docs` — Documentación funcional de módulos (`FUNCIONAL_TABERNAS.md`, `FUNCIONAL_MEJORAS_FASE3.md`, `FUNCIONAL_MEJORAS_FASE4.md`).
 - `/cloudflare.config.ts` y `/vite.config.ts` — Configuración unificada de Cloudflare Workers + Static Assets.
@@ -83,7 +86,7 @@ npm run dev
 ```
 
 * Si `DATABASE_URL` está vacío, arranca automáticamente con **PGlite** (`backend/.pglite`), aplica las migraciones de `backend/drizzle/` y carga el catálogo semilla (**100 marcas, 675 cervezas, 200 logros, 64 títulos, 45 iconos y 65 cosméticos**).
-* Tests de integración y seguridad: `npm test` (**45/45 en verde**).
+* Tests de integración y seguridad: `npm test` (**50/50 en verde**).
 
 ### 2. Frontend (Web / Expo)
 
@@ -106,7 +109,7 @@ npm --prefix backend run db:apply-sql
 npm --prefix backend run seed
 ```
 
-*(También disponible desde la raíz con `npm run db:migrate:neon` para aplicar `0008_fase4_expansions.sql` y `0009_anticheat_hardening.sql` sobre Neon HTTPS.)*
+*(También disponible desde la raíz con `npm run db:migrate:neon` para aplicar `0008_fase4_expansions.sql`, `0009_anticheat_hardening.sql` y `0010_email_verification.sql` sobre Neon HTTPS.)*
 
 ### Vercel (`beerdex-api` + `beerdex-app`)
 
@@ -131,4 +134,5 @@ Variables de entorno principales en producción:
 - `BLOB_READ_WRITE_TOKEN` *(Vercel Blob, o binding R2 / Cloudinary)*
 - `GEMINI_API_KEY`, `ANTI_CHEAT_STRICT=true`, `ANTI_CHEAT_ADAPTIVE=false` *(validación antitrampas fail-closed)*
 - `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` *(notificaciones Web Push)*
-- `RESEND_API_KEY` *(opcional, para correos de recuperación de contraseña)*
+- `GMAIL_USER`, `GMAIL_APP_PASSWORD` *(envío SMTP desde `beerdexoficial@gmail.com` para verificación de correo de 4 cifras y recuperación)*
+- `RESEND_API_KEY` *(opcional, fallback para correos si no se configura Gmail SMTP)*

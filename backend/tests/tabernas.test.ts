@@ -11,6 +11,7 @@ import { app } from '../src/app';
 import { closeDb, getDb, initDb, schema } from '../src/db';
 import { seedDatabase } from '../src/db/seedData';
 import { setAntiCheatEvaluatorForTest } from '../src/services/antiCheatService';
+import { registerVerifiedTestUser } from './helpers/authTestHelper';
 import {
   closePreviousMonthIfNeeded,
   ensureCurrentMission,
@@ -53,7 +54,7 @@ describe('Tabernas Multijugador API, Minijuegos y Logros 175-199', () => {
 
   async function registerTestUser(idx: number, chapas = 0): Promise<TestUser> {
     const username = `Tabernero${idx}`;
-    const res = await request(app).post('/api/auth/register').send({
+    const res = await registerVerifiedTestUser({
       email: `tabernero${idx}@beerdex.app`,
       username,
       password: 'password123',

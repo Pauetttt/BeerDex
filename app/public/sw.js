@@ -1,4 +1,4 @@
-const CACHE_NAME = 'beerdex-pwa-v21';
+const CACHE_NAME = 'beerdex-pwa-v22';
 const NAVIGATE_TIMEOUT_MS = 3500;
 const PRECACHE_URLS = [
   '/',

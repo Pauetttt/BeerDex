@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { and, eq, gte, lt, sql } from 'drizzle-orm';
 import { Request } from 'express';
 import { env } from '../config/env';
+import { isWorkersRuntime } from '../config/runtimeBindings';
 import { AppDatabase, schema } from '../db';
 import { HttpError } from '../utils/httpError';
 
@@ -11,18 +12,39 @@ export interface DbRateLimitRule {
   message: string;
 }
 
+function firstHeaderIp(val: string | string[] | undefined): string {
+  if (typeof val === 'string' && val.trim()) {
+    return val.split(',')[0].trim();
+  }
+  if (Array.isArray(val) && typeof val[0] === 'string' && val[0].trim()) {
+    return val[0].split(',')[0].trim();
+  }
+  return '';
+}
+
 export function extractClientIpKey(req: Request): string {
-  const cfIp = req.headers['cf-connecting-ip'];
   let rawIp = '';
-  if (typeof cfIp === 'string' && cfIp.trim()) {
-    rawIp = cfIp.trim();
+  if (isWorkersRuntime()) {
+    rawIp =
+      firstHeaderIp(req.headers['cf-connecting-ip']) ||
+      firstHeaderIp(req.headers['x-forwarded-for']) ||
+      req.ip ||
+      req.socket?.remoteAddress ||
+      'unknown';
+  } else if (process.env.VERCEL === '1') {
+    rawIp =
+      firstHeaderIp(req.headers['x-vercel-forwarded-for']) ||
+      firstHeaderIp(req.headers['x-real-ip']) ||
+      firstHeaderIp(req.headers['x-forwarded-for']) ||
+      req.ip ||
+      req.socket?.remoteAddress ||
+      'unknown';
   } else {
-    const xff = req.headers['x-forwarded-for'];
-    if (typeof xff === 'string' && xff.trim()) {
-      rawIp = xff.split(',')[0].trim();
-    } else {
-      rawIp = req.ip || req.socket?.remoteAddress || 'unknown';
-    }
+    rawIp =
+      firstHeaderIp(req.headers['x-forwarded-for']) ||
+      req.ip ||
+      req.socket?.remoteAddress ||
+      'unknown';
   }
   return crypto.createHash('sha256').update(rawIp).digest('hex').slice(0, 32);
 }

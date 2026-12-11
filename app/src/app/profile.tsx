@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Redirect, useFocusEffect, useRouter } from 'expo-router';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -91,11 +91,27 @@ export default function ProfileScreen() {
   const [editingSlot, setEditingSlot] = useState<1 | 2 | 3 | null>(null);
   const [relicPickTarget, setRelicPickTarget] = useState<CosmeticItem | null>(null);
 
+  // Verificación de correo
+  const [showVerifyForm, setShowVerifyForm] = useState(false);
+  const [verifyStep, setVerifyStep] = useState<'email' | 'code'>('email');
+  const [verifyEmailInput, setVerifyEmailInput] = useState('');
+  const [verifyCodeInput, setVerifyCodeInput] = useState('');
+  const [verifyId, setVerifyId] = useState<string | undefined>(undefined);
+  const [verifyBusy, setVerifyBusy] = useState(false);
+  const [verifyCooldownSec, setVerifyCooldownSec] = useState(0);
+  const [verifyInfoMsg, setVerifyInfoMsg] = useState<string | null>(null);
+
   // Cambio de contraseña
   const [showPwForm, setShowPwForm] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [pwSaving, setPwSaving] = useState(false);
+
+  useEffect(() => {
+    if (verifyCooldownSec <= 0) return undefined;
+    const timer = setTimeout(() => setVerifyCooldownSec((s) => Math.max(0, s - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [verifyCooldownSec]);
 
   // Borrado de cuenta
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
@@ -214,6 +230,77 @@ export default function ProfileScreen() {
     if (slot === 1) runEquip({ showcaseSlot1Id: relicId });
     else if (slot === 2) runEquip({ showcaseSlot2Id: relicId });
     else runEquip({ showcaseSlot3Id: relicId });
+  };
+
+  const handleOpenVerifyForm = () => {
+    setShowVerifyForm((v) => {
+      const next = !v;
+      if (next) {
+        setVerifyStep('email');
+        setVerifyEmailInput(meProfile?.user.email ?? user?.email ?? '');
+        setVerifyCodeInput('');
+        setVerifyId(undefined);
+        setVerifyInfoMsg(null);
+      }
+      return next;
+    });
+  };
+
+  const handleRequestAccountVerifyCode = async () => {
+    const cleanEmail = verifyEmailInput.trim().toLowerCase();
+    if (!cleanEmail) {
+      showAlert('Falta el correo', 'Introduce el correo electrónico al que enviar el código.');
+      return;
+    }
+    setVerifyBusy(true);
+    try {
+      const res = await meApi.requestEmailVerification(cleanEmail);
+      setVerifyId(res.verificationId);
+      setVerifyCodeInput('');
+      setVerifyStep('code');
+      setVerifyCooldownSec(45);
+      setVerifyInfoMsg(
+        res.devCode
+          ? `${res.message} (Código dev: ${res.devCode})`
+          : res.message
+      );
+    } catch (err) {
+      showAlert(
+        'Error al enviar código',
+        err instanceof Error ? err.message : 'No se pudo enviar el código de verificación.'
+      );
+    } finally {
+      setVerifyBusy(false);
+    }
+  };
+
+  const handleConfirmAccountVerifyCode = async () => {
+    const cleanEmail = verifyEmailInput.trim().toLowerCase();
+    const cleanCode = verifyCodeInput.replace(/\D/g, '').slice(0, 4);
+    if (cleanCode.length !== 4) {
+      showAlert('Código inválido', 'Introduce el código numérico de 4 cifras.');
+      return;
+    }
+    setVerifyBusy(true);
+    try {
+      const res = await meApi.confirmEmailVerification({
+        email: cleanEmail,
+        code: cleanCode,
+        verificationId: verifyId,
+      });
+      applyMeProfile(res);
+      setShowVerifyForm(false);
+      setVerifyCodeInput('');
+      setVerifyInfoMsg(null);
+      showAlert('Cuenta verificada', res.message || 'Tu correo ha sido verificado correctamente.');
+    } catch (err) {
+      showAlert(
+        'No se pudo verificar',
+        err instanceof Error ? err.message : 'El código es incorrecto o ha caducado.'
+      );
+    } finally {
+      setVerifyBusy(false);
+    }
   };
 
   const handleChangePassword = async () => {
@@ -703,7 +790,32 @@ export default function ProfileScreen() {
                 <View style={styles.divider} />
                 <View style={styles.infoRow}>
                   <Text style={styles.infoLabel}>Correo electrónico</Text>
-                  <Text style={styles.infoVal}>{profile.user.email}</Text>
+                  <View style={styles.emailValWrap}>
+                    <Text style={styles.infoVal} numberOfLines={1}>
+                      {profile.user.email}
+                    </Text>
+                    <View
+                      style={[
+                        styles.emailBadge,
+                        profile.user.isVerificada
+                          ? { backgroundColor: COLORS.successBg, borderColor: COLORS.success }
+                          : { backgroundColor: COLORS.amberBg, borderColor: COLORS.amber },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.emailBadgeText,
+                          {
+                            color: profile.user.isVerificada
+                              ? COLORS.success
+                              : COLORS.amberBright,
+                          },
+                        ]}
+                      >
+                        {profile.user.isVerificada ? 'Verificado' : 'Sin verificar'}
+                      </Text>
+                    </View>
+                  </View>
                 </View>
                 <View style={styles.divider} />
                 <View style={styles.infoRow}>
@@ -965,6 +1077,197 @@ export default function ProfileScreen() {
                     </>
                   )}
                 </Pressable>
+              </LinearGradient>
+
+              {/* Verificar mi correo (encima de Cambiar contraseña) */}
+              <LinearGradient
+                colors={GRADIENTS.card}
+                style={[
+                  styles.securityCard,
+                  SHADOWS.card,
+                  !profile.user.isVerificada &&
+                    profile.user.verificationExpired && {
+                      borderColor: COLORS.danger,
+                    },
+                ]}
+              >
+                {profile.user.isVerificada ? (
+                  <View style={styles.securityToggle}>
+                    <View style={styles.securityLeft}>
+                      <Ionicons
+                        name="checkmark-circle"
+                        size={20}
+                        color={COLORS.success}
+                      />
+                      <View>
+                        <Text style={styles.securityTitle}>Correo verificado</Text>
+                        <Text style={styles.verifySubText}>{profile.user.email}</Text>
+                      </View>
+                    </View>
+                    <View
+                      style={[
+                        styles.pushStatusBadge,
+                        { backgroundColor: COLORS.successBg, borderColor: COLORS.success },
+                      ]}
+                    >
+                      <Text style={[styles.pushStatusText, { color: COLORS.success }]}>
+                        VERIFICADA
+                      </Text>
+                    </View>
+                  </View>
+                ) : (
+                  <>
+                    <Pressable
+                      onPress={handleOpenVerifyForm}
+                      style={styles.securityToggle}
+                    >
+                      <View style={styles.securityLeft}>
+                        <Ionicons
+                          name="mail-unread-outline"
+                          size={20}
+                          color={
+                            profile.user.verificationExpired
+                              ? COLORS.danger
+                              : COLORS.amberBright
+                          }
+                        />
+                        <Text style={styles.securityTitle}>Verificar mi correo</Text>
+                      </View>
+                      <View style={styles.verifyRightWrap}>
+                        <View
+                          style={[
+                            styles.pushStatusBadge,
+                            profile.user.verificationExpired
+                              ? {
+                                  backgroundColor: COLORS.dangerBg,
+                                  borderColor: COLORS.danger,
+                                }
+                              : {
+                                  backgroundColor: COLORS.amberBg,
+                                  borderColor: COLORS.amber,
+                                },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.pushStatusText,
+                              {
+                                color: profile.user.verificationExpired
+                                  ? COLORS.danger
+                                  : COLORS.amberBright,
+                              },
+                            ]}
+                          >
+                            {profile.user.verificationExpired
+                              ? 'PLAZO VENCIDO'
+                              : `PENDIENTE · ${profile.user.verificationDaysLeft ?? 30}d`}
+                          </Text>
+                        </View>
+                        <Ionicons
+                          name={showVerifyForm ? 'chevron-up' : 'chevron-down'}
+                          size={20}
+                          color={COLORS.textSecondary}
+                        />
+                      </View>
+                    </Pressable>
+
+                    {showVerifyForm ? (
+                      <View style={styles.pwForm}>
+                        {verifyStep === 'email' ? (
+                          <>
+                            <Text style={styles.verifyHintText}>
+                              Puedes dejar tu correo actual o indicar otro. Te enviaremos un código de 4 cifras desde beerdexoficial@gmail.com.
+                            </Text>
+                            <TextInput
+                              value={verifyEmailInput}
+                              onChangeText={setVerifyEmailInput}
+                              placeholder="tu@correo.com"
+                              placeholderTextColor={COLORS.textMuted}
+                              keyboardType="email-address"
+                              autoCapitalize="none"
+                              autoCorrect={false}
+                              style={styles.input}
+                            />
+                            <Pressable
+                              onPress={handleRequestAccountVerifyCode}
+                              disabled={verifyBusy}
+                            >
+                              <LinearGradient
+                                colors={theme.gradientBtn}
+                                style={[styles.primaryBtn, verifyBusy && styles.btnDisabled]}
+                              >
+                                {verifyBusy ? (
+                                  <ActivityIndicator color={COLORS.bg} />
+                                ) : (
+                                  <Text style={styles.primaryBtnText}>Enviar código</Text>
+                                )}
+                              </LinearGradient>
+                            </Pressable>
+                          </>
+                        ) : (
+                          <>
+                            <Text style={styles.verifyHintText}>
+                              {verifyInfoMsg ||
+                                `Introduce el código de 4 cifras enviado desde beerdexoficial@gmail.com a ${verifyEmailInput.trim().toLowerCase()}.`}
+                            </Text>
+                            <TextInput
+                              value={verifyCodeInput}
+                              onChangeText={(txt) =>
+                                setVerifyCodeInput(txt.replace(/\D/g, '').slice(0, 4))
+                              }
+                              placeholder="0000"
+                              placeholderTextColor={COLORS.textMuted}
+                              keyboardType="number-pad"
+                              maxLength={4}
+                              style={[styles.input, styles.verifyCodeInput]}
+                            />
+                            <Pressable
+                              onPress={handleConfirmAccountVerifyCode}
+                              disabled={verifyBusy}
+                            >
+                              <LinearGradient
+                                colors={theme.gradientBtn}
+                                style={[styles.primaryBtn, verifyBusy && styles.btnDisabled]}
+                              >
+                                {verifyBusy ? (
+                                  <ActivityIndicator color={COLORS.bg} />
+                                ) : (
+                                  <Text style={styles.primaryBtnText}>Confirmar código</Text>
+                                )}
+                              </LinearGradient>
+                            </Pressable>
+                            <View style={styles.verifyAuxRow}>
+                              <Pressable
+                                onPress={handleRequestAccountVerifyCode}
+                                disabled={verifyBusy || verifyCooldownSec > 0}
+                                style={[
+                                  styles.verifyAuxBtn,
+                                  (verifyBusy || verifyCooldownSec > 0) && styles.btnDisabled,
+                                ]}
+                              >
+                                <Text style={styles.verifyAuxText}>
+                                  {verifyCooldownSec > 0
+                                    ? `Reenviar (${verifyCooldownSec}s)`
+                                    : 'Reenviar código'}
+                                </Text>
+                              </Pressable>
+                              <Pressable
+                                onPress={() => {
+                                  setVerifyStep('email');
+                                  setVerifyInfoMsg(null);
+                                }}
+                                disabled={verifyBusy}
+                                style={styles.verifyAuxBtn}
+                              >
+                                <Text style={styles.verifyAuxText}>Cambiar correo</Text>
+                              </Pressable>
+                            </View>
+                          </>
+                        )}
+                      </View>
+                    ) : null}
+                  </>
+                )}
               </LinearGradient>
 
               {/* Cambiar contraseña */}
@@ -2439,5 +2742,61 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.md,
     paddingVertical: 11,
     paddingHorizontal: 14,
+  },
+  emailValWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexShrink: 1,
+    justifyContent: 'flex-end',
+  },
+  emailBadge: {
+    borderWidth: 1,
+    borderRadius: RADIUS.pill,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  emailBadgeText: {
+    fontSize: 10,
+    fontWeight: '900',
+  },
+  verifyRightWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  verifySubText: {
+    color: COLORS.textSecondary,
+    fontSize: 12,
+    marginTop: 2,
+  },
+  verifyHintText: {
+    color: COLORS.textSecondary,
+    fontSize: 12.5,
+    lineHeight: 18,
+  },
+  verifyCodeInput: {
+    textAlign: 'center',
+    fontSize: 22,
+    fontWeight: '900',
+    letterSpacing: 8,
+  },
+  verifyAuxRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  verifyAuxBtn: {
+    flex: 1,
+    backgroundColor: COLORS.elevated,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.md,
+    paddingVertical: 9,
+    alignItems: 'center',
+  },
+  verifyAuxText: {
+    color: COLORS.textSecondary,
+    fontSize: 12.5,
+    fontWeight: '700',
   },
 });

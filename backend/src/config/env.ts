@@ -67,6 +67,17 @@ export const env = {
       return (readEnv('EMAIL_FROM') || 'BeerDex <onboarding@resend.dev>').trim();
     },
   },
+  gmail: {
+    get user(): string {
+      return (readEnv('GMAIL_USER') || 'beerdexoficial@gmail.com').trim();
+    },
+    get appPassword(): string {
+      return (readEnv('GMAIL_APP_PASSWORD') || '').replace(/\s+/g, '').trim();
+    },
+    get fromName(): string {
+      return (readEnv('GMAIL_FROM_NAME') || 'BeerDex').trim();
+    },
+  },
   gemini: {
     get apiKey(): string {
       if (geminiApiKeyOverride !== undefined) return geminiApiKeyOverride;
@@ -136,6 +147,10 @@ export function isCloudinaryConfigured(): boolean {
 
 export function isResendConfigured(): boolean {
   return Boolean(env.resend.apiKey);
+}
+
+export function isGmailConfigured(): boolean {
+  return Boolean(env.gmail.user && env.gmail.appPassword);
 }
 
 export function isGeminiConfigured(): boolean {

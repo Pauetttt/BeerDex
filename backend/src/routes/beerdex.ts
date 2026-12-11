@@ -33,6 +33,7 @@ import {
 import { getCachedBeers, getCachedBrands } from '../services/catalogCache';
 import { recordActivityEvent } from '../services/activityService';
 import { assertDbRateLimit } from '../services/dbRateLimitService';
+import { assertEmailVerificationNotExpired } from '../services/emailVerificationService';
 import {
   calculateBeerRegistrationChapas,
   getActiveUserRelics,
@@ -419,6 +420,7 @@ router.get(
   '/beers/barcode/:code',
   asyncHandler(async (req: AuthenticatedRequest, res) => {
     const db = getDb();
+    await assertEmailVerificationNotExpired(db, req.userId!);
     await assertNotAntiCheatPenalized(db, req.userId!);
     const { payload } = await resolveBarcodeLookupForUser(
       db,
@@ -441,7 +443,8 @@ router.post(
     const userId = req.userId!;
     const cleanCode = parsed.data.code.trim();
 
-    // 0) Comprobar penalización activa y rate-limit persistente en BD (0 consumo IA)
+    // 0) Comprobar verificación de correo (gracia 1 mes), penalización 1h y rate-limit persistente en BD (0 IA)
+    await assertEmailVerificationNotExpired(db, userId);
     await assertNotAntiCheatPenalized(db, userId);
     await assertDbRateLimit(db, {
       scope: 'verify_scan',
@@ -602,6 +605,7 @@ router.post(
       }
     }
 
+    await assertEmailVerificationNotExpired(db, userId);
     await assertNotAntiCheatPenalized(db, userId);
     await assertDbRateLimit(db, {
       scope: 'beer_register',

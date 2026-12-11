@@ -87,9 +87,11 @@ async function main(): Promise<void> {
 
   try {
     const migrationsDir = path.resolve(__dirname, '../../drizzle');
-    const sqlFiles = ['0008_fase4_expansions.sql', '0009_anticheat_hardening.sql'].filter((f) =>
-      fs.existsSync(path.join(migrationsDir, f))
-    );
+    const sqlFiles = [
+      '0008_fase4_expansions.sql',
+      '0009_anticheat_hardening.sql',
+      '0010_email_verification.sql',
+    ].filter((f) => fs.existsSync(path.join(migrationsDir, f)));
 
     for (const file of sqlFiles) {
       const content = fs.readFileSync(path.join(migrationsDir, file), 'utf8');

@@ -23,6 +23,7 @@ import {
   ResolvedBeerRow,
 } from './barcodeService';
 import { getCachedBeers, getCachedBrands } from './catalogCache';
+import { assertEmailVerificationNotExpired } from './emailVerificationService';
 import {
   BingoCellConfig,
   BINGO_LINES,
@@ -1567,7 +1568,8 @@ export async function scanForTaberna(
     throw new HttpError(403, 'Debes ser miembro de esta Taberna para escanear en su misión.');
   }
 
-  // 2) Comprobar penalización activa de 1h (0 consumo IA)
+  // 2) Comprobar verificación de correo (1 mes de gracia) y penalización activa de 1h (0 consumo IA)
+  await assertEmailVerificationNotExpired(db, userId);
   await assertNotAntiCheatPenalized(db, userId);
 
   // 3) Resolver cerveza / validar código EAN antes de gastar cuota de IA

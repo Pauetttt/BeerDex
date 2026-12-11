@@ -15,6 +15,7 @@ import { BrandLogo } from '../components/BrandLogo';
 import { ChapaCoinIcon } from '../components/ChapaCoinIcon';
 import { GlobalHeader } from '../components/GlobalHeader';
 import { ProfileIcon } from '../components/ProfileIcon';
+import { useAppAlert } from '../context/AlertContext';
 import { useAuth } from '../context/AuthContext';
 import { useAppTheme } from '../context/ThemeContext';
 import { meApi, tabernasApi } from '../services/api';
@@ -39,6 +40,7 @@ export default function MenuScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const { user, meProfile, loading, offlineMode, refreshMe } = useAuth();
+  const { showConfirm } = useAppAlert();
   const userId = user?.id ?? null;
   const theme = useAppTheme();
   const [myTabernasCount, setMyTabernasCount] = useState<number | null>(null);
@@ -218,7 +220,18 @@ export default function MenuScreen() {
           </View>
 
           <Pressable
-            onPress={() => router.push('/scan')}
+            onPress={() => {
+              if (user?.isVerificada === false && user?.verificationExpired) {
+                showConfirm(
+                  'Verificación obligatoria',
+                  'Debes de verificar tu cuenta primero. Ves a ajustes -> perfil -> verificar correo',
+                  () => router.push('/profile'),
+                  { confirmText: 'Ir a Perfil', cancelText: 'Cerrar' }
+                );
+                return;
+              }
+              router.push('/scan');
+            }}
             style={({ pressed }) => [styles.heroScanWrap, pressed && styles.pressed]}
           >
             <LinearGradient

@@ -1,9 +1,15 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, ne, sql } from 'drizzle-orm';
 import { Router } from 'express';
 import { z } from 'zod';
+import { env } from '../config/env';
 import { AppDatabase, getDb, schema } from '../db';
 import { AuthenticatedRequest, requireAuth } from '../middleware/authMiddleware';
 import { evaluateAchievements } from '../services/achievementEngine';
+import { assertDbRateLimit } from '../services/dbRateLimitService';
+import {
+  createAndSendVerificationCode,
+  verifyAndConsumeCode,
+} from '../services/emailVerificationService';
 import { getFullUserProfile } from '../services/profileService';
 import { getUserHighlights, getUserStatsSummary } from '../services/statsService';
 import { deleteStoredPhoto } from '../services/storageService';
@@ -338,6 +344,154 @@ const changePasswordSchema = z.object({
 const deleteAccountSchema = z.object({
   password: z.string().min(1, 'Introduce tu contraseña para confirmar el borrado.'),
 });
+
+const requestEmailVerifySchema = z.object({
+  email: z.string().trim().email('Introduce un correo electrónico válido.'),
+});
+
+const confirmEmailVerifySchema = z.object({
+  email: z.string().trim().email('Introduce un correo electrónico válido.'),
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{4}$/, 'Introduce el código de verificación de 4 cifras.'),
+  verificationId: z.string().uuid().optional(),
+});
+
+router.post(
+  '/email-verification/request',
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const parsed = requestEmailVerifySchema.safeParse(req.body);
+    if (!parsed.success) {
+      throw new HttpError(400, parsed.error.issues[0]?.message || 'Correo electrónico inválido.');
+    }
+
+    const db = getDb();
+    const userId = req.userId!;
+    const email = parsed.data.email.toLowerCase();
+
+    await assertDbRateLimit(db, {
+      scope: 'email_verify_account_send',
+      subjectKey: userId,
+      req,
+      rules: [
+        {
+          limit: 3,
+          windowMs: 10 * 60 * 1000,
+          message: 'Has solicitado demasiados códigos seguidos. Espera unos minutos.',
+        },
+        {
+          limit: 6,
+          windowMs: 60 * 60 * 1000,
+          message: 'Has alcanzado el límite horario de códigos de verificación.',
+        },
+      ],
+    });
+
+    const [currentUser] = await db
+      .select({ id: schema.users.id, username: schema.users.username })
+      .from(schema.users)
+      .where(eq(schema.users.id, userId));
+    if (!currentUser) {
+      throw new HttpError(404, 'Usuario no encontrado.');
+    }
+
+    const [otherWithEmail] = await db
+      .select({ id: schema.users.id })
+      .from(schema.users)
+      .where(
+        and(
+          ne(schema.users.id, userId),
+          sql`LOWER(${schema.users.email}) = LOWER(${email})`
+        )
+      );
+    if (otherWithEmail) {
+      throw new HttpError(409, 'Este correo electrónico ya está en uso por otra cuenta.');
+    }
+
+    const sent = await createAndSendVerificationCode(db, {
+      purpose: 'verify_account',
+      userId,
+      email,
+      username: currentUser.username,
+    });
+
+    res.status(200).json({
+      ok: true,
+      sent: true,
+      verificationId: sent.verificationId,
+      email: sent.email,
+      expiresInSeconds: sent.expiresInSeconds,
+      message: `Hemos enviado un código de 4 cifras a ${sent.email} desde ${env.gmail.user}.`,
+      ...(sent.devCode ? { devCode: sent.devCode } : {}),
+    });
+  })
+);
+
+router.post(
+  '/email-verification/confirm',
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const parsed = confirmEmailVerifySchema.safeParse(req.body);
+    if (!parsed.success) {
+      throw new HttpError(400, parsed.error.issues[0]?.message || 'Datos inválidos.');
+    }
+
+    const db = getDb();
+    const userId = req.userId!;
+    const email = parsed.data.email.toLowerCase();
+
+    await assertDbRateLimit(db, {
+      scope: 'email_verify_account_check',
+      subjectKey: userId,
+      req,
+      rules: [
+        {
+          limit: 15,
+          windowMs: 10 * 60 * 1000,
+          message: 'Demasiados intentos de verificación en pocos minutos.',
+        },
+      ],
+    });
+
+    await verifyAndConsumeCode(db, {
+      purpose: 'verify_account',
+      userId,
+      email,
+      code: parsed.data.code,
+      verificationId: parsed.data.verificationId,
+    });
+
+    const [otherWithEmail] = await db
+      .select({ id: schema.users.id })
+      .from(schema.users)
+      .where(
+        and(
+          ne(schema.users.id, userId),
+          sql`LOWER(${schema.users.email}) = LOWER(${email})`
+        )
+      );
+    if (otherWithEmail) {
+      throw new HttpError(409, 'Este correo electrónico ya está en uso por otra cuenta.');
+    }
+
+    await db
+      .update(schema.users)
+      .set({
+        email,
+        isVerificada: true,
+        verificationDeadline: null,
+      })
+      .where(eq(schema.users.id, userId));
+
+    const profile = await getFullUserProfile(db, userId);
+
+    res.json({
+      ok: true,
+      message: 'Correo electrónico verificado correctamente.',
+      ...profile,
+    });
+  })
+);
 
 router.patch(
   '/password',

@@ -16,6 +16,7 @@ import {
   setAntiCheatEvaluatorForTest,
   setAntiCheatStrictForTest,
 } from '../src/services/antiCheatService';
+import { registerVerifiedTestUser } from './helpers/authTestHelper';
 
 let seq = 0;
 function uniqueJpeg(seed = 'ac'): string {
@@ -42,7 +43,7 @@ describe('Anti-cheat Hardening Suite', () => {
     await seedDatabase(db);
     allBeers = await db.select().from(schema.beers);
 
-    const reg = await request(app).post('/api/auth/register').send({
+    const reg = await registerVerifiedTestUser({
       email: 'ac_tester@beerdex.app',
       username: 'AntiCheatTester',
       password: 'password123',
@@ -305,7 +306,7 @@ describe('Anti-cheat Hardening Suite', () => {
 
   it('8) Rate limit persistente en PostgreSQL bloquea ráfagas en registro de cervezas, altas de cuenta y tabernas (429)', async () => {
     const db = getDb();
-    const rlUserReg = await request(app).post('/api/auth/register').send({
+    const rlUserReg = await registerVerifiedTestUser({
       email: 'rl_user@beerdex.app',
       username: 'RateLimitUser',
       password: 'password123',
@@ -376,26 +377,26 @@ describe('Anti-cheat Hardening Suite', () => {
     // C) Límite 5 altas de cuenta por IP/1h -> la 6.ª devuelve 429
     const testIp = '198.51.100.77';
     for (let i = 1; i <= 5; i += 1) {
-      const aRes = await request(app)
-        .post('/api/auth/register')
-        .set('x-forwarded-for', testIp)
-        .set('x-enable-rate-limit-test', 'true')
-        .send({
-          email: `rl_ip_${i}@beerdex.app`,
-          username: `RlIpUser${i}`,
-          password: 'password123',
-        });
+      const aRes = await registerVerifiedTestUser({
+        email: `rl_ip_${i}@beerdex.app`,
+        username: `RlIpUser${i}`,
+        password: 'password123',
+        headers: {
+          'x-forwarded-for': testIp,
+          'x-enable-rate-limit-test': 'true',
+        },
+      });
       expect(aRes.status).toBe(201);
     }
-    const a6 = await request(app)
-      .post('/api/auth/register')
-      .set('x-forwarded-for', testIp)
-      .set('x-enable-rate-limit-test', 'true')
-      .send({
-        email: 'rl_ip_6@beerdex.app',
-        username: 'RlIpUser6',
-        password: 'password123',
-      });
+    const a6 = await registerVerifiedTestUser({
+      email: 'rl_ip_6@beerdex.app',
+      username: 'RlIpUser6',
+      password: 'password123',
+      headers: {
+        'x-forwarded-for': testIp,
+        'x-enable-rate-limit-test': 'true',
+      },
+    });
     expect(a6.status).toBe(429);
     expect(a6.body.rateLimited).toBe(true);
   });

@@ -37,6 +37,7 @@ import { backfillUserChapasIfNeeded } from '../src/services/profileService';
 import { resolveFromOpenFoodFacts } from '../src/services/barcodeService';
 import { deleteStoredPhoto, uploadBeerPhoto } from '../src/services/storageService';
 import { mapOffProductToCsvRow } from '../src/scripts/lookupOpenFoodFacts';
+import { registerVerifiedTestUser } from './helpers/authTestHelper';
 
 const TINY_JPEG_BASE64 =
   'data:image/jpeg;base64,' +
@@ -333,7 +334,7 @@ describe('BeerDex Backend API & Achievement Engine', () => {
   });
 
   it('permite registro, login con username, refresh y recuperación de contraseña', async () => {
-    const regA = await request(app).post('/api/auth/register').send({
+    const regA = await registerVerifiedTestUser({
       email: 'pau@beerdex.app',
       username: 'PauBeer',
       password: 'password123',
@@ -343,13 +344,14 @@ describe('BeerDex Backend API & Achievement Engine', () => {
     expect(regA.body.refreshToken).toBeTruthy();
     expect(regA.body.user.equippedTitle.name).toBe('Cervecero Novato');
     expect(regA.body.user.equippedIcon.id).toBe(1);
+    expect(regA.body.user.isVerificada).toBe(true);
 
     accessTokenA = regA.body.accessToken;
     refreshTokenA = regA.body.refreshToken;
     userIdA = regA.body.user.id;
 
     // Registro duplicado
-    const dup = await request(app).post('/api/auth/register').send({
+    const dup = await registerVerifiedTestUser({
       email: 'pau@beerdex.app',
       username: 'OtroUser',
       password: 'password123',
@@ -357,7 +359,7 @@ describe('BeerDex Backend API & Achievement Engine', () => {
     expect(dup.status).toBe(409);
 
     // Segundo usuario para pruebas sociales
-    const regB = await request(app).post('/api/auth/register').send({
+    const regB = await registerVerifiedTestUser({
       email: 'amigo@beerdex.app',
       username: 'AmigoLupulo',
       password: 'password123',
@@ -1030,7 +1032,7 @@ describe('BeerDex Backend API & Achievement Engine', () => {
   });
 
   it('permite cambiar contraseña autenticado (PATCH /me/password) y borrar cuenta con sus fotos (DELETE /me)', async () => {
-    const regC = await request(app).post('/api/auth/register').send({
+    const regC = await registerVerifiedTestUser({
       email: 'borrame@beerdex.app',
       username: 'DeleteMeUser',
       password: 'oldpass123',
@@ -1455,7 +1457,7 @@ describe('BeerDex Backend API & Achievement Engine', () => {
 
     // 1) Registro nuevo genera hash pbkdf2_sha256$ y permite login
     const pbkdfUsername = 'pbkdf_tester';
-    const regRes = await request(app).post('/api/auth/register').send({
+    const regRes = await registerVerifiedTestUser({
       email: 'pbkdf_tester@example.com',
       username: pbkdfUsername,
       password: 'Password123!',
@@ -1636,7 +1638,7 @@ describe('BeerDex Backend API & Achievement Engine', () => {
   it('sistema completo de Reliquias (precios, mejora Nv.1->5 en Tesorería, multiplicadores y descuento en La Bodega)', async () => {
     const db = getDb();
 
-    const regTester = await request(app).post('/api/auth/register').send({
+    const regTester = await registerVerifiedTestUser({
       email: 'relic_tester@beerdex.local',
       username: 'RelicTester',
       password: 'password123',
@@ -1935,7 +1937,7 @@ describe('BeerDex Backend API & Achievement Engine', () => {
   it('penaliza durante 1 hora tras 5 intentos falsos seguidos y ahorra 0 llamadas IA durante el bloqueo', async () => {
     const db = getDb();
 
-    const regPenaltyUser = await request(app).post('/api/auth/register').send({
+    const regPenaltyUser = await registerVerifiedTestUser({
       email: 'penalty_tester@beerdex.local',
       username: 'PenaltyTester',
       password: 'password123',
@@ -2130,7 +2132,7 @@ describe('BeerDex Backend API & Achievement Engine', () => {
 
   it('aplica verificación adaptativa por riesgo (cuenta nueva, ráfaga, muestreo 25 %, vigilancia 14 días y subida manual)', async () => {
     const db = getDb();
-    const regAdaptive = await request(app).post('/api/auth/register').send({
+    const regAdaptive = await registerVerifiedTestUser({
       email: 'adaptive_tester@beerdex.local',
       username: 'AdaptiveTester',
       password: 'password123',
@@ -2329,7 +2331,7 @@ describe('BeerDex Backend API & Achievement Engine', () => {
 
   it('evalúa los nuevos logros 200: La Bodega/Gala (#135-#138), Trapenses (#46), ABV 10° (#93), Asia (#114) y Criterio Equilibrado (#156)', async () => {
     const db = getDb();
-    const regNew = await request(app).post('/api/auth/register').send({
+    const regNew = await registerVerifiedTestUser({
       email: 'ach200@beerdex.app',
       username: 'Ach200Tester',
       password: 'password123',

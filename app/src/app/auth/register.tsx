@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Link, useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { PasswordInput } from '../../components/PasswordInput';
 import { useAuth } from '../../context/AuthContext';
+import { authApi } from '../../services/api';
 import {
   COLORS,
   FONTS,
@@ -30,14 +31,26 @@ export default function RegisterScreen() {
   const router = useRouter();
   const { register } = useAuth();
 
+  const [step, setStep] = useState<'form' | 'verify'>('form');
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [verificationId, setVerificationId] = useState<string | undefined>(undefined);
+  const [verificationCode, setVerificationCode] = useState('');
+  const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const [cooldownSec, setCooldownSec] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const handleRegister = async () => {
+  useEffect(() => {
+    if (cooldownSec <= 0) return undefined;
+    const timer = setTimeout(() => setCooldownSec((s) => Math.max(0, s - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldownSec]);
+
+  const handleRequestCode = async () => {
     setErrorMsg(null);
+    setInfoMsg(null);
     if (!email.trim() || !username.trim() || !password) {
       setErrorMsg('Completa todos los campos para registrarte.');
       return;
@@ -45,10 +58,53 @@ export default function RegisterScreen() {
 
     setSubmitting(true);
     try {
-      await register(email.trim(), username.trim(), password);
+      const res = await authApi.requestRegisterCode({
+        email: email.trim(),
+        username: username.trim(),
+        password,
+      });
+      setVerificationId(res.verificationId);
+      setVerificationCode('');
+      setStep('verify');
+      setCooldownSec(45);
+      setInfoMsg(
+        res.devCode
+          ? `${res.message} (Código dev: ${res.devCode})`
+          : res.message
+      );
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'No se pudo enviar el código de verificación.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleConfirmRegister = async () => {
+    setErrorMsg(null);
+    const cleanCode = verificationCode.replace(/\D/g, '').slice(0, 4);
+    if (cleanCode.length !== 4) {
+      setErrorMsg('Introduce el código numérico de 4 cifras enviado a tu correo.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await register(
+        email.trim(),
+        username.trim(),
+        password,
+        cleanCode,
+        verificationId
+      );
       router.replace('/menu');
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'No se pudo completar el registro.');
+      setErrorMsg(
+        err instanceof Error ? err.message : 'No se pudo completar el registro.'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -77,7 +133,9 @@ export default function RegisterScreen() {
           end={{ x: 1, y: 1 }}
           style={[styles.card, SHADOWS.card]}
         >
-          <Text style={styles.cardTitle}>Registro</Text>
+          <Text style={styles.cardTitle}>
+            {step === 'form' ? 'Registro' : 'Verifica tu correo'}
+          </Text>
 
           {errorMsg ? (
             <View style={styles.errorBox}>
@@ -85,58 +143,142 @@ export default function RegisterScreen() {
             </View>
           ) : null}
 
-          <View style={styles.field}>
-            <Text style={styles.label}>Correo electrónico</Text>
-            <TextInput
-              value={email}
-              onChangeText={setEmail}
-              placeholder="tu@correo.com"
-              placeholderTextColor={COLORS.textMuted}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              style={styles.input}
-            />
-          </View>
+          {infoMsg ? (
+            <View style={styles.infoBox}>
+              <Text style={styles.infoText}>{infoMsg}</Text>
+            </View>
+          ) : null}
 
-          <View style={styles.field}>
-            <Text style={styles.label}>Nombre de usuario</Text>
-            <TextInput
-              value={username}
-              onChangeText={setUsername}
-              placeholder="Ej: MaestroLupulo"
-              placeholderTextColor={COLORS.textMuted}
-              autoCapitalize="none"
-              autoCorrect={false}
-              style={styles.input}
-            />
-          </View>
+          {step === 'form' ? (
+            <>
+              <View style={styles.field}>
+                <Text style={styles.label}>Correo electrónico</Text>
+                <TextInput
+                  value={email}
+                  onChangeText={setEmail}
+                  placeholder="tu@correo.com"
+                  placeholderTextColor={COLORS.textMuted}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  style={styles.input}
+                />
+              </View>
 
-          <View style={styles.field}>
-            <Text style={styles.label}>Contraseña</Text>
-            <PasswordInput
-              value={password}
-              onChangeText={setPassword}
-              placeholder="Mínimo 6 caracteres"
-              onSubmitEditing={handleRegister}
-              style={styles.input}
-            />
-          </View>
+              <View style={styles.field}>
+                <Text style={styles.label}>Nombre de usuario</Text>
+                <TextInput
+                  value={username}
+                  onChangeText={setUsername}
+                  placeholder="Ej: MaestroLupulo"
+                  placeholderTextColor={COLORS.textMuted}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  style={styles.input}
+                />
+              </View>
 
-          <Pressable onPress={handleRegister} disabled={submitting} style={styles.submitWrap}>
-            <LinearGradient
-              colors={GRADIENTS.amberBtn}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={[styles.primaryBtn, SHADOWS.amberGlow, submitting && styles.btnDisabled]}
-            >
-              {submitting ? (
-                <ActivityIndicator color={COLORS.bg} />
-              ) : (
-                <Text style={styles.primaryBtnText}>Crear cuenta y empezar</Text>
-              )}
-            </LinearGradient>
-          </Pressable>
+              <View style={styles.field}>
+                <Text style={styles.label}>Contraseña</Text>
+                <PasswordInput
+                  value={password}
+                  onChangeText={setPassword}
+                  placeholder="Mínimo 6 caracteres"
+                  onSubmitEditing={handleRequestCode}
+                  style={styles.input}
+                />
+              </View>
+
+              <Text style={styles.verifyHint}>
+                Te enviaremos un código de 4 cifras desde beerdexoficial@gmail.com para comprobar que el correo es tuyo.
+              </Text>
+
+              <Pressable onPress={handleRequestCode} disabled={submitting} style={styles.submitWrap}>
+                <LinearGradient
+                  colors={GRADIENTS.amberBtn}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={[styles.primaryBtn, SHADOWS.amberGlow, submitting && styles.btnDisabled]}
+                >
+                  {submitting ? (
+                    <ActivityIndicator color={COLORS.bg} />
+                  ) : (
+                    <Text style={styles.primaryBtnText}>Enviar código de verificación</Text>
+                  )}
+                </LinearGradient>
+              </Pressable>
+            </>
+          ) : (
+            <>
+              <Text style={styles.verifyHint}>
+                Introduce el código de 4 cifras que hemos enviado desde beerdexoficial@gmail.com a{' '}
+                <Text style={styles.emailHighlight}>{email.trim().toLowerCase()}</Text> (revisa también spam).
+              </Text>
+
+              <View style={styles.field}>
+                <Text style={styles.label}>Código de verificación (4 cifras)</Text>
+                <TextInput
+                  value={verificationCode}
+                  onChangeText={(txt) =>
+                    setVerificationCode(txt.replace(/\D/g, '').slice(0, 4))
+                  }
+                  placeholder="0000"
+                  placeholderTextColor={COLORS.textMuted}
+                  keyboardType="number-pad"
+                  maxLength={4}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  onSubmitEditing={handleConfirmRegister}
+                  style={[styles.input, styles.codeInput]}
+                />
+              </View>
+
+              <Pressable
+                onPress={handleConfirmRegister}
+                disabled={submitting}
+                style={styles.submitWrap}
+              >
+                <LinearGradient
+                  colors={GRADIENTS.amberBtn}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={[styles.primaryBtn, SHADOWS.amberGlow, submitting && styles.btnDisabled]}
+                >
+                  {submitting ? (
+                    <ActivityIndicator color={COLORS.bg} />
+                  ) : (
+                    <Text style={styles.primaryBtnText}>Verificar y crear cuenta</Text>
+                  )}
+                </LinearGradient>
+              </Pressable>
+
+              <View style={styles.secondaryActions}>
+                <Pressable
+                  onPress={handleRequestCode}
+                  disabled={submitting || cooldownSec > 0}
+                  style={[
+                    styles.secondaryBtn,
+                    (submitting || cooldownSec > 0) && styles.btnDisabled,
+                  ]}
+                >
+                  <Text style={styles.secondaryBtnText}>
+                    {cooldownSec > 0 ? `Reenviar en ${cooldownSec}s` : 'Reenviar código'}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    setStep('form');
+                    setErrorMsg(null);
+                    setInfoMsg(null);
+                  }}
+                  disabled={submitting}
+                  style={styles.secondaryBtn}
+                >
+                  <Text style={styles.secondaryBtnText}>Modificar datos / correo</Text>
+                </Pressable>
+              </View>
+            </>
+          )}
         </LinearGradient>
 
         <View style={styles.footerRow}>
@@ -226,6 +368,21 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     fontSize: 15,
   },
+  codeInput: {
+    textAlign: 'center',
+    fontSize: 24,
+    fontWeight: '900',
+    letterSpacing: 10,
+  },
+  verifyHint: {
+    color: COLORS.textSecondary,
+    fontSize: 12.5,
+    lineHeight: 18,
+  },
+  emailHighlight: {
+    color: COLORS.amberBright,
+    fontWeight: '800',
+  },
   submitWrap: {
     marginTop: SPACING.sm,
   },
@@ -242,6 +399,23 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.display,
     fontSize: 15.5,
     fontWeight: '900',
+  },
+  secondaryActions: {
+    gap: SPACING.sm,
+    marginTop: SPACING.xs,
+  },
+  secondaryBtn: {
+    backgroundColor: COLORS.elevated,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.md,
+    paddingVertical: 11,
+    alignItems: 'center',
+  },
+  secondaryBtnText: {
+    color: COLORS.textSecondary,
+    fontSize: 13.5,
+    fontWeight: '700',
   },
   footerRow: {
     flexDirection: 'row',
@@ -267,6 +441,18 @@ const styles = StyleSheet.create({
   },
   errorText: {
     color: '#FFB4B0',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  infoBox: {
+    backgroundColor: COLORS.amberBg,
+    borderWidth: 1,
+    borderColor: COLORS.amber,
+    borderRadius: RADIUS.md,
+    padding: SPACING.md,
+  },
+  infoText: {
+    color: COLORS.amberBright,
     fontSize: 13,
     fontWeight: '600',
   },

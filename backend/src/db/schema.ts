@@ -140,6 +140,8 @@ export const users = pgTable('users', {
   friendInviteCode: varchar('friend_invite_code', { length: 16 }).unique(),
   pushEnabled: boolean('push_enabled').default(true).notNull(),
   isAdmin: boolean('is_admin').default(false).notNull(),
+  isVerificada: boolean('is_verificada').default(false).notNull(),
+  verificationDeadline: timestamp('verification_deadline', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
@@ -717,6 +719,33 @@ export const rateLimitEvents = pgTable(
     index('rate_limit_events_scope_subject_idx').on(
       table.scope,
       table.subjectKey,
+      table.createdAt
+    ),
+  ]
+);
+
+export const emailVerificationCodes = pgTable(
+  'email_verification_codes',
+  {
+    id: uuid('id').primaryKey(),
+    purpose: varchar('purpose', { length: 24 }).notNull(),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }),
+    email: varchar('email', { length: 255 }).notNull(),
+    codeHash: text('code_hash').notNull(),
+    attempts: integer('attempts').default(0).notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('email_verif_codes_email_purpose_idx').on(
+      table.email,
+      table.purpose,
+      table.createdAt
+    ),
+    index('email_verif_codes_user_purpose_idx').on(
+      table.userId,
+      table.purpose,
       table.createdAt
     ),
   ]

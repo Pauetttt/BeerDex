@@ -243,6 +243,11 @@ export default function ScanRegisterScreen() {
           triggerAntiCheatBlock(err, capturedFrameBase64);
           return;
         }
+        if (err instanceof ApiError && err.data?.emailVerificationRequired) {
+          setBarcodeError(err.message);
+          setStep('barcode_error');
+          return;
+        }
         if (err instanceof ApiError && err.data?.antiCheatUnavailable) {
           setBarcodeError(err.message);
           setStep('barcode_error');
@@ -478,6 +483,11 @@ export default function ScanRegisterScreen() {
       await refreshMe();
       router.replace('/(tabs)/beerdex');
     } catch (err) {
+      if (err instanceof ApiError && err.data?.emailVerificationRequired) {
+        showAlert('Verificación obligatoria', err.message);
+        router.replace('/profile');
+        return;
+      }
       if (
         err instanceof ApiError &&
         err.status === 403 &&
@@ -582,6 +592,22 @@ export default function ScanRegisterScreen() {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
+        {user?.isVerificada === false && user?.verificationExpired ? (
+          <View style={styles.statusCard}>
+            <Ionicons name="mail-unread-outline" size={52} color={COLORS.amberBright} />
+            <Text style={styles.statusTitle}>Verificación de correo requerida</Text>
+            <Text style={styles.errorDetail}>
+              Debes de verificar tu cuenta primero. Ves a ajustes -&gt; perfil -&gt; verificar correo
+            </Text>
+            <Pressable
+              onPress={() => router.replace('/profile')}
+              style={styles.primaryBtn}
+            >
+              <Text style={styles.primaryBtnText}>Ir a Perfil</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <>
         {/* Indicador de pasos */}
         <View style={styles.stepsBar}>
           {[
@@ -1240,6 +1266,8 @@ export default function ScanRegisterScreen() {
             </Pressable>
           </View>
         ) : null}
+          </>
+        )}
       </ScrollView>
     </View>
   );

@@ -160,6 +160,10 @@ export interface AuthUser {
   friendInviteCode?: string | null;
   pushEnabled?: boolean;
   isAdmin?: boolean;
+  isVerificada?: boolean;
+  verificationDeadline?: string | null;
+  verificationExpired?: boolean;
+  verificationDaysLeft?: number | null;
 }
 
 export interface NewlyUnlockedItem {

@@ -272,7 +272,32 @@ async function request<T>(
 }
 
 export const authApi = {
-  register(payload: { email: string; username: string; password: string }) {
+  requestRegisterCode(payload: {
+    email: string;
+    username: string;
+    password: string;
+  }) {
+    return request<{
+      ok: boolean;
+      sent: boolean;
+      verificationId: string;
+      email: string;
+      expiresInSeconds: number;
+      message: string;
+      devCode?: string;
+    }>('/auth/register/request-code', {
+      method: 'POST',
+      body: payload,
+      auth: false,
+    });
+  },
+  register(payload: {
+    email: string;
+    username: string;
+    password: string;
+    verificationCode: string;
+    verificationId?: string;
+  }) {
     return request<AuthResponse>('/auth/register', {
       method: 'POST',
       body: payload,
@@ -344,6 +369,33 @@ export const meApi = {
       method: 'PATCH',
       body: payload,
     });
+  },
+  requestEmailVerification(email: string) {
+    return request<{
+      ok: boolean;
+      sent: boolean;
+      verificationId: string;
+      email: string;
+      expiresInSeconds: number;
+      message: string;
+      devCode?: string;
+    }>('/me/email-verification/request', {
+      method: 'POST',
+      body: { email },
+    });
+  },
+  confirmEmailVerification(payload: {
+    email: string;
+    code: string;
+    verificationId?: string;
+  }) {
+    return request<MeProfileResponse & { ok: boolean; message: string }>(
+      '/me/email-verification/confirm',
+      {
+        method: 'POST',
+        body: payload,
+      }
+    );
   },
   deleteAccount(password: string) {
     return request<{ ok: boolean }>('/me', {
