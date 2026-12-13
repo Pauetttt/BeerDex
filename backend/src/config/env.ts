@@ -48,6 +48,26 @@ export const env = {
   get blobToken(): string {
     return (readEnv('BLOB_READ_WRITE_TOKEN') || '').trim();
   },
+  b2: {
+    get endpoint(): string {
+      return (readEnv('B2_ENDPOINT') || '').trim();
+    },
+    get region(): string {
+      return (readEnv('B2_REGION') || '').trim();
+    },
+    get bucket(): string {
+      return (readEnv('B2_BUCKET') || '').trim();
+    },
+    get keyId(): string {
+      return (readEnv('B2_KEY_ID') || '').trim();
+    },
+    get applicationKey(): string {
+      return (readEnv('B2_APPLICATION_KEY') || '').trim();
+    },
+    get publicUrlBase(): string {
+      return (readEnv('B2_PUBLIC_URL_BASE') || '').trim();
+    },
+  },
   cloudinary: {
     get cloudName(): string {
       return (readEnv('CLOUDINARY_CLOUD_NAME') || '').trim();
@@ -79,6 +99,9 @@ export const env = {
     },
   },
   gemini: {
+    get enabled(): boolean {
+      return readEnv('ANTI_CHEAT_ENABLED') === 'true';
+    },
     get apiKey(): string {
       if (geminiApiKeyOverride !== undefined) return geminiApiKeyOverride;
       return (readEnv('GEMINI_API_KEY') || readEnv('GOOGLE_AI_API_KEY') || '').trim();
@@ -87,7 +110,7 @@ export const env = {
       geminiApiKeyOverride = value;
     },
     get model(): string {
-      return (readEnv('GEMINI_MODEL') || 'gemini-3.5-flash-lite').trim();
+      return (readEnv('GEMINI_MODEL') || 'gemini-2.5-flash').trim();
     },
     get strict(): boolean {
       const raw = readEnv('ANTI_CHEAT_STRICT');
@@ -133,6 +156,12 @@ export function isWorkersAiConfigured(): boolean {
 
 export function isR2Configured(): boolean {
   return Boolean(getR2Bucket());
+}
+
+export function isB2Configured(): boolean {
+  return Boolean(
+    env.b2.endpoint && env.b2.bucket && env.b2.keyId && env.b2.applicationKey
+  );
 }
 
 export function isBlobConfigured(): boolean {

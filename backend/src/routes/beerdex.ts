@@ -17,6 +17,7 @@ import {
   issueScanVerificationToken,
   peekScanVerificationToken,
   recordScanActivity,
+  releaseScanVerificationTokenByJti,
   resetAntiCheatFailures,
   throwAntiCheatBlockedError,
   verifyBeerFrameWithGemini,
@@ -722,10 +723,21 @@ router.post(
       );
     }
 
-    const photoUrl = await uploadBeerPhoto({
-      buffer: parsedImg.buffer,
-      mimetype: parsedImg.mimeType,
-    });
+    let photoUrl: string;
+    try {
+      photoUrl = await uploadBeerPhoto({
+        buffer: parsedImg.buffer,
+        mimetype: parsedImg.mimeType,
+      });
+    } catch (err) {
+      await releaseScanVerificationTokenByJti(
+        db,
+        tokenCheck.jti,
+        userId,
+        'personal'
+      ).catch(() => {});
+      throw err;
+    }
 
     let resolvedRegisteredAt = new Date();
     if (capturedAt) {
@@ -773,6 +785,12 @@ router.post(
         }
         throw new HttpError(409, 'Ya has registrado esta cerveza en tu BeerDex.');
       }
+      await releaseScanVerificationTokenByJti(
+        db,
+        tokenCheck.jti,
+        userId,
+        'personal'
+      ).catch(() => {});
       throw err;
     }
 
@@ -896,42 +914,46 @@ router.post(
     }
 
     // Registrar eventos relevantes en el feed social (no bloqueante)
-    const brandObj = (await getCachedBrands(db)).find((b) => b.id === beer.brandId);
-    if (brandCompletedNow && brandObj) {
-      await recordActivityEvent(db, {
-        userId,
-        eventType: 'brand_completed',
-        payload: {
-          brandId: brandObj.id,
-          brandName: brandObj.name,
-          totalBeers: brandTotalCount,
-        },
-      });
-    } else if (rating === 5) {
-      await recordActivityEvent(db, {
-        userId,
-        eventType: 'beer_five_star',
-        payload: {
-          beerId: beer.id,
-          beerName: beer.name,
-          brandName: brandObj?.name ?? '',
-          format: beer.format,
-        },
-      });
-    }
-    const notableAch = mergedUnlocked.find(
-      (a) => a.rewardCosmetic || a.rewardIcon || a.rewardTitle || a.id === 200
-    );
-    if (notableAch) {
-      await recordActivityEvent(db, {
-        userId,
-        eventType: 'achievement_unlocked',
-        payload: {
-          achievementId: notableAch.id,
-          achievementName: notableAch.name,
-          rewardChapas: notableAch.rewardChapas,
-        },
-      });
+    try {
+      const brandObj = (await getCachedBrands(db)).find((b) => b.id === beer.brandId);
+      if (brandCompletedNow && brandObj) {
+        await recordActivityEvent(db, {
+          userId,
+          eventType: 'brand_completed',
+          payload: {
+            brandId: brandObj.id,
+            brandName: brandObj.name,
+            totalBeers: brandTotalCount,
+          },
+        });
+      } else if (rating === 5) {
+        await recordActivityEvent(db, {
+          userId,
+          eventType: 'beer_five_star',
+          payload: {
+            beerId: beer.id,
+            beerName: beer.name,
+            brandName: brandObj?.name ?? '',
+            format: beer.format,
+          },
+        });
+      }
+      const notableAch = mergedUnlocked.find(
+        (a) => a.rewardCosmetic || a.rewardIcon || a.rewardTitle || a.id === 200
+      );
+      if (notableAch) {
+        await recordActivityEvent(db, {
+          userId,
+          eventType: 'achievement_unlocked',
+          payload: {
+            achievementId: notableAch.id,
+            achievementName: notableAch.name,
+            rewardChapas: notableAch.rewardChapas,
+          },
+        });
+      }
+    } catch (err) {
+      console.error('[BeerDex] Error registrando evento social:', err);
     }
 
     res.status(201).json({

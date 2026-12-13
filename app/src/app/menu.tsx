@@ -54,7 +54,7 @@ export default function MenuScreen() {
     if (syncingQueue) return;
     setSyncingQueue(true);
     try {
-      const outcome = await syncOfflineQueue();
+      const outcome = await syncOfflineQueue({ manual: true });
       setOfflineItems(outcome.remaining);
       if (outcome.syncedCount > 0) {
         await refreshMe({ force: true });
@@ -79,10 +79,11 @@ export default function MenuScreen() {
         getOfflineQueue()
           .then(async (items) => {
             setOfflineItems(items);
-            if (items.length > 0 && !offlineMode) {
+            const hasRetryable = items.some((q) => q.status !== 'failed');
+            if (hasRetryable && !offlineMode) {
               setSyncingQueue(true);
               try {
-                const outcome = await syncOfflineQueue();
+                const outcome = await syncOfflineQueue({ manual: false });
                 setOfflineItems(outcome.remaining);
                 if (outcome.syncedCount > 0) {
                   await refreshMe({ force: true });
@@ -256,9 +257,15 @@ export default function MenuScreen() {
                   {offlineItems.length === 1 ? 'registro pendiente' : 'registros pendientes'})
                 </Text>
                 <Text style={styles.offlineQueueSub}>
-                  {offlineItems.some((q) => q.status === 'failed')
-                    ? 'Algunos escaneos fallaron al validar. Puedes reintentar o descartarlos.'
-                    : 'Se enviarán automáticamente cuando haya red disponible.'}
+                  {(() => {
+                    const failedItem = offlineItems.find((q) => q.status === 'failed');
+                    if (failedItem) {
+                      return failedItem.errorMessage
+                        ? `Error al sincronizar: ${failedItem.errorMessage}`
+                        : 'Algunos escaneos fallaron al validar. Puedes reintentar o descartarlos.';
+                    }
+                    return 'Se enviarán automáticamente cuando haya red disponible.';
+                  })()}
                 </Text>
               </View>
             </View>

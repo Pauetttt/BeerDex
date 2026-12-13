@@ -79,6 +79,7 @@ type TestEvaluator = (img: {
 }) => Promise<AntiCheatResult>;
 
 let testEvaluator: TestEvaluator | null = null;
+let enabledForTest: boolean | null = null;
 let adaptiveForTest: boolean | null = null;
 let strictForTest: boolean | null = null;
 let randomForTest: (() => number) | null = null;
@@ -86,6 +87,21 @@ let randomForTest: (() => number) | null = null;
 /** Registra un evaluador simulado para tests unitarios e integración. */
 export function setAntiCheatEvaluatorForTest(fn: TestEvaluator | null): void {
   testEvaluator = fn;
+}
+
+/** Activa o desactiva explícitamente la inferencia IA antitrampas en entorno de test. */
+export function setAntiCheatEnabledForTest(enabled: boolean | null): void {
+  enabledForTest = enabled;
+}
+
+/** Indica si la inferencia visual con IA antitrampas está habilitada. */
+export function isAntiCheatAiEnabled(): boolean {
+  if (process.env.NODE_ENV === 'test') {
+    if (enabledForTest !== null) return enabledForTest;
+    if (testEvaluator !== null) return true;
+    return env.gemini.enabled;
+  }
+  return env.gemini.enabled;
 }
 
 /** Activa o desactiva la verificación adaptativa en entorno de test. */
@@ -493,6 +509,17 @@ export async function verifyBeerFrameWithGemini(imageInput: {
     };
   } else {
     throw new HttpError(400, 'Se requiere una captura o foto de la cerveza para verificar.');
+  }
+
+  if (!isAntiCheatAiEnabled()) {
+    return {
+      allowed: true,
+      es_pantalla: false,
+      tipo_detectado: 'botella',
+      confianza: 1,
+      motivo: 'Validación visual IA desactivada (ANTI_CHEAT_ENABLED=false)',
+      skipped: true,
+    };
   }
 
   if (process.env.NODE_ENV === 'test') {
@@ -1004,6 +1031,26 @@ export async function consumeScanVerificationTokenByJti(
     .returning({ jti: schema.scanVerificationTokens.jti });
 
   return updated.length === 1;
+}
+
+/** Revierte un token consumido a no usado si falla el almacenamiento o la inserción en BD. */
+export async function releaseScanVerificationTokenByJti(
+  db: AppDatabase,
+  jti: string,
+  userId: string,
+  purpose: ScanVerificationPurpose
+): Promise<void> {
+  await db
+    .update(schema.scanVerificationTokens)
+    .set({ usedAt: null })
+    .where(
+      and(
+        eq(schema.scanVerificationTokens.jti, jti),
+        eq(schema.scanVerificationTokens.userId, userId),
+        eq(schema.scanVerificationTokens.purpose, purpose),
+        gt(schema.scanVerificationTokens.expiresAt, new Date())
+      )
+    );
 }
 
 /** Verifica y consume atómicamente en un solo paso un token de escaneo. */

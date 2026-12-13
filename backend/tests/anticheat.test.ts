@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 process.env.DATABASE_URL = 'pglite://memory';
 process.env.NODE_ENV = 'test';
@@ -10,9 +10,11 @@ process.env.JWT_REFRESH_SECRET = 'test_refresh_secret_anticheat';
 import { app } from '../src/app';
 import { closeDb, getDb, initDb, schema } from '../src/db';
 import { seedDatabase } from '../src/db/seedData';
+import { setRuntimeBindings } from '../src/config/runtimeBindings';
 import {
   parseGeminiAntiCheatResponse,
   setAntiCheatAdaptiveForTest,
+  setAntiCheatEnabledForTest,
   setAntiCheatEvaluatorForTest,
   setAntiCheatStrictForTest,
 } from '../src/services/antiCheatService';
@@ -399,5 +401,134 @@ describe('Anti-cheat Hardening Suite', () => {
     });
     expect(a6.status).toBe(429);
     expect(a6.body.rateLimited).toBe(true);
+  });
+
+  it('9) ANTI_CHEAT_ENABLED=false omite llamadas IA manteniendo tokens, magic bytes y deduplicación SHA-256', async () => {
+    let aiCalls = 0;
+    setAntiCheatEnabledForTest(false);
+    setAntiCheatEvaluatorForTest(async () => {
+      aiCalls += 1;
+      return {
+        allowed: false,
+        es_pantalla: true,
+        tipo_detectado: 'pantalla',
+        confianza: 0.99,
+        motivo: 'No debe ejecutarse con ANTI_CHEAT_ENABLED=false',
+      };
+    });
+
+    try {
+      const healthRes = await request(app).get('/api/health');
+      expect(healthRes.status).toBe(200);
+      expect(healthRes.body.antiCheat).toBe('disabled');
+      expect(healthRes.body.antiCheatEnabled).toBe(false);
+
+      const beer = allBeers[16];
+      // Magic bytes inválidos siguen bloqueados incluso con IA apagada
+      const badImg = await request(app)
+        .post('/api/beers/verify-scan')
+        .set('Authorization', `Bearer ${tokenA}`)
+        .send({ code: beer.barcode, frameBase64: 'data:image/jpeg;base64,bm90LWpwZWc=' });
+      expect(badImg.status).toBe(400);
+
+      // Escaneo en vivo válido emite token sin llamar al proveedor IA
+      const verify = await request(app)
+        .post('/api/beers/verify-scan')
+        .set('Authorization', `Bearer ${tokenA}`)
+        .send({ code: beer.barcode, frameBase64: uniqueJpeg('ia-off-v') });
+      expect(verify.status).toBe(200);
+      expect(verify.body.antiCheat.skipped).toBe(true);
+      expect(verify.body.scanVerificationToken).toBeTruthy();
+      expect(aiCalls).toBe(0);
+
+      // Sin token sigue bloqueado (403)
+      const noTok = await request(app)
+        .post('/api/beers/register')
+        .set('Authorization', `Bearer ${tokenA}`)
+        .send({
+          beerId: beer.id,
+          rating: 4,
+          photoBase64: uniqueJpeg('ia-off-p-notok'),
+        });
+      expect(noTok.status).toBe(403);
+
+      // Con token válido registra correctamente sin llamar a IA
+      const reg = await request(app)
+        .post('/api/beers/register')
+        .set('Authorization', `Bearer ${tokenA}`)
+        .send({
+          beerId: beer.id,
+          rating: 5,
+          photoBase64: uniqueJpeg('ia-off-p'),
+          scanVerificationToken: verify.body.scanVerificationToken,
+        });
+      expect(reg.status).toBe(201);
+      expect(aiCalls).toBe(0);
+    } finally {
+      setAntiCheatEnabledForTest(null);
+      setAntiCheatEvaluatorForTest(async () => ({
+        allowed: true,
+        es_pantalla: false,
+        tipo_detectado: 'botella',
+        confianza: 0.96,
+        motivo: 'Botella real',
+      }));
+    }
+  });
+
+  it('10) POST /api/beers/register libera el scanVerificationToken si falla uploadBeerPhoto (503) permitiendo reintento válido', async () => {
+    const beer = allBeers[17];
+    const verify = await request(app)
+      .post('/api/beers/verify-scan')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ code: beer.barcode, frameBase64: uniqueJpeg('rollback-v') });
+    expect(verify.status).toBe(200);
+    const token = verify.body.scanVerificationToken as string;
+
+    // Simular fallo de B2 -> 503 storageUnavailable
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: false,
+      status: 500,
+      text: async () => 'B2 down',
+    } as Response);
+    setRuntimeBindings({
+      getEnv: () => ({
+        NODE_ENV: process.env.NODE_ENV,
+        JWT_SECRET: process.env.JWT_SECRET,
+        JWT_REFRESH_SECRET: process.env.JWT_REFRESH_SECRET,
+        B2_ENDPOINT: 'https://s3.eu-central-003.backblazeb2.com',
+        B2_BUCKET: 'beerdex-photos',
+        B2_KEY_ID: 'k',
+        B2_APPLICATION_KEY: 's',
+      }),
+    });
+
+    const photo = uniqueJpeg('rollback-p');
+    const failedReg = await request(app)
+      .post('/api/beers/register')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({
+        beerId: beer.id,
+        rating: 4,
+        photoBase64: photo,
+        scanVerificationToken: token,
+      });
+    expect(failedReg.status).toBe(503);
+    expect(failedReg.body.storageUnavailable).toBe(true);
+
+    // Restaurar almacenamiento local y reintentar con EL MISMO token -> debe funcionar (201)
+    fetchSpy.mockRestore();
+    setRuntimeBindings(null);
+
+    const retryReg = await request(app)
+      .post('/api/beers/register')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({
+        beerId: beer.id,
+        rating: 4,
+        photoBase64: photo,
+        scanVerificationToken: token,
+      });
+    expect(retryReg.status).toBe(201);
   });
 });

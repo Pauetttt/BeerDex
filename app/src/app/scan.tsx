@@ -317,6 +317,7 @@ export default function ScanRegisterScreen() {
       setStep('barcode_error');
       return;
     }
+    setTorchOn(false);
     void validateCode(result.data, true, capturedFrameBase64);
   };
 
@@ -327,6 +328,7 @@ export default function ScanRegisterScreen() {
         quality: 0.85,
       });
       if (pic?.uri) {
+        setTorchOn(false);
         setCapturedPhotoUri(pic.uri);
         setStep('preview');
       }
@@ -337,6 +339,7 @@ export default function ScanRegisterScreen() {
 
   const handleResetToScan = () => {
     scanLockRef.current = false;
+    setTorchOn(false);
     setValidatedBeer(null);
     setBrandBeersList([]);
     setScannedViaPack(false);
@@ -510,7 +513,18 @@ export default function ScanRegisterScreen() {
         triggerAntiCheatBlock(err, capturedPhotoUri);
         return;
       }
-      if (isNetworkOrServerError(err) && compressedPhotoBase64) {
+      if (
+        err instanceof ApiError &&
+        (err.data?.antiCheatUnavailable || err.data?.storageUnavailable)
+      ) {
+        showAlert('Servicio temporalmente ocupado', err.message);
+        return;
+      }
+      const isRealNetworkError =
+        err instanceof ApiError
+          ? err.status === 0 || Boolean(err.data?.networkError)
+          : err instanceof Error;
+      if (isRealNetworkError && compressedPhotoBase64) {
         await enqueueOfflineScan({
           target: 'personal',
           localId: clientRequestId,
@@ -672,6 +686,7 @@ export default function ScanRegisterScreen() {
                   ref={cameraRef}
                   style={styles.nativeCamera}
                   facing="back"
+                  flash="off"
                   enableTorch={torchOn}
                   barcodeScannerSettings={{
                     barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e'],
@@ -683,6 +698,7 @@ export default function ScanRegisterScreen() {
                 </View>
                 <Pressable
                   onPress={() => setTorchOn((v) => !v)}
+                  hitSlop={8}
                   style={[styles.torchBtn, torchOn && styles.torchBtnActive]}
                 >
                   <Ionicons
@@ -1118,10 +1134,12 @@ export default function ScanRegisterScreen() {
                           ref={cameraRef}
                           style={styles.nativeCamera}
                           facing="back"
+                          flash="off"
                           enableTorch={torchOn}
                         />
                         <Pressable
                           onPress={() => setTorchOn((v) => !v)}
+                          hitSlop={8}
                           style={[styles.torchBtn, torchOn && styles.torchBtnActive]}
                         >
                           <Ionicons
@@ -1404,6 +1422,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 12,
     bottom: 12,
+    zIndex: 20,
+    elevation: 8,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
