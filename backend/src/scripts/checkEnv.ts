@@ -1,5 +1,6 @@
 import {
   env,
+  isB2Configured,
   isBlobConfigured,
   isCloudinaryConfigured,
   isGeminiConfigured,
@@ -17,11 +18,12 @@ interface CheckRow {
 function runCheck(): void {
   const strict = process.argv.includes('--strict');
   const r2Configured = isR2Configured();
+  const b2Configured = isB2Configured();
   const cloudinaryConfigured = isCloudinaryConfigured();
   const blobConfigured = isBlobConfigured();
   const resendConfigured = isResendConfigured();
   const geminiConfigured = isGeminiConfigured();
-  const hasCloudPhotoStorage = r2Configured || cloudinaryConfigured || blobConfigured;
+  const hasCloudPhotoStorage = r2Configured || b2Configured || cloudinaryConfigured || blobConfigured;
 
   const checks: CheckRow[] = [
     {
@@ -60,15 +62,17 @@ function runCheck(): void {
       requiredInProd: true,
     },
     {
-      label: 'Almacenamiento de fotos en la nube (Cloudflare R2 / Vercel Blob / Cloudinary)',
+      label: 'Almacenamiento de fotos en la nube (Cloudflare R2 / Backblaze B2 / Vercel Blob / Cloudinary)',
       ok: hasCloudPhotoStorage,
       detail: r2Configured
         ? 'Cloudflare R2 configurado'
-        : cloudinaryConfigured
-          ? `Cloudinary (${env.cloudinary.cloudName})`
-          : blobConfigured
-            ? 'Vercel Blob configurado'
-            : 'No configurado (fallback local en /uploads)',
+        : b2Configured
+          ? `Backblaze B2 configurado (${env.b2.bucket})`
+          : cloudinaryConfigured
+            ? `Cloudinary (${env.cloudinary.cloudName})`
+            : blobConfigured
+              ? 'Vercel Blob configurado (legacy)'
+              : 'No configurado (fallback local en /uploads)',
       requiredInProd: true,
     },
     {
@@ -80,11 +84,13 @@ function runCheck(): void {
       requiredInProd: true,
     },
     {
-      label: 'GEMINI_API_KEY (Google AI Studio Antitrampas)',
-      ok: geminiConfigured,
-      detail: geminiConfigured
-        ? `Configurado (${env.gemini.model}, estricto=${env.gemini.strict})`
-        : 'No configurado (escáner antitrampas omitido hasta configurar GEMINI_API_KEY)',
+      label: 'IA Antitrampas (ANTI_CHEAT_ENABLED + GEMINI_API_KEY)',
+      ok: env.gemini.enabled ? geminiConfigured : true,
+      detail: !env.gemini.enabled
+        ? 'Desactivada por flag (ANTI_CHEAT_ENABLED=false)'
+        : geminiConfigured
+          ? `Activa (${env.gemini.model}, estricto=${env.gemini.strict})`
+          : 'ANTI_CHEAT_ENABLED=true pero falta GEMINI_API_KEY',
       requiredInProd: false,
     },
     {

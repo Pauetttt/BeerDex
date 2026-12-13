@@ -1268,8 +1268,10 @@ describe('BeerDex Backend API & Achievement Engine', () => {
       }),
     });
     vi.stubGlobal('fetch', mockFetch);
+    const prevAntiCheatEnabled = process.env.ANTI_CHEAT_ENABLED;
     try {
       process.env.NODE_ENV = 'production';
+      process.env.ANTI_CHEAT_ENABLED = 'true';
       env.gemini.apiKey = 'fake_google_ai_studio_key';
       const restResult = await verifyBeerFrameWithGemini({
         base64: makePaddedJpegBase64('gemini-rest'),
@@ -1278,15 +1280,20 @@ describe('BeerDex Backend API & Achievement Engine', () => {
       expect(restResult.es_pantalla).toBe(true);
       expect(mockFetch).toHaveBeenCalledTimes(1);
       const [calledUrl, calledInit] = mockFetch.mock.calls[0] as [string, RequestInit];
-      expect(calledUrl).toContain('gemini-3.5-flash-lite:generateContent');
+      expect(calledUrl).toContain('gemini-2.5-flash:generateContent');
       expect((calledInit.headers as Record<string, string>)['x-goog-api-key']).toBe(
         'fake_google_ai_studio_key'
       );
       const parsedBody = JSON.parse(String(calledInit.body));
-      expect(parsedBody.generationConfig.thinkingConfig).toBeUndefined();
+      expect(parsedBody.generationConfig.thinkingConfig).toBeDefined();
       expect(parsedBody.generationConfig.responseMimeType).toBe('application/json');
     } finally {
       process.env.NODE_ENV = prevNodeEnv;
+      if (prevAntiCheatEnabled === undefined) {
+        delete process.env.ANTI_CHEAT_ENABLED;
+      } else {
+        process.env.ANTI_CHEAT_ENABLED = prevAntiCheatEnabled;
+      }
       env.gemini.apiKey = prevGeminiKey;
       vi.unstubAllGlobals();
     }
@@ -1573,6 +1580,7 @@ describe('BeerDex Backend API & Achievement Engine', () => {
         NODE_ENV: process.env.NODE_ENV,
         JWT_SECRET: process.env.JWT_SECRET,
         JWT_REFRESH_SECRET: process.env.JWT_REFRESH_SECRET,
+        ANTI_CHEAT_ENABLED: 'true',
         ANTI_CHEAT_STRICT: 'true',
       }),
       getAiBinding: () => mockAi,
@@ -1870,6 +1878,7 @@ describe('BeerDex Backend API & Achievement Engine', () => {
         NODE_ENV: 'production',
         JWT_SECRET: process.env.JWT_SECRET,
         JWT_REFRESH_SECRET: process.env.JWT_REFRESH_SECRET,
+        ANTI_CHEAT_ENABLED: 'true',
         GEMINI_API_KEY: 'fake_gemini_key',
         CLOUDFLARE_ACCOUNT_ID: 'cf_acc_test_123',
         CLOUDFLARE_API_TOKEN: 'cf_tok_test_456',
@@ -2528,6 +2537,73 @@ describe('BeerDex Backend API & Achievement Engine', () => {
       expect(res2?.needsVarietyConfirm).toBe(false);
     } finally {
       globalThis.fetch = origFetch;
+    }
+  });
+
+  it('almacena y elimina fotos en Backblaze B2 (SigV4) y devuelve 503 storageUnavailable si falla', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: async () => '',
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    setRuntimeBindings({
+      getEnv: () => ({
+        NODE_ENV: process.env.NODE_ENV,
+        JWT_SECRET: process.env.JWT_SECRET,
+        JWT_REFRESH_SECRET: process.env.JWT_REFRESH_SECRET,
+        B2_ENDPOINT: 'https://s3.eu-central-003.backblazeb2.com',
+        B2_BUCKET: 'beerdex-photos',
+        B2_KEY_ID: 'b2_key_id_test',
+        B2_APPLICATION_KEY: 'b2_app_key_secret_test',
+        B2_PUBLIC_URL_BASE: 'https://f003.backblazeb2.com/file/beerdex-photos',
+        BLOB_READ_WRITE_TOKEN: 'vercel_blob_rw_ignored_when_b2_active',
+      }),
+    });
+
+    try {
+      const healthRes = await request(app).get('/api/health');
+      expect(healthRes.status).toBe(200);
+      expect(healthRes.body.storage).toBe('b2');
+
+      const uploadedUrl = await uploadBeerPhoto({ base64: TINY_JPEG_BASE64 });
+      expect(uploadedUrl).toMatch(
+        /^https:\/\/f003\.backblazeb2\.com\/file\/beerdex-photos\/beerdex\/photos\/[0-9a-f-]+\.jpg$/
+      );
+
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const [putUrl, putInit] = fetchMock.mock.calls[0] as [string, RequestInit];
+      expect(putUrl).toMatch(
+        /^https:\/\/s3\.eu-central-003\.backblazeb2\.com\/beerdex-photos\/beerdex\/photos\/[0-9a-f-]+\.jpg$/
+      );
+      expect(putInit.method).toBe('PUT');
+      const putHeaders = putInit.headers as Record<string, string>;
+      expect(putHeaders.Authorization).toContain('AWS4-HMAC-SHA256 Credential=b2_key_id_test/');
+      expect(putHeaders.Authorization).toContain('/eu-central-003/s3/aws4_request');
+      expect(putHeaders['x-amz-date']).toMatch(/^\d{8}T\d{6}Z$/);
+
+      await deleteStoredPhoto(uploadedUrl);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      const [, delInit] = fetchMock.mock.calls[1] as [string, RequestInit];
+      expect(delInit.method).toBe('DELETE');
+
+      // Ante fallo 500 de B2: máximo 2 intentos (1 reintento) y HttpError 503 storageUnavailable
+      fetchMock.mockClear();
+      fetchMock.mockResolvedValue({
+        ok: false,
+        status: 500,
+        text: async () => 'B2 internal error',
+      });
+
+      await expect(uploadBeerPhoto({ base64: TINY_JPEG_BASE64 })).rejects.toMatchObject({
+        status: 503,
+        details: { storageUnavailable: true },
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllGlobals();
+      setRuntimeBindings(null);
     }
   });
 });

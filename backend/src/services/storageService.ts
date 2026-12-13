@@ -3,12 +3,14 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
   env,
+  isB2Configured,
   isBlobConfigured,
   isCloudinaryConfigured,
   isR2Configured,
 } from '../config/env';
 import { getR2Bucket, isWorkersRuntime } from '../config/runtimeBindings';
 import { HttpError } from '../utils/httpError';
+import { deleteB2Object, extractB2KeyFromUrl, putB2Object } from './b2StorageClient';
 
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024; // 2 MB máximo tras compresión cliente
 const ALLOWED_MIME_EXT: Record<string, string> = {
@@ -47,8 +49,9 @@ export function detectMimeFromBuffer(buffer: Buffer): string | null {
   return null;
 }
 
-export function getActiveStorageProvider(): 'r2' | 'blob' | 'cloudinary' | 'local' {
+export function getActiveStorageProvider(): 'r2' | 'b2' | 'blob' | 'cloudinary' | 'local' {
   if (isR2Configured()) return 'r2';
+  if (isB2Configured()) return 'b2';
   if (isBlobConfigured()) return 'blob';
   if (isCloudinaryConfigured()) return 'cloudinary';
   return 'local';
@@ -128,15 +131,44 @@ export async function uploadBeerPhoto(input: {
     return `/media/${key}`;
   }
 
-  // 2) Vercel Blob (almacenamiento principal en producción Vercel)
+  // 2) Backblaze B2 (S3-compatible, almacenamiento principal en producción)
+  if (isB2Configured()) {
+    const key = `beerdex/photos/${crypto.randomUUID()}.${ext}`;
+    try {
+      return await putB2Object({
+        key,
+        body: buffer,
+        contentType: mimeType,
+        cacheControl: 'public, max-age=31536000, immutable',
+      });
+    } catch (err) {
+      console.error('[Storage] Error subiendo foto a Backblaze B2:', err);
+      throw new HttpError(
+        503,
+        'El servicio de almacenamiento de fotos no está disponible temporalmente. Inténtalo de nuevo en unos segundos.',
+        { storageUnavailable: true }
+      );
+    }
+  }
+
+  // 3) Vercel Blob (fallback legacy si B2 no está configurado)
   if (isBlobConfigured()) {
-    const { put } = await import('@vercel/blob');
-    const blob = await put(`beerdex/photos/${crypto.randomUUID()}.${ext}`, buffer, {
-      access: 'public',
-      contentType: mimeType,
-      token: env.blobToken,
-    });
-    return blob.url;
+    try {
+      const { put } = await import('@vercel/blob');
+      const blob = await put(`beerdex/photos/${crypto.randomUUID()}.${ext}`, buffer, {
+        access: 'public',
+        contentType: mimeType,
+        token: env.blobToken,
+      });
+      return blob.url;
+    } catch (err) {
+      console.error('[Storage] Error subiendo foto a Vercel Blob:', err);
+      throw new HttpError(
+        503,
+        'El servicio de almacenamiento de fotos no está disponible temporalmente. Inténtalo de nuevo en unos segundos.',
+        { storageUnavailable: true }
+      );
+    }
   }
 
   // 3) Cloudinary (fallback opcional vía import dinámico)
@@ -208,6 +240,14 @@ export async function deleteStoredPhoto(photoUrl: string): Promise<void> {
       await cloudinary.uploader.destroy(match[1]).catch(() => {});
     }
     return;
+  }
+
+  if (isB2Configured()) {
+    const b2Key = extractB2KeyFromUrl(photoUrl);
+    if (b2Key) {
+      await deleteB2Object(b2Key).catch(() => {});
+      return;
+    }
   }
 
   if (isBlobConfigured() && photoUrl.includes('blob.vercel-storage.com')) {

@@ -145,6 +145,23 @@ function captureFullFrameBase64(
   }
 }
 
+function detectTrackTorchSupport(track: MediaStreamTrack | undefined): boolean {
+  if (!track) return false;
+  try {
+    const caps = track.getCapabilities?.() as
+      | (MediaTrackCapabilities & { torch?: boolean; fillLightMode?: string[] })
+      | undefined;
+    if (!caps) return false;
+    if ('torch' in caps && Boolean(caps.torch)) return true;
+    if (Array.isArray(caps.fillLightMode) && caps.fillLightMode.includes('flash')) {
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 function stopMediaStream(stream: MediaStream | null) {
   if (!stream) return;
   for (const track of stream.getTracks()) {
@@ -368,14 +385,28 @@ export function WebBarcodeScanner({
   const [needsUserTapToPlay, setNeedsUserTapToPlay] = useState(false);
   const [torchSupported, setTorchSupported] = useState(false);
   const [torchOn, setTorchOn] = useState(false);
+  const [torchHint, setTorchHint] = useState<string | null>(null);
+  const torchOnRef = useRef(false);
   const [photoDecoding, setPhotoDecoding] = useState(false);
   const [photoDecodeHint, setPhotoDecodeHint] = useState<string | null>(null);
 
   const releaseActiveStream = useCallback(() => {
     if (streamRef.current) {
+      if (torchOnRef.current) {
+        const track = streamRef.current.getVideoTracks()[0];
+        if (track) {
+          void track
+            .applyConstraints({
+              advanced: [{ torch: false }] as unknown as MediaTrackConstraintSet[],
+            })
+            .catch(() => {});
+        }
+      }
       stopMediaStream(streamRef.current);
       streamRef.current = null;
     }
+    torchOnRef.current = false;
+    setTorchOn(false);
     if (videoRef.current) {
       try {
         videoRef.current.pause();
@@ -390,13 +421,16 @@ export function WebBarcodeScanner({
   useEffect(() => {
     const mySession = ++sessionIdRef.current;
     let cancelled = false;
+    let torchProbeTimer: ReturnType<typeof setTimeout> | null = null;
     scannedRef.current = false;
 
     setCameraError(null);
     setCameraReady(false);
     setNeedsUserTapToPlay(false);
     setTorchSupported(false);
+    torchOnRef.current = false;
     setTorchOn(false);
+    setTorchHint(null);
     setPhotoDecodeHint(null);
 
     const isAborted = () => cancelled || sessionIdRef.current !== mySession;
@@ -432,16 +466,7 @@ export function WebBarcodeScanner({
           return;
         }
 
-        // Detectar soporte de linterna (torch) de forma segura en iOS/Chrome
         const videoTrack = stream.getVideoTracks()[0];
-        try {
-          const caps = videoTrack?.getCapabilities?.() as
-            | (MediaTrackCapabilities & { torch?: boolean })
-            | undefined;
-          setTorchSupported(Boolean(caps && 'torch' in caps && caps.torch));
-        } catch {
-          setTorchSupported(false);
-        }
 
         await waitForVideoReady(video, stream, isAborted, () => {
           if (!isAborted()) {
@@ -455,6 +480,20 @@ export function WebBarcodeScanner({
             streamRef.current = null;
           }
           return;
+        }
+
+        // Detectar soporte de linterna (torch) DESPUÉS de que el vídeo emita frames reales
+        const hasTorchNow = detectTrackTorchSupport(videoTrack);
+        setTorchSupported(hasTorchNow);
+        if (!hasTorchNow) {
+          torchProbeTimer = setTimeout(() => {
+            if (!isAborted()) {
+              const activeTrack = streamRef.current?.getVideoTracks()[0] ?? videoTrack;
+              if (detectTrackTorchSupport(activeTrack)) {
+                setTorchSupported(true);
+              }
+            }
+          }, 250);
         }
 
         setNeedsUserTapToPlay(false);
@@ -502,6 +541,7 @@ export function WebBarcodeScanner({
 
     return () => {
       cancelled = true;
+      if (torchProbeTimer) clearTimeout(torchProbeTimer);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       releaseActiveStream();
     };
@@ -672,13 +712,27 @@ export function WebBarcodeScanner({
     const track = streamRef.current?.getVideoTracks()[0];
     if (!track) return;
     const next = !torchOn;
+    setTorchHint(null);
     try {
       await track.applyConstraints({
         advanced: [{ torch: next }] as unknown as MediaTrackConstraintSet[],
       });
+      torchOnRef.current = next;
       setTorchOn(next);
     } catch {
-      setTorchSupported(false);
+      try {
+        await track.applyConstraints({
+          torch: next,
+        } as unknown as MediaTrackConstraints);
+        torchOnRef.current = next;
+        setTorchOn(next);
+      } catch {
+        if (!detectTrackTorchSupport(track)) {
+          setTorchSupported(false);
+        } else {
+          setTorchHint('No se pudo cambiar la linterna en este dispositivo.');
+        }
+      }
     }
   };
 
@@ -875,6 +929,7 @@ export function WebBarcodeScanner({
         {!cameraError && cameraReady && torchSupported ? (
           <Pressable
             onPress={handleToggleTorch}
+            hitSlop={8}
             style={[styles.torchBtn, torchOn && styles.torchBtnActive]}
           >
             <Ionicons
@@ -888,6 +943,8 @@ export function WebBarcodeScanner({
           </Pressable>
         ) : null}
       </View>
+
+      {torchHint ? <Text style={styles.hintErrorText}>{torchHint}</Text> : null}
 
       {mode === 'barcode' ? (
         <View style={styles.photoControls}>

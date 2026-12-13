@@ -53,7 +53,7 @@ interface AuthContextValue {
   refreshMe: (options?: { force?: boolean }) => Promise<MeProfileResponse | null>;
   applyMeProfile: (profile: MeProfileResponse) => void;
   refreshOfflineQueueCount: () => Promise<void>;
-  syncPendingQueue: () => Promise<SyncQueueOutcome>;
+  syncPendingQueue: (options?: { manual?: boolean }) => Promise<SyncQueueOutcome>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -335,23 +335,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const syncPendingQueue = useCallback(async (): Promise<SyncQueueOutcome> => {
-    setSyncingOfflineQueue(true);
-    try {
-      const outcome = await syncOfflineQueue();
-      if (isMountedRef.current) {
-        setOfflinePendingCount(outcome.remaining.length);
+  const syncPendingQueue = useCallback(
+    async (options?: { manual?: boolean }): Promise<SyncQueueOutcome> => {
+      setSyncingOfflineQueue(true);
+      try {
+        const outcome = await syncOfflineQueue(options);
+        if (isMountedRef.current) {
+          setOfflinePendingCount(outcome.remaining.length);
+        }
+        if (outcome.syncedCount > 0) {
+          await refreshMe({ force: true });
+        }
+        return outcome;
+      } finally {
+        if (isMountedRef.current) {
+          setSyncingOfflineQueue(false);
+        }
       }
-      if (outcome.syncedCount > 0) {
-        await refreshMe({ force: true });
-      }
-      return outcome;
-    } finally {
-      if (isMountedRef.current) {
-        setSyncingOfflineQueue(false);
-      }
-    }
-  }, [refreshMe]);
+    },
+    [refreshMe]
+  );
 
   useEffect(() => {
     void refreshOfflineQueueCount();

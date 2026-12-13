@@ -16,6 +16,7 @@ import shopRouter from './routes/shop';
 import socialRouter from './routes/social';
 import tabernasRouter from './routes/tabernas';
 import { getActiveStorageProvider } from './services/storageService';
+import { isAntiCheatAiEnabled } from './services/antiCheatService';
 import { HttpError } from './utils/httpError';
 
 export const app = express();
@@ -73,10 +74,12 @@ app.get('/', (_req, res) => {
 });
 
 app.get('/api/health', (_req, res) => {
+  const aiEnabled = isAntiCheatAiEnabled();
   const geminiReady = isGeminiConfigured();
   const workersAiReady = isWorkersAiConfigured();
-  const antiCheat =
-    geminiReady && workersAiReady
+  const antiCheat = !aiEnabled
+    ? 'disabled'
+    : geminiReady && workersAiReady
       ? 'gemini+workers-ai'
       : geminiReady
         ? 'gemini'
@@ -90,6 +93,7 @@ app.get('/api/health', (_req, res) => {
     driver: getDbDriver(),
     storage: getActiveStorageProvider(),
     antiCheat,
+    antiCheatEnabled: aiEnabled,
   });
 });
 

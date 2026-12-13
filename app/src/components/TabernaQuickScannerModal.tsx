@@ -107,6 +107,7 @@ export function TabernaQuickScannerModal({
 
   const resetScanner = useCallback(() => {
     scanLockRef.current = false;
+    setTorchOn(false);
     setStep('scan');
     setScanResult(null);
     setVarietyOptions([]);
@@ -122,6 +123,8 @@ export function TabernaQuickScannerModal({
   useEffect(() => {
     if (visible) {
       resetScanner();
+    } else {
+      setTorchOn(false);
     }
   }, [visible, resetScanner]);
 
@@ -255,6 +258,7 @@ export function TabernaQuickScannerModal({
     } catch {
       // Continuar si el dispositivo no admite captura simultánea
     }
+    setTorchOn(false);
     void submitScan({ code: result.data.trim(), frameBase64: capturedFrameBase64 });
   };
 
@@ -410,6 +414,7 @@ export function TabernaQuickScannerModal({
                     ref={cameraRef}
                     style={styles.nativeCam}
                     facing="back"
+                    flash="off"
                     enableTorch={torchOn}
                     barcodeScannerSettings={{
                       barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e'],
@@ -418,6 +423,7 @@ export function TabernaQuickScannerModal({
                   />
                   <Pressable
                     onPress={() => setTorchOn((v) => !v)}
+                    hitSlop={8}
                     style={[styles.torchBtn, torchOn && styles.torchBtnActive]}
                   >
                     <Ionicons
@@ -725,6 +731,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 12,
     bottom: 12,
+    zIndex: 20,
+    elevation: 8,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
