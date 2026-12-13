@@ -43,13 +43,15 @@ export function buildB2PublicUrl(key: string): string {
   if (base) {
     return `${base}/${cleanKey}`;
   }
-  const endpoint = env.b2.endpoint.replace(/\/+$/, '');
-  return `${endpoint}/${env.b2.bucket}/${cleanKey}`;
+  return `/api/media/b2/${cleanKey}`;
 }
 
 export function extractB2KeyFromUrl(photoUrl: string): string | null {
   if (!photoUrl) return null;
   const trimmed = photoUrl.trim();
+  if (trimmed.startsWith('/api/media/b2/')) {
+    return trimmed.slice('/api/media/b2/'.length);
+  }
   const base = env.b2.publicUrlBase.replace(/\/+$/, '');
   if (base && trimmed.startsWith(`${base}/`)) {
     return trimmed.slice(base.length + 1);
@@ -86,7 +88,7 @@ export function extractB2KeyFromUrl(photoUrl: string): string | null {
 }
 
 export function signB2Request(params: {
-  method: 'PUT' | 'DELETE';
+  method: 'GET' | 'PUT' | 'DELETE';
   endpoint: string;
   region: string;
   bucket: string;
@@ -221,6 +223,45 @@ export async function putB2Object(params: {
   });
 
   return buildB2PublicUrl(params.key);
+}
+
+export async function getB2Object(key: string): Promise<{
+  body: Buffer;
+  contentType: string;
+  etag?: string;
+} | null> {
+  const endpoint = env.b2.endpoint.replace(/\/+$/, '');
+  const region = resolveB2Region(endpoint, env.b2.region);
+  const signed = signB2Request({
+    method: 'GET',
+    endpoint,
+    region,
+    bucket: env.b2.bucket,
+    key,
+    keyId: env.b2.keyId,
+    applicationKey: env.b2.applicationKey,
+    payloadSha256: EMPTY_SHA256,
+  });
+
+  const res = await fetch(signed.url, {
+    method: 'GET',
+    headers: signed.headers,
+    signal: AbortSignal.timeout(B2_REQUEST_TIMEOUT_MS),
+  });
+
+  if (res.status === 404) {
+    return null;
+  }
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Backblaze B2 GET HTTP ${res.status}: ${errText.slice(0, 200)}`);
+  }
+
+  return {
+    body: Buffer.from(await res.arrayBuffer()),
+    contentType: res.headers.get('content-type') || 'application/octet-stream',
+    etag: res.headers.get('etag') || undefined,
+  };
 }
 
 export async function deleteB2Object(key: string): Promise<void> {

@@ -3,8 +3,9 @@ import cors from 'cors';
 import express, { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 import multer from 'multer';
-import { env, isGeminiConfigured, isWorkersAiConfigured } from './config/env';
+import { env, isB2Configured, isGeminiConfigured, isWorkersAiConfigured } from './config/env';
 import { isWorkersRuntime } from './config/runtimeBindings';
+import { getB2Object } from './services/b2StorageClient';
 import { getDbDriver, initDb } from './db';
 import achievementsRouter from './routes/achievements';
 import adminRouter from './routes/admin';
@@ -64,6 +65,43 @@ if (typeof __dirname === 'string' && !isWorkersRuntime()) {
   const uploadsDir = path.resolve(__dirname, '../uploads');
   app.use('/uploads', express.static(uploadsDir));
 }
+
+const B2_SAFE_KEY_REGEX = /^beerdex\/photos\/[a-zA-Z0-9._-]+$/;
+
+app.get('/api/media/b2/*key', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    if (!isB2Configured()) {
+      res.status(404).json({ error: 'Almacenamiento B2 no configurado.' });
+      return;
+    }
+    const rawKey = req.path.startsWith('/api/media/b2/')
+      ? decodeURIComponent(req.path.slice('/api/media/b2/'.length))
+      : '';
+    if (!B2_SAFE_KEY_REGEX.test(rawKey)) {
+      res.status(400).json({ error: 'Ruta de imagen inválida.' });
+      return;
+    }
+    const obj = await getB2Object(rawKey);
+    if (!obj) {
+      res.status(404).json({ error: 'Imagen no encontrada.' });
+      return;
+    }
+    const ifNoneMatch = req.headers['if-none-match'];
+    if (ifNoneMatch && obj.etag && ifNoneMatch === obj.etag) {
+      res.status(304).end();
+      return;
+    }
+    res.setHeader('Content-Type', obj.contentType);
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    if (obj.etag) {
+      res.setHeader('ETag', obj.etag);
+    }
+    res.status(200).send(obj.body);
+  } catch (err) {
+    next(err);
+  }
+});
 
 app.get('/', (_req, res) => {
   res.json({
