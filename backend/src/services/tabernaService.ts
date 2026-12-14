@@ -174,14 +174,15 @@ export async function exploreTabernas(
   query = ''
 ): Promise<TabernaSummaryDto[]> {
   const trimmed = query.trim();
+    const safePattern = `%${trimmed.replace(/[\\%_]/g, '\\$&')}%`;
   const rows = await db
     .select()
     .from(schema.tabernas)
     .where(
       trimmed
         ? or(
-            ilike(schema.tabernas.name, `%${trimmed}%`),
-            ilike(schema.tabernas.description, `%${trimmed}%`)
+            ilike(schema.tabernas.name, safePattern),
+            ilike(schema.tabernas.description, safePattern)
           )
         : undefined
     )
@@ -342,6 +343,17 @@ export async function getTabernaDetail(
   ]);
 
   const myMember = members.find((m) => m.userId === userId) ?? null;
+  if (resolvedTaberna.visibility === 'private' && !myMember) {
+    return {
+      taberna: summaryArr[0],
+      members: [],
+      mission: null,
+      myRole: null,
+      myBeersCount: Number(userBeers[0]?.count) || 0,
+      pendingRequestsCount: 0,
+    };
+  }
+
   const missionDto = await hydrateMissionDto(db, missionRow, members.length);
 
   let pendingRequestsCount = 0;
@@ -853,15 +865,34 @@ export async function kickTabernaMember(
 
 export async function getTabernaMission(
   db: AppDatabase,
-  tabernaId: string
+  tabernaId: string,
+  userId?: string
 ): Promise<TabernaMissionDto> {
   const [taberna] = await db
-    .select({ id: schema.tabernas.id })
+    .select({ id: schema.tabernas.id, visibility: schema.tabernas.visibility })
     .from(schema.tabernas)
     .where(eq(schema.tabernas.id, tabernaId));
 
   if (!taberna) {
     throw new HttpError(404, 'Taberna no encontrada.');
+  }
+
+  if (taberna.visibility === 'private') {
+    if (!userId) {
+      throw new HttpError(403, 'Debes pertenecer a esta Taberna privada para ver su misión.');
+    }
+    const [member] = await db
+      .select({ userId: schema.tabernaMembers.userId })
+      .from(schema.tabernaMembers)
+      .where(
+        and(
+          eq(schema.tabernaMembers.tabernaId, tabernaId),
+          eq(schema.tabernaMembers.userId, userId)
+        )
+      );
+    if (!member) {
+      throw new HttpError(403, 'Debes pertenecer a esta Taberna privada para ver su misión.');
+    }
   }
 
   const missionRow = await ensureCurrentMission(db, tabernaId);

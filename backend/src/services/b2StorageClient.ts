@@ -88,7 +88,7 @@ export function extractB2KeyFromUrl(photoUrl: string): string | null {
 }
 
 export function signB2Request(params: {
-  method: 'GET' | 'PUT' | 'DELETE';
+  method: 'GET' | 'HEAD' | 'PUT' | 'DELETE';
   endpoint: string;
   region: string;
   bucket: string;
@@ -260,6 +260,49 @@ export async function getB2Object(key: string): Promise<{
   return {
     body: Buffer.from(await res.arrayBuffer()),
     contentType: res.headers.get('content-type') || 'application/octet-stream',
+    etag: res.headers.get('etag') || undefined,
+  };
+}
+
+export async function headB2Object(key: string): Promise<{
+  exists: boolean;
+  contentLength?: number;
+  contentType?: string;
+  etag?: string;
+}> {
+  const endpoint = env.b2.endpoint.replace(/\/+$/, '');
+  const region = resolveB2Region(endpoint, env.b2.region);
+  const signed = signB2Request({
+    method: 'HEAD',
+    endpoint,
+    region,
+    bucket: env.b2.bucket,
+    key,
+    keyId: env.b2.keyId,
+    applicationKey: env.b2.applicationKey,
+    payloadSha256: EMPTY_SHA256,
+  });
+
+  const res = await fetch(signed.url, {
+    method: 'HEAD',
+    headers: signed.headers,
+    signal: AbortSignal.timeout(B2_REQUEST_TIMEOUT_MS),
+  });
+
+  if (res.status === 404) {
+    return { exists: false };
+  }
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Backblaze B2 HEAD HTTP ${res.status}: ${errText.slice(0, 200)}`);
+  }
+
+  const lenRaw = res.headers.get('content-length');
+  const parsedLen = lenRaw !== null ? Number(lenRaw) : NaN;
+  return {
+    exists: true,
+    contentLength: Number.isFinite(parsedLen) ? parsedLen : undefined,
+    contentType: res.headers.get('content-type') || undefined,
     etag: res.headers.get('etag') || undefined,
   };
 }

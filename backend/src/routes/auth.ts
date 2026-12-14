@@ -1,9 +1,10 @@
 import crypto from 'node:crypto';
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
-import { Router } from 'express';
+import { Request, Response, Router } from 'express';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
 import { env } from '../config/env';
+import { CURRENT_LEGAL_VERSION } from '../config/legalPolicies';
 import { getDb, schema } from '../db';
 import { authLoginLimiter, authRecoveryLimiter } from '../middleware/rateLimiters';
 import { ensureUserAchievements } from '../services/achievementEngine';
@@ -35,6 +36,19 @@ const registerBaseSchema = z.object({
     .string()
     .min(6, 'La contraseña debe tener al menos 6 caracteres.')
     .max(100, 'La contraseña es demasiado larga.'),
+  acceptedLegalVersion: z
+    .string()
+    .trim()
+    .refine(
+      (v) => v === CURRENT_LEGAL_VERSION,
+      'Debes aceptar las políticas de Privacidad, Términos de Uso (+18) y Seguridad vigentes para registrarte.'
+    ),
+  isAdultConfirmed: z
+    .boolean()
+    .refine(
+      (v) => v === true,
+      'Debes confirmar que eres mayor de 18 años para crear una cuenta en BeerDex.'
+    ),
 });
 
 const registerSchema = registerBaseSchema.extend({
@@ -59,12 +73,57 @@ const forgotPasswordSchema = z.object({
 });
 
 const resetPasswordSchema = z.object({
+  email: z.string().trim().email('Introduce un correo electrónico válido.').optional(),
   token: z.string().trim().min(4, 'Introduce el código de recuperación.'),
   newPassword: z
     .string()
     .min(6, 'La nueva contraseña debe tener al menos 6 caracteres.')
     .max(100, 'La contraseña es demasiado larga.'),
 });
+
+const REFRESH_COOKIE_NAME = 'beerdex_refresh';
+const REFRESH_COOKIE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
+function isCookieTransport(req: Request): boolean {
+  return req.headers['x-auth-transport'] === 'cookie';
+}
+
+function readCookieValue(req: Request, name: string): string | null {
+  const raw = req.headers.cookie;
+  if (!raw || typeof raw !== 'string') return null;
+  for (const part of raw.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx <= 0) continue;
+    const k = part.slice(0, idx).trim();
+    if (k === name) {
+      try {
+        return decodeURIComponent(part.slice(idx + 1).trim());
+      } catch {
+        return part.slice(idx + 1).trim();
+      }
+    }
+  }
+  return null;
+}
+
+function setRefreshCookie(res: Response, refreshToken: string): void {
+  res.cookie(REFRESH_COOKIE_NAME, refreshToken, {
+    httpOnly: true,
+    secure: env.nodeEnv === 'production',
+    sameSite: 'lax',
+    path: '/api/auth',
+    maxAge: REFRESH_COOKIE_MAX_AGE_MS,
+  });
+}
+
+function clearRefreshCookie(res: Response): void {
+  res.clearCookie(REFRESH_COOKIE_NAME, {
+    httpOnly: true,
+    secure: env.nodeEnv === 'production',
+    sameSite: 'lax',
+    path: '/api/auth',
+  });
+}
 
 function sha256(value: string): string {
   return crypto.createHash('sha256').update(value).digest('hex');
@@ -86,10 +145,12 @@ async function issueTokens(userId: string): Promise<{
 }> {
   const db = getDb();
   const accessToken = jwt.sign({ sub: userId, type: 'access' }, env.jwtSecret, {
+    algorithm: 'HS256',
     expiresIn: '1h',
   });
   const jti = crypto.randomUUID();
   const refreshToken = jwt.sign({ sub: userId, type: 'refresh', jti }, env.jwtRefreshSecret, {
+    algorithm: 'HS256',
     expiresIn: '30d',
   });
 
@@ -248,12 +309,24 @@ router.post(
         friendInviteCode: generateInviteCode(8),
         isVerificada: true,
         verificationDeadline: null,
+        acceptedLegalVersion: CURRENT_LEGAL_VERSION,
+        acceptedLegalAt: new Date(),
+        isAdultConfirmed: true,
       })
       .returning();
 
     await ensureUserAchievements(db, createdUser.id);
     const tokens = await issueTokens(createdUser.id);
     const profile = await getFullUserProfile(db, createdUser.id);
+
+    if (isCookieTransport(req)) {
+      setRefreshCookie(res, tokens.refreshToken);
+      res.status(201).json({
+        accessToken: tokens.accessToken,
+        user: profile?.user,
+      });
+      return;
+    }
 
     res.status(201).json({
       ...tokens,
@@ -272,6 +345,31 @@ router.post(
     }
 
     const db = getDb();
+    await assertDbRateLimit(db, {
+      scope: 'auth_login_ip',
+      subjectKey: extractClientIpKey(req),
+      req,
+      rules: [
+        {
+          limit: 20,
+          windowMs: 15 * 60 * 1000,
+          message: 'Demasiados intentos de inicio de sesión desde esta red. Inténtalo en unos minutos.',
+        },
+      ],
+    });
+    await assertDbRateLimit(db, {
+      scope: 'auth_login_user',
+      subjectKey: sha256(parsed.data.username.toLowerCase()).slice(0, 32),
+      req,
+      rules: [
+        {
+          limit: 10,
+          windowMs: 15 * 60 * 1000,
+          message: 'Demasiados intentos para esta cuenta. Inténtalo de nuevo en unos minutos.',
+        },
+      ],
+    });
+
     const [user] = await db
       .select()
       .from(schema.users)
@@ -301,6 +399,15 @@ router.post(
     const tokens = await issueTokens(user.id);
     const profile = await getFullUserProfile(db, user.id);
 
+    if (isCookieTransport(req)) {
+      setRefreshCookie(res, tokens.refreshToken);
+      res.json({
+        accessToken: tokens.accessToken,
+        user: profile?.user,
+      });
+      return;
+    }
+
     res.json({
       ...tokens,
       user: profile?.user,
@@ -311,14 +418,33 @@ router.post(
 router.post(
   '/refresh',
   asyncHandler(async (req, res) => {
-    const parsed = refreshSchema.safeParse(req.body);
-    if (!parsed.success) {
+    const cookieRefresh = readCookieValue(req, REFRESH_COOKIE_NAME);
+    const bodyParsed = refreshSchema.safeParse(req.body || {});
+    const rawRefreshToken =
+      (bodyParsed.success ? bodyParsed.data.refreshToken : '') || cookieRefresh || '';
+    if (!rawRefreshToken) {
       throw new HttpError(400, 'Refresh token requerido.');
     }
 
+    const db = getDb();
+    await assertDbRateLimit(db, {
+      scope: 'auth_refresh_ip',
+      subjectKey: extractClientIpKey(req),
+      req,
+      rules: [
+        {
+          limit: 30,
+          windowMs: 15 * 60 * 1000,
+          message: 'Demasiadas renovaciones de sesión. Inténtalo en unos minutos.',
+        },
+      ],
+    });
+
     let decoded: { sub?: string; type?: string };
     try {
-      decoded = jwt.verify(parsed.data.refreshToken, env.jwtRefreshSecret) as {
+      decoded = jwt.verify(rawRefreshToken, env.jwtRefreshSecret, {
+        algorithms: ['HS256'],
+      }) as {
         sub?: string;
         type?: string;
       };
@@ -330,31 +456,37 @@ router.post(
       throw new HttpError(401, 'Refresh token inválido.');
     }
 
-    const db = getDb();
-    const tokenHash = sha256(parsed.data.refreshToken);
+    const tokenHash = sha256(rawRefreshToken);
     const now = new Date();
 
     const [stored] = await db
-      .select()
-      .from(schema.refreshTokens)
+      .update(schema.refreshTokens)
+      .set({ revokedAt: now })
       .where(
         and(
           eq(schema.refreshTokens.tokenHash, tokenHash),
           isNull(schema.refreshTokens.revokedAt),
           gt(schema.refreshTokens.expiresAt, now)
         )
-      );
+      )
+      .returning({
+        id: schema.refreshTokens.id,
+        userId: schema.refreshTokens.userId,
+      });
 
     if (!stored) {
+      if (isCookieTransport(req) || Boolean(cookieRefresh)) {
+        clearRefreshCookie(res);
+      }
       throw new HttpError(401, 'Refresh token revocado o caducado.');
     }
 
-    await db
-      .update(schema.refreshTokens)
-      .set({ revokedAt: now })
-      .where(eq(schema.refreshTokens.id, stored.id));
-
     const tokens = await issueTokens(stored.userId);
+    if (isCookieTransport(req) || Boolean(cookieRefresh)) {
+      setRefreshCookie(res, tokens.refreshToken);
+      res.json({ accessToken: tokens.accessToken });
+      return;
+    }
     res.json(tokens);
   })
 );
@@ -362,8 +494,11 @@ router.post(
 router.post(
   '/logout',
   asyncHandler(async (req, res) => {
+    const cookieRefresh = readCookieValue(req, REFRESH_COOKIE_NAME);
     const refreshToken =
-      typeof req.body?.refreshToken === 'string' ? req.body.refreshToken : '';
+      (typeof req.body?.refreshToken === 'string' && req.body.refreshToken.trim()) ||
+      cookieRefresh ||
+      '';
 
     if (refreshToken) {
       const db = getDb();
@@ -371,6 +506,10 @@ router.post(
         .update(schema.refreshTokens)
         .set({ revokedAt: new Date() })
         .where(eq(schema.refreshTokens.tokenHash, sha256(refreshToken)));
+    }
+
+    if (isCookieTransport(req) || Boolean(cookieRefresh)) {
+      clearRefreshCookie(res);
     }
 
     res.json({ ok: true });
@@ -388,6 +527,32 @@ router.post(
 
     const db = getDb();
     const email = parsed.data.email.toLowerCase();
+
+    await assertDbRateLimit(db, {
+      scope: 'auth_forgot_ip',
+      subjectKey: extractClientIpKey(req),
+      req,
+      rules: [
+        {
+          limit: 5,
+          windowMs: 15 * 60 * 1000,
+          message: 'Demasiadas solicitudes de recuperación desde esta red. Espera unos minutos.',
+        },
+      ],
+    });
+    await assertDbRateLimit(db, {
+      scope: 'auth_forgot_email',
+      subjectKey: sha256(email).slice(0, 32),
+      req,
+      rules: [
+        {
+          limit: 5,
+          windowMs: 15 * 60 * 1000,
+          message: 'Demasiados intentos de recuperación para este correo. Espera unos minutos.',
+        },
+      ],
+    });
+
     const [user] = await db
       .select()
       .from(schema.users)
@@ -403,7 +568,18 @@ router.post(
     }
 
     const resetCode = generateResetCode();
-    const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + 30 * 60 * 1000);
+
+    await db
+      .update(schema.passwordResetTokens)
+      .set({ usedAt: now })
+      .where(
+        and(
+          eq(schema.passwordResetTokens.userId, user.id),
+          isNull(schema.passwordResetTokens.usedAt)
+        )
+      );
 
     await db.insert(schema.passwordResetTokens).values({
       userId: user.id,
@@ -438,19 +614,63 @@ router.post(
     }
 
     const db = getDb();
+    await assertDbRateLimit(db, {
+      scope: 'auth_reset_ip',
+      subjectKey: extractClientIpKey(req),
+      req,
+      rules: [
+        {
+          limit: 10,
+          windowMs: 15 * 60 * 1000,
+          message: 'Demasiados intentos de restablecimiento desde esta red. Espera unos minutos.',
+        },
+      ],
+    });
+
+    const normalizedEmail = parsed.data.email?.toLowerCase();
+    if (normalizedEmail) {
+      await assertDbRateLimit(db, {
+        scope: 'auth_reset_email',
+        subjectKey: sha256(normalizedEmail).slice(0, 32),
+        req,
+        rules: [
+          {
+            limit: 5,
+            windowMs: 15 * 60 * 1000,
+            message: 'Demasiados intentos para este correo. Espera unos minutos.',
+          },
+        ],
+      });
+    }
+
     const normalizedCode = parsed.data.token.trim().toUpperCase();
     const now = new Date();
 
+    const resetConditions = [
+      eq(schema.passwordResetTokens.tokenHash, sha256(normalizedCode)),
+      isNull(schema.passwordResetTokens.usedAt),
+      gt(schema.passwordResetTokens.expiresAt, now),
+    ];
+
+    if (normalizedEmail) {
+      const [targetUser] = await db
+        .select({ id: schema.users.id })
+        .from(schema.users)
+        .where(sql`LOWER(${schema.users.email}) = LOWER(${normalizedEmail})`);
+      if (!targetUser) {
+        throw new HttpError(400, 'El código de recuperación es inválido o ha expirado.');
+      }
+      resetConditions.push(eq(schema.passwordResetTokens.userId, targetUser.id));
+    }
+
     const [resetRow] = await db
-      .select()
-      .from(schema.passwordResetTokens)
-      .where(
-        and(
-          eq(schema.passwordResetTokens.tokenHash, sha256(normalizedCode)),
-          isNull(schema.passwordResetTokens.usedAt),
-          gt(schema.passwordResetTokens.expiresAt, now)
-        )
-      );
+      .update(schema.passwordResetTokens)
+      .set({ usedAt: now })
+      .where(and(...resetConditions))
+      .returning({
+        id: schema.passwordResetTokens.id,
+        userId: schema.passwordResetTokens.userId,
+      });
 
     if (!resetRow) {
       throw new HttpError(400, 'El código de recuperación es inválido o ha expirado.');
@@ -462,11 +682,6 @@ router.post(
       .update(schema.users)
       .set({ passwordHash })
       .where(eq(schema.users.id, resetRow.userId));
-
-    await db
-      .update(schema.passwordResetTokens)
-      .set({ usedAt: now })
-      .where(eq(schema.passwordResetTokens.id, resetRow.id));
 
     await db
       .update(schema.refreshTokens)

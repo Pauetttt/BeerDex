@@ -1,5 +1,6 @@
 import rateLimit, { ClientRateLimitInfo, Options, Store } from 'express-rate-limit';
 import { env } from '../config/env';
+import { extractClientIpKey } from '../services/dbRateLimitService';
 
 interface HitEntry {
   totalHits: number;
@@ -84,17 +85,7 @@ export function createAuthLimiter(maxRequests: number, windowMinutes = 15) {
     standardHeaders: true,
     legacyHeaders: false,
     store: new WorkersSafeMemoryStore(),
-    keyGenerator: (req) => {
-      const cfIp = req.headers['cf-connecting-ip'];
-      if (typeof cfIp === 'string' && cfIp.trim()) {
-        return cfIp.trim();
-      }
-      const xff = req.headers['x-forwarded-for'];
-      if (typeof xff === 'string' && xff.trim()) {
-        return xff.split(',')[0].trim();
-      }
-      return req.ip || req.socket?.remoteAddress || 'unknown';
-    },
+    keyGenerator: (req) => extractClientIpKey(req),
     validate: {
       xForwardedForHeader: false,
       ip: false,

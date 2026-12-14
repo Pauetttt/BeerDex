@@ -290,6 +290,13 @@ export async function sendPasswordRecoveryEmail(
     return { sentVia: 'resend' };
   }
 
+  if (env.nodeEnv === 'production') {
+    throw new HttpError(
+      503,
+      'El servicio de recuperación por correo no está configurado temporalmente. Inténtalo más tarde.'
+    );
+  }
+
   if (env.nodeEnv !== 'test') {
     console.log(
       `[BeerDex Email Fallback] Para: ${payload.to} | Usuario: ${payload.username} | Código reset: ${payload.resetCode}`
@@ -298,7 +305,7 @@ export async function sendPasswordRecoveryEmail(
 
   return {
     sentVia: 'console',
-    devResetCode: env.nodeEnv !== 'production' ? payload.resetCode : undefined,
+    devResetCode: payload.resetCode,
   };
 }
 

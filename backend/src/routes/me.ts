@@ -2,8 +2,10 @@ import { and, eq, ne, sql } from 'drizzle-orm';
 import { Router } from 'express';
 import { z } from 'zod';
 import { env } from '../config/env';
+import { CURRENT_LEGAL_VERSION } from '../config/legalPolicies';
 import { AppDatabase, getDb, schema } from '../db';
 import { AuthenticatedRequest, requireAuth } from '../middleware/authMiddleware';
+import { requireLegalAccepted } from '../middleware/legalMiddleware';
 import { evaluateAchievements } from '../services/achievementEngine';
 import { assertDbRateLimit } from '../services/dbRateLimitService';
 import {
@@ -127,8 +129,55 @@ router.get(
   })
 );
 
+const acceptLegalSchema = z.object({
+  version: z
+    .string()
+    .trim()
+    .refine(
+      (v) => v === CURRENT_LEGAL_VERSION,
+      'La versión de las políticas no coincide con la vigente. Recarga la página e inténtalo de nuevo.'
+    ),
+  isAdultConfirmed: z
+    .boolean()
+    .refine((v) => v === true, 'Debes confirmar que eres mayor de 18 años para usar BeerDex.'),
+});
+
+router.post(
+  '/accept-legal',
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const parsed = acceptLegalSchema.safeParse(req.body);
+    if (!parsed.success) {
+      throw new HttpError(400, parsed.error.issues[0]?.message || 'Debes aceptar las políticas vigentes.');
+    }
+
+    const db = getDb();
+    const userId = req.userId!;
+    const [updated] = await db
+      .update(schema.users)
+      .set({
+        acceptedLegalVersion: CURRENT_LEGAL_VERSION,
+        acceptedLegalAt: new Date(),
+        isAdultConfirmed: true,
+      })
+      .where(eq(schema.users.id, userId))
+      .returning({ id: schema.users.id });
+
+    if (!updated) {
+      throw new HttpError(404, 'Usuario no encontrado.');
+    }
+
+    const profile = await getFullUserProfile(db, userId);
+    res.json({
+      ok: true,
+      acceptedLegalVersion: CURRENT_LEGAL_VERSION,
+      ...profile,
+    });
+  })
+);
+
 router.get(
   '/stats',
+  requireLegalAccepted,
   asyncHandler(async (req: AuthenticatedRequest, res) => {
     const db = getDb();
     const stats = await getUserStatsSummary(db, req.userId!);
@@ -138,6 +187,7 @@ router.get(
 
 router.get(
   '/highlights',
+  requireLegalAccepted,
   asyncHandler(async (req: AuthenticatedRequest, res) => {
     const db = getDb();
     const highlights = await getUserHighlights(db, req.userId!);
@@ -147,6 +197,7 @@ router.get(
 
 router.patch(
   '/',
+  requireLegalAccepted,
   asyncHandler(async (req: AuthenticatedRequest, res) => {
     const parsed = patchMeSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -504,6 +555,19 @@ router.patch(
     const db = getDb();
     const userId = req.userId!;
 
+    await assertDbRateLimit(db, {
+      scope: 'me_password_change',
+      subjectKey: userId,
+      req,
+      rules: [
+        {
+          limit: 5,
+          windowMs: 15 * 60 * 1000,
+          message: 'Demasiados intentos de cambio de contraseña. Espera unos minutos.',
+        },
+      ],
+    });
+
     const [user] = await db
       .select()
       .from(schema.users)
@@ -549,6 +613,19 @@ router.delete(
 
     const db = getDb();
     const userId = req.userId!;
+
+    await assertDbRateLimit(db, {
+      scope: 'me_account_delete',
+      subjectKey: userId,
+      req,
+      rules: [
+        {
+          limit: 5,
+          windowMs: 15 * 60 * 1000,
+          message: 'Demasiados intentos de borrado de cuenta. Espera unos minutos.',
+        },
+      ],
+    });
 
     const [user] = await db
       .select()

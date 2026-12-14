@@ -257,14 +257,19 @@ describe('Anti-cheat Hardening Suite', () => {
     expect(reg3DupPhoto.body.duplicatePhoto).toBe(true);
   });
 
-  it('6) Paso 2 (/beers/register) valida con IA la foto si difiere del frame escaneado y bloquea pantalla (422)', async () => {
+  it('6) Paso 2 (/beers/register) NO vuelve a llamar ni contar con la IA la foto personal guardada (solo 1 llamada en verify-scan)', async () => {
     const beer5 = allBeers[5];
-    let mode: 'ok' | 'screen' = 'ok';
-    setAntiCheatEvaluatorForTest(async () =>
-      mode === 'ok'
-        ? { allowed: true, es_pantalla: false, tipo_detectado: 'lata', confianza: 0.99, motivo: 'OK' }
-        : { allowed: false, es_pantalla: true, tipo_detectado: 'pantalla', confianza: 0.99, motivo: 'Pantalla en paso 2' }
-    );
+    let aiCallCount = 0;
+    setAntiCheatEvaluatorForTest(async () => {
+      aiCallCount += 1;
+      return {
+        allowed: true,
+        es_pantalla: false,
+        tipo_detectado: 'lata',
+        confianza: 0.99,
+        motivo: 'OK',
+      };
+    });
 
     try {
       const v5 = await request(app)
@@ -272,19 +277,19 @@ describe('Anti-cheat Hardening Suite', () => {
         .set('Authorization', `Bearer ${tokenA}`)
         .send({ code: beer5.barcode, frameBase64: uniqueJpeg('step1-ok') });
       expect(v5.status).toBe(200);
+      expect(aiCallCount).toBe(1);
 
-      mode = 'screen';
       const r5 = await request(app)
         .post('/api/beers/register')
         .set('Authorization', `Bearer ${tokenA}`)
         .send({
           beerId: beer5.id,
           rating: 4,
-          photoBase64: uniqueJpeg('step2-bad'),
+          photoBase64: uniqueJpeg('step2-personal-photo'),
           scanVerificationToken: v5.body.scanVerificationToken,
         });
-      expect(r5.status).toBe(422);
-      expect(r5.body.antiCheatBlocked).toBe(true);
+      expect(r5.status).toBe(201);
+      expect(aiCallCount).toBe(1);
     } finally {
       setAntiCheatEvaluatorForTest(null);
     }

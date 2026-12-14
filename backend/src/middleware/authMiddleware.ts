@@ -21,7 +21,9 @@ export function requireAuth(req: AuthenticatedRequest, _res: Response, next: Nex
   }
 
   try {
-    const decoded = jwt.verify(token, env.jwtSecret) as { sub?: string; type?: string };
+    const decoded = jwt.verify(token, env.jwtSecret, {
+      algorithms: ['HS256'],
+    }) as { sub?: string; type?: string };
     if (!decoded.sub || decoded.type !== 'access') {
       next(new HttpError(401, 'Token inválido.'));
       return;

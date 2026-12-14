@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useFocusEffect, useRouter } from 'expo-router';
-import React, { useCallback, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Modal,
   Platform,
   Pressable,
@@ -15,13 +16,20 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { BeerPhoto } from '../../components/BeerPhoto';
 import { ProfileIcon } from '../../components/ProfileIcon';
 import { QrCodeSvg } from '../../components/QrCodeSvg';
+import { StarRating } from '../../components/StarRating';
 import { useAppAlert } from '../../context/AlertContext';
 import { useAuth } from '../../context/AuthContext';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useAchievementToast } from '../../context/ToastContext';
-import { friendsApi, socialApi } from '../../services/api';
+import { friendsApi, resolveMediaUrl, socialApi } from '../../services/api';
+import {
+  DevicePushStatus,
+  enableDeviceWebPush,
+  getDevicePushStatus,
+} from '../../services/pushClient';
 import {
   COLORS,
   FONTS,
@@ -32,15 +40,24 @@ import {
 } from '../../theme/tokens';
 import {
   ActivityFeedItem,
+  BeerFormat,
   CheerReaction,
+  FriendFeedPost,
   FriendItem,
   FriendRankingEntry,
   FriendRequestsResponse,
   UserSearchItem,
 } from '../../types/api';
 
-type FriendsTab = 'friends' | 'activity' | 'requests';
+type FriendsTab = 'friends' | 'feed' | 'requests';
+type FeedSubTab = 'latest' | 'activity';
 type FeedScope = 'all' | 'friends' | 'tabernas';
+
+const FORMAT_LABELS: Record<BeerFormat, string> = {
+  lata: 'Lata',
+  botellin: 'Botellín',
+  litrona: 'Litrona',
+};
 
 const CHEER_REACTIONS: Array<{ key: CheerReaction; emoji: string; label: string }> = [
   { key: 'beer', emoji: '🍻', label: 'Brindis' },
@@ -104,23 +121,36 @@ function formatShortRelativeDate(iso: string): string {
 
 export default function FriendsScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ tab?: string }>();
   const { user, meProfile, refreshMe } = useAuth();
   const theme = useAppTheme();
   const { showAlert, showConfirm } = useAppAlert();
   const { showAchievements } = useAchievementToast();
 
-  const [tab, setTab] = useState<FriendsTab>('friends');
+  const [tab, setTab] = useState<FriendsTab>(
+    params.tab === 'feed' || params.tab === 'activity'
+      ? 'feed'
+      : params.tab === 'requests'
+        ? 'requests'
+        : 'friends'
+  );
+  const [feedSubTab, setFeedSubTab] = useState<FeedSubTab>('latest');
   const [friends, setFriends] = useState<FriendItem[]>([]);
   const [ranking, setRanking] = useState<FriendRankingEntry[]>([]);
   const [requests, setRequests] = useState<FriendRequestsResponse>({
     received: [],
     sent: [],
   });
+  const [friendPosts, setFriendPosts] = useState<FriendFeedPost[]>([]);
+  const [zoomPost, setZoomPost] = useState<FriendFeedPost | null>(null);
   const [feedItems, setFeedItems] = useState<ActivityFeedItem[]>([]);
   const [feedScope, setFeedScope] = useState<FeedScope>('all');
   const [cheerBusyId, setCheerBusyId] = useState<number | null>(null);
   const [qrModalVisible, setQrModalVisible] = useState(false);
   const [regenBusy, setRegenBusy] = useState(false);
+  const [pushStatus, setPushStatus] = useState<DevicePushStatus | null>(null);
+  const [pushBannerDismissed, setPushBannerDismissed] = useState(false);
+  const [pushActivating, setPushActivating] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<UserSearchItem[]>([]);
@@ -128,6 +158,18 @@ export default function FriendsScreen() {
   const [searching, setSearching] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+
+  useEffect(() => {
+    if (params.tab === 'feed') {
+      setTab('feed');
+      setFeedSubTab('latest');
+    } else if (params.tab === 'activity') {
+      setTab('feed');
+      setFeedSubTab('activity');
+    } else if (params.tab === 'requests') {
+      setTab('requests');
+    }
+  }, [params.tab]);
 
   const loadFeed = useCallback(async (scope: FeedScope) => {
     try {
@@ -142,15 +184,20 @@ export default function FriendsScreen() {
     async (isRefresh = false) => {
       if (isRefresh) setRefreshing(true);
       try {
-        const [friendsRes, reqRes, feedRes] = await Promise.all([
-          friendsApi.getFriends(),
-          friendsApi.getRequests(),
-          socialApi.getFeed(feedScope, 30).catch(() => ({ items: [] })),
-        ]);
+        const [friendsRes, reqRes, latestFeedRes, activityRes, devicePush] =
+          await Promise.all([
+            friendsApi.getFriends(),
+            friendsApi.getRequests(),
+            friendsApi.getFeed().catch(() => ({ posts: [] })),
+            socialApi.getFeed(feedScope, 30).catch(() => ({ items: [] })),
+            getDevicePushStatus(),
+          ]);
         setFriends(friendsRes.friends);
         setRanking(friendsRes.ranking || []);
         setRequests(reqRes);
-        setFeedItems(feedRes.items || []);
+        setFriendPosts(latestFeedRes.posts || []);
+        setFeedItems(activityRes.items || []);
+        setPushStatus(devicePush);
       } finally {
         setLoading(false);
         setRefreshing(false);
@@ -158,6 +205,32 @@ export default function FriendsScreen() {
     },
     [feedScope]
   );
+
+  const handleEnablePushFromFeed = async () => {
+    if (pushActivating) return;
+    setPushActivating(true);
+    try {
+      const result = await enableDeviceWebPush();
+      if (!result.ok) {
+        showAlert(result.title, result.message);
+        return;
+      }
+      await refreshMe({ force: true });
+      const nextStatus = await getDevicePushStatus();
+      setPushStatus(nextStatus);
+      showAlert(
+        '¡Notificaciones activadas!',
+        'Te avisaremos al móvil cuando un amigo registre una nueva cerveza.'
+      );
+    } catch (err) {
+      showAlert(
+        'Error al activar Push',
+        err instanceof Error ? err.message : 'No se pudieron activar las notificaciones.'
+      );
+    } finally {
+      setPushActivating(false);
+    }
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -309,11 +382,11 @@ export default function FriendsScreen() {
               </Text>
             </Pressable>
             <Pressable
-              onPress={() => setTab('activity')}
-              style={[styles.navTab, tab === 'activity' && styles.navTabActive]}
+              onPress={() => setTab('feed')}
+              style={[styles.navTab, tab === 'feed' && styles.navTabActive]}
             >
-              <Text style={[styles.navText, tab === 'activity' && styles.navTextActive]}>
-                Actividad
+              <Text style={[styles.navText, tab === 'feed' && styles.navTextActive]}>
+                Feed
               </Text>
             </Pressable>
             <Pressable
@@ -488,116 +561,317 @@ export default function FriendsScreen() {
                 </View>
               )}
             </View>
-          ) : tab === 'activity' ? (
+          ) : tab === 'feed' ? (
             <View style={styles.friendsStack}>
-              <View style={styles.scopeRow}>
-                {(
-                  [
-                    { key: 'all', label: 'Todo' },
-                    { key: 'friends', label: 'Amigos' },
-                    { key: 'tabernas', label: 'Tabernas' },
-                  ] as const
-                ).map((sc) => {
-                  const active = feedScope === sc.key;
-                  return (
-                    <Pressable
-                      key={sc.key}
-                      onPress={() => {
-                        setFeedScope(sc.key);
-                        void loadFeed(sc.key);
-                      }}
-                      style={[
-                        styles.scopeChip,
-                        active && {
-                          backgroundColor: theme.tintBg,
-                          borderColor: theme.border,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.scopeChipText,
-                          active && { color: theme.bright, fontWeight: '800' },
-                        ]}
-                      >
-                        {sc.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
+              {/* Sub-selector: Últimas subidas vs Hitos y Brindis */}
+              <View style={styles.subTabsRow}>
+                <Pressable
+                  onPress={() => setFeedSubTab('latest')}
+                  style={[
+                    styles.subTabBtn,
+                    feedSubTab === 'latest' && {
+                      backgroundColor: theme.tintBg,
+                      borderColor: theme.bright,
+                    },
+                  ]}
+                >
+                  <Ionicons
+                    name="camera-outline"
+                    size={15}
+                    color={feedSubTab === 'latest' ? theme.bright : COLORS.textSecondary}
+                  />
+                  <Text
+                    style={[
+                      styles.subTabText,
+                      feedSubTab === 'latest' && { color: theme.bright, fontWeight: '800' },
+                    ]}
+                  >
+                    Últimas subidas
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => setFeedSubTab('activity')}
+                  style={[
+                    styles.subTabBtn,
+                    feedSubTab === 'activity' && {
+                      backgroundColor: theme.tintBg,
+                      borderColor: theme.bright,
+                    },
+                  ]}
+                >
+                  <Ionicons
+                    name="sparkles-outline"
+                    size={15}
+                    color={feedSubTab === 'activity' ? theme.bright : COLORS.textSecondary}
+                  />
+                  <Text
+                    style={[
+                      styles.subTabText,
+                      feedSubTab === 'activity' && { color: theme.bright, fontWeight: '800' },
+                    ]}
+                  >
+                    Hitos y Brindis
+                  </Text>
+                </Pressable>
               </View>
 
-              {feedItems.length === 0 ? (
-                <LinearGradient colors={GRADIENTS.card} style={[styles.emptyCard, SHADOWS.card]}>
-                  <Ionicons name="sparkles-outline" size={40} color={COLORS.textMuted} />
-                  <Text style={styles.emptyTitle}>Sin actividad reciente</Text>
-                  <Text style={styles.emptySub}>
-                    Cuando tus amigos o compañeros de Taberna registren cervezas o logros aparecerán aquí para brindar con ellos.
-                  </Text>
-                </LinearGradient>
-              ) : (
-                <View style={styles.list}>
-                  {feedItems.map((ev) => {
-                    const copy = formatActivityText(ev);
-                    return (
-                      <LinearGradient
-                        key={ev.id}
-                        colors={GRADIENTS.card}
-                        style={[styles.feedCard, SHADOWS.card]}
-                      >
-                        <View style={styles.feedTopRow}>
-                          <ProfileIcon imageUrl={ev.actor.iconUrl} size={40} />
-                          <View style={{ flex: 1 }}>
-                            <Text style={styles.feedLine}>
-                              <Text style={styles.feedUsername}>{ev.actor.username} </Text>
-                              {copy.headline}
-                            </Text>
-                            <Text style={styles.feedMeta}>
-                              {formatShortRelativeDate(ev.createdAt)}
-                              {copy.detail ? ` · ${copy.detail}` : ''}
-                            </Text>
-                          </View>
-                        </View>
-                        <View style={styles.cheersRow}>
-                          {CHEER_REACTIONS.map((rx) => {
-                            const active = ev.myReaction === rx.key;
-                            return (
-                              <Pressable
-                                key={rx.key}
-                                disabled={cheerBusyId === ev.id}
-                                onPress={() => void handleToggleCheer(ev.id, rx.key)}
-                                style={[
-                                  styles.cheerBtn,
-                                  active && {
-                                    backgroundColor: theme.tintBg,
-                                    borderColor: theme.border,
-                                  },
-                                ]}
-                              >
-                                <Text style={styles.cheerEmoji}>{rx.emoji}</Text>
-                                <Text
-                                  style={[
-                                    styles.cheerCount,
-                                    active && { color: theme.bright, fontWeight: '900' },
-                                  ]}
-                                >
-                                  {rx.label}
-                                </Text>
-                              </Pressable>
-                            );
-                          })}
-                          {ev.cheersCount > 0 ? (
-                            <View style={styles.cheerBtn}>
-                              <Text style={[styles.cheerCount, { color: theme.bright }]}>
-                                {ev.cheersCount} brindis
+              {/* Banner discreto para activar avisos push en el dispositivo */}
+              {Platform.OS === 'web' &&
+              !pushBannerDismissed &&
+              pushStatus &&
+              !pushStatus.hasActiveSubscription &&
+              (pushStatus.supported || pushStatus.isIosBrowserNotStandalone) ? (
+                <View style={[styles.pushPromoBanner, { borderColor: theme.border }]}>
+                  <Ionicons name="notifications-outline" size={20} color={theme.bright} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.pushPromoTitle}>
+                      Avisos al instante de tus amigos
+                    </Text>
+                    <Text style={styles.pushPromoSub}>
+                      {pushStatus.isIosBrowserNotStandalone
+                        ? 'En iPhone: pulsa Compartir → Añadir a pantalla de inicio para recibir alertas cuando un amigo suba una cerveza.'
+                        : 'Activa las notificaciones push para enterarte al momento cuando un amigo registre una cerveza.'}
+                    </Text>
+                  </View>
+                  {!pushStatus.isIosBrowserNotStandalone ? (
+                    <Pressable
+                      onPress={() => void handleEnablePushFromFeed()}
+                      disabled={pushActivating}
+                      style={[
+                        styles.pushPromoBtn,
+                        { backgroundColor: theme.tintBg, borderColor: theme.bright },
+                      ]}
+                    >
+                      {pushActivating ? (
+                        <ActivityIndicator size="small" color={theme.bright} />
+                      ) : (
+                        <Text style={[styles.pushPromoBtnText, { color: theme.bright }]}>
+                          Activar
+                        </Text>
+                      )}
+                    </Pressable>
+                  ) : null}
+                  <Pressable
+                    onPress={() => setPushBannerDismissed(true)}
+                    hitSlop={8}
+                    style={styles.pushPromoClose}
+                  >
+                    <Ionicons name="close" size={16} color={COLORS.textMuted} />
+                  </Pressable>
+                </View>
+              ) : null}
+
+              {feedSubTab === 'latest' ? (
+                friendPosts.length === 0 ? (
+                  <LinearGradient colors={GRADIENTS.card} style={[styles.emptyCard, SHADOWS.card]}>
+                    <Ionicons name="beer-outline" size={42} color={COLORS.textMuted} />
+                    <Text style={styles.emptyTitle}>
+                      {friends.length === 0
+                        ? 'Tu feed de amigos está vacío'
+                        : 'Tus amigos aún no han subido cervezas'}
+                    </Text>
+                    <Text style={styles.emptySub}>
+                      {friends.length === 0
+                        ? 'Acepta o añade amigos para ver aquí la última cerveza que ha registrado cada uno.'
+                        : 'En cuanto alguno de tus amigos aceptados registre una cerveza aparecerá aquí su última foto y valoración.'}
+                    </Text>
+                    {friends.length === 0 ? (
+                      <Pressable onPress={() => setTab('requests')}>
+                        <LinearGradient
+                          colors={GRADIENTS.amberBtn}
+                          style={[styles.primaryBtn, SHADOWS.amberGlow]}
+                        >
+                          <Text style={styles.primaryBtnText}>Buscar amigos</Text>
+                        </LinearGradient>
+                      </Pressable>
+                    ) : null}
+                  </LinearGradient>
+                ) : (
+                  <View style={styles.list}>
+                    {friendPosts.map((post) => {
+                      const photoUri = resolveMediaUrl(post.photoUrl);
+                      return (
+                        <LinearGradient
+                          key={post.userBeerId}
+                          colors={GRADIENTS.card}
+                          style={[styles.postCard, SHADOWS.card]}
+                        >
+                          <Pressable
+                            onPress={() => router.push(`/friend/${post.user.id}`)}
+                            style={styles.postAuthorRow}
+                          >
+                            <ProfileIcon
+                              imageUrl={post.user.equippedIcon.imageUrl}
+                              size={42}
+                              frameCode={post.user.equippedFrame?.code}
+                              frameMetadata={post.user.equippedFrame?.metadata}
+                            />
+                            <View style={{ flex: 1 }}>
+                              <Text style={styles.postAuthorName} numberOfLines={1}>
+                                {post.user.username}
+                              </Text>
+                              <Text style={styles.postAuthorMeta} numberOfLines={1}>
+                                Última subida · {formatShortRelativeDate(post.registeredAt)}
                               </Text>
                             </View>
-                          ) : null}
-                        </View>
-                      </LinearGradient>
-                    );
-                  })}
-                </View>
+                            <Ionicons name="chevron-forward" size={16} color={COLORS.textMuted} />
+                          </Pressable>
+
+                          <Pressable
+                            onPress={() => setZoomPost(post)}
+                            style={styles.postPhotoWrap}
+                          >
+                            <BeerPhoto
+                              uri={photoUri}
+                              format={post.beer.format}
+                              style={styles.postPhoto}
+                              resizeMode="cover"
+                            />
+                            <View style={styles.postZoomBadge}>
+                              <Ionicons name="expand-outline" size={14} color={COLORS.text} />
+                            </View>
+                          </Pressable>
+
+                          <View style={styles.postBody}>
+                            <View style={styles.postBrandRow}>
+                              <Text style={[styles.postBrandName, { color: theme.bright }]} numberOfLines={1}>
+                                {post.brand.name}
+                              </Text>
+                              <View style={styles.postFormatPill}>
+                                <Text style={styles.postFormatText}>
+                                  {FORMAT_LABELS[post.beer.format] ?? post.beer.format}
+                                </Text>
+                              </View>
+                            </View>
+
+                            <Text style={styles.postBeerName}>{post.beer.name}</Text>
+
+                            <View style={styles.postRatingRow}>
+                              <StarRating rating={post.rating} size={17} readonly />
+                              <Text style={styles.postRatingText}>{post.rating}/5</Text>
+                            </View>
+
+                            {post.tastingNotes ? (
+                              <Text style={styles.postNote}>“{post.tastingNotes}”</Text>
+                            ) : null}
+                          </View>
+                        </LinearGradient>
+                      );
+                    })}
+                  </View>
+                )
+              ) : (
+                <>
+                  <View style={styles.scopeRow}>
+                    {(
+                      [
+                        { key: 'all', label: 'Todo' },
+                        { key: 'friends', label: 'Amigos' },
+                        { key: 'tabernas', label: 'Tabernas' },
+                      ] as const
+                    ).map((sc) => {
+                      const active = feedScope === sc.key;
+                      return (
+                        <Pressable
+                          key={sc.key}
+                          onPress={() => {
+                            setFeedScope(sc.key);
+                            void loadFeed(sc.key);
+                          }}
+                          style={[
+                            styles.scopeChip,
+                            active && {
+                              backgroundColor: theme.tintBg,
+                              borderColor: theme.border,
+                            },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.scopeChipText,
+                              active && { color: theme.bright, fontWeight: '800' },
+                            ]}
+                          >
+                            {sc.label}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+
+                  {feedItems.length === 0 ? (
+                    <LinearGradient colors={GRADIENTS.card} style={[styles.emptyCard, SHADOWS.card]}>
+                      <Ionicons name="sparkles-outline" size={40} color={COLORS.textMuted} />
+                      <Text style={styles.emptyTitle}>Sin hitos recientes</Text>
+                      <Text style={styles.emptySub}>
+                        Cuando tus amigos o compañeros de Taberna logren hitos (5★, logros o Tabernas) aparecerán aquí para brindar con ellos.
+                      </Text>
+                    </LinearGradient>
+                  ) : (
+                    <View style={styles.list}>
+                      {feedItems.map((ev) => {
+                        const copy = formatActivityText(ev);
+                        return (
+                          <LinearGradient
+                            key={ev.id}
+                            colors={GRADIENTS.card}
+                            style={[styles.feedCard, SHADOWS.card]}
+                          >
+                            <View style={styles.feedTopRow}>
+                              <ProfileIcon imageUrl={ev.actor.iconUrl} size={40} />
+                              <View style={{ flex: 1 }}>
+                                <Text style={styles.feedLine}>
+                                  <Text style={styles.feedUsername}>{ev.actor.username} </Text>
+                                  {copy.headline}
+                                </Text>
+                                <Text style={styles.feedMeta}>
+                                  {formatShortRelativeDate(ev.createdAt)}
+                                  {copy.detail ? ` · ${copy.detail}` : ''}
+                                </Text>
+                              </View>
+                            </View>
+                            <View style={styles.cheersRow}>
+                              {CHEER_REACTIONS.map((rx) => {
+                                const active = ev.myReaction === rx.key;
+                                return (
+                                  <Pressable
+                                    key={rx.key}
+                                    disabled={cheerBusyId === ev.id}
+                                    onPress={() => void handleToggleCheer(ev.id, rx.key)}
+                                    style={[
+                                      styles.cheerBtn,
+                                      active && {
+                                        backgroundColor: theme.tintBg,
+                                        borderColor: theme.border,
+                                      },
+                                    ]}
+                                  >
+                                    <Text style={styles.cheerEmoji}>{rx.emoji}</Text>
+                                    <Text
+                                      style={[
+                                        styles.cheerCount,
+                                        active && { color: theme.bright, fontWeight: '900' },
+                                      ]}
+                                    >
+                                      {rx.label}
+                                    </Text>
+                                  </Pressable>
+                                );
+                              })}
+                              {ev.cheersCount > 0 ? (
+                                <View style={styles.cheerBtn}>
+                                  <Text style={[styles.cheerCount, { color: theme.bright }]}>
+                                    {ev.cheersCount} brindis
+                                  </Text>
+                                </View>
+                              ) : null}
+                            </View>
+                          </LinearGradient>
+                        );
+                      })}
+                    </View>
+                  )}
+                </>
               )}
             </View>
           ) : (
@@ -742,6 +1016,48 @@ export default function FriendsScreen() {
           )}
         </ScrollView>
       )}
+
+      {/* Modal de zoom de foto del Feed */}
+      <Modal
+        visible={Boolean(zoomPost)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setZoomPost(null)}
+      >
+        <Pressable style={styles.zoomBackdrop} onPress={() => setZoomPost(null)}>
+          {zoomPost ? (
+            <Pressable style={styles.zoomCard} onPress={(e) => e.stopPropagation()}>
+              <View style={styles.zoomHeader}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.postBrandName, { color: theme.bright }]}>
+                    {zoomPost.brand.name}
+                  </Text>
+                  <Text style={styles.zoomTitle} numberOfLines={1}>
+                    {zoomPost.beer.name}
+                  </Text>
+                </View>
+                <Pressable onPress={() => setZoomPost(null)} style={styles.qrCloseBtn}>
+                  <Ionicons name="close" size={20} color={COLORS.text} />
+                </Pressable>
+              </View>
+              <BeerPhoto
+                uri={resolveMediaUrl(zoomPost.photoUrl)}
+                format={zoomPost.beer.format}
+                style={styles.zoomImage}
+                resizeMode="contain"
+                allowRetry
+              />
+              <View style={styles.zoomFooter}>
+                <Text style={styles.zoomAuthor}>Subida por {zoomPost.user.username}</Text>
+                <View style={styles.postRatingRow}>
+                  <StarRating rating={zoomPost.rating} size={18} readonly />
+                  <Text style={styles.postRatingText}>{zoomPost.rating}/5</Text>
+                </View>
+              </View>
+            </Pressable>
+          ) : null}
+        </Pressable>
+      </Modal>
 
       {/* Modal Mi QR de Amistad */}
       <Modal
@@ -1289,5 +1605,209 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  subTabsRow: {
+    flexDirection: 'row',
+    gap: SPACING.sm,
+  },
+  subTabBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    paddingHorizontal: SPACING.sm,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  subTabText: {
+    color: COLORS.textSecondary,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  pushPromoBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    backgroundColor: 'rgba(18, 14, 12, 0.9)',
+    borderWidth: 1,
+    borderRadius: RADIUS.lg,
+    padding: SPACING.md,
+  },
+  pushPromoTitle: {
+    color: COLORS.text,
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  pushPromoSub: {
+    color: COLORS.textSecondary,
+    fontSize: 11.5,
+    lineHeight: 16,
+    marginTop: 2,
+  },
+  pushPromoBtn: {
+    borderWidth: 1,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  pushPromoBtnText: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  pushPromoClose: {
+    padding: 4,
+  },
+  postCard: {
+    borderRadius: RADIUS.xl + 2,
+    borderWidth: 1,
+    borderColor: COLORS.borderStrong,
+    overflow: 'hidden',
+  },
+  postAuthorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm + 2,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm + 4,
+  },
+  postAuthorName: {
+    color: COLORS.text,
+    fontFamily: FONTS.display,
+    fontSize: 15.5,
+    fontWeight: '800',
+  },
+  postAuthorMeta: {
+    color: COLORS.textMuted,
+    fontSize: 11.5,
+    marginTop: 1,
+  },
+  postPhotoWrap: {
+    width: '100%',
+    aspectRatio: 4 / 3,
+    backgroundColor: '#0A0807',
+    position: 'relative',
+  },
+  postPhoto: {
+    width: '100%',
+    height: '100%',
+  },
+  postZoomBadge: {
+    position: 'absolute',
+    right: 10,
+    bottom: 10,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: 'rgba(0, 0, 0, 0.65)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  postBody: {
+    padding: SPACING.md,
+    gap: 6,
+  },
+  postBrandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACING.sm,
+  },
+  postBrandName: {
+    flex: 1,
+    fontSize: 12.5,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+  },
+  postFormatPill: {
+    backgroundColor: COLORS.elevated,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.pill,
+    paddingHorizontal: 9,
+    paddingVertical: 2,
+  },
+  postFormatText: {
+    color: COLORS.textSecondary,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  postBeerName: {
+    color: COLORS.text,
+    fontFamily: FONTS.display,
+    fontSize: 18,
+    fontWeight: '800',
+  },
+  postRatingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 2,
+  },
+  postRatingText: {
+    color: COLORS.amberBright,
+    fontSize: 13,
+    fontWeight: '900',
+  },
+  postNote: {
+    color: COLORS.textSecondary,
+    fontSize: 13,
+    fontStyle: 'italic',
+    lineHeight: 19,
+    marginTop: 4,
+  },
+  zoomBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.88)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: SPACING.md,
+  },
+  zoomCard: {
+    width: '100%',
+    maxWidth: 540,
+    backgroundColor: COLORS.surface,
+    borderRadius: RADIUS.xl,
+    borderWidth: 1,
+    borderColor: COLORS.borderStrong,
+    overflow: 'hidden',
+  },
+  zoomHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    padding: SPACING.md,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  zoomTitle: {
+    color: COLORS.text,
+    fontFamily: FONTS.display,
+    fontSize: 16.5,
+    fontWeight: '800',
+  },
+  zoomImage: {
+    width: '100%',
+    height: 360,
+    backgroundColor: '#050404',
+  },
+  zoomFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: SPACING.md,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+  },
+  zoomAuthor: {
+    color: COLORS.textSecondary,
+    fontSize: 13,
+    fontWeight: '700',
   },
 });

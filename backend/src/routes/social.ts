@@ -3,9 +3,10 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { getDb, schema } from '../db';
 import { AuthenticatedRequest, requireAuth } from '../middleware/authMiddleware';
+import { requireLegalAccepted } from '../middleware/legalMiddleware';
 import { evaluateAchievements } from '../services/achievementEngine';
 import { getFeedForUser, toggleCheer } from '../services/activityService';
-import { getPublicVapidKey, sendPushToUsers } from '../services/pushService';
+import { assertValidPushEndpoint, getPublicVapidKey, sendPushToUsers } from '../services/pushService';
 import {
   getTabernaInvitePreview,
   joinTabernaByInviteCode,
@@ -15,7 +16,7 @@ import { asyncHandler, HttpError } from '../utils/httpError';
 import { generateInviteCode } from '../utils/inviteCodes';
 
 const router = Router();
-router.use(requireAuth);
+router.use(requireAuth, requireLegalAccepted);
 
 router.get(
   '/feed',
@@ -273,12 +274,33 @@ router.post(
       throw new HttpError(400, parsed.error.issues[0]?.message || 'Suscripción Push inválida.');
     }
 
+    assertValidPushEndpoint(parsed.data.endpoint);
+
     const db = getDb();
     const userId = req.userId!;
     const userAgent =
       typeof req.headers['user-agent'] === 'string'
         ? req.headers['user-agent'].slice(0, 240)
         : null;
+
+    const [existingEndpoint] = await db
+      .select({ userId: schema.pushSubscriptions.userId })
+      .from(schema.pushSubscriptions)
+      .where(eq(schema.pushSubscriptions.endpoint, parsed.data.endpoint));
+
+    if (existingEndpoint && existingEndpoint.userId !== userId) {
+      throw new HttpError(409, 'Este endpoint Push ya está registrado por otra cuenta.');
+    }
+
+    if (!existingEndpoint) {
+      const userSubs = await db
+        .select({ id: schema.pushSubscriptions.id })
+        .from(schema.pushSubscriptions)
+        .where(eq(schema.pushSubscriptions.userId, userId));
+      if (userSubs.length >= 10) {
+        throw new HttpError(400, 'Has alcanzado el límite máximo de 10 dispositivos Push.');
+      }
+    }
 
     await db
       .insert(schema.pushSubscriptions)

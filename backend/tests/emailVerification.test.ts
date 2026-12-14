@@ -5,10 +5,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 process.env.DATABASE_URL = 'pglite://memory';
 process.env.NODE_ENV = 'test';
-process.env.JWT_SECRET = 'test_access_secret_ev';
-process.env.JWT_REFRESH_SECRET = 'test_refresh_secret_ev';
+process.env.JWT_SECRET = 'test_access_secret_key_min_32_chars_ev';
+process.env.JWT_REFRESH_SECRET = 'test_refresh_secret_key_min_32_chars_ev';
 
 import { app } from '../src/app';
+import { CURRENT_LEGAL_VERSION } from '../src/config/legalPolicies';
 import { closeDb, getDb, initDb, schema } from '../src/db';
 import { seedDatabase } from '../src/db/seedData';
 import { extractClientIpKey } from '../src/services/dbRateLimitService';
@@ -72,6 +73,8 @@ describe('Email Verification Flow & 1-Month Grace Enforcement', () => {
           email: 'nuevo@beerdex.app',
           username: 'NuevoVerificado',
           password: 'password123',
+          acceptedLegalVersion: CURRENT_LEGAL_VERSION,
+          isAdultConfirmed: true,
         });
       expect(reqCode.status).toBe(200);
       expect(reqCode.body.sent).toBe(true);
@@ -92,6 +95,8 @@ describe('Email Verification Flow & 1-Month Grace Enforcement', () => {
           email: 'nuevo@beerdex.app',
           username: 'NuevoVerificado',
           password: 'password123',
+          acceptedLegalVersion: CURRENT_LEGAL_VERSION,
+          isAdultConfirmed: true,
           verificationCode: wrongCode,
           verificationId: reqCode.body.verificationId,
         });
@@ -102,6 +107,8 @@ describe('Email Verification Flow & 1-Month Grace Enforcement', () => {
         email: 'nuevo@beerdex.app',
         username: 'NuevoVerificado',
         password: 'password123',
+        acceptedLegalVersion: CURRENT_LEGAL_VERSION,
+        isAdultConfirmed: true,
         verificationCode: wrongCode,
         verificationId: reqCode.body.verificationId,
       });
@@ -114,6 +121,8 @@ describe('Email Verification Flow & 1-Month Grace Enforcement', () => {
           email: 'nuevo@beerdex.app',
           username: 'NuevoVerificado',
           password: 'password123',
+          acceptedLegalVersion: CURRENT_LEGAL_VERSION,
+          isAdultConfirmed: true,
         });
       expect(reqCode2.status).toBe(200);
       expect(sentEmails).toHaveLength(2);
@@ -123,6 +132,8 @@ describe('Email Verification Flow & 1-Month Grace Enforcement', () => {
         email: 'nuevo@beerdex.app',
         username: 'NuevoVerificado',
         password: 'password123',
+        acceptedLegalVersion: CURRENT_LEGAL_VERSION,
+        isAdultConfirmed: true,
         verificationCode: secondCode,
         verificationId: reqCode2.body.verificationId,
       });
@@ -149,6 +160,9 @@ describe('Email Verification Flow & 1-Month Grace Enforcement', () => {
         chapasBackfilled: true,
         isVerificada: false,
         verificationDeadline: in20Days,
+        acceptedLegalVersion: CURRENT_LEGAL_VERSION,
+        acceptedLegalAt: new Date(),
+        isAdultConfirmed: true,
       })
       .returning();
 
@@ -211,6 +225,9 @@ describe('Email Verification Flow & 1-Month Grace Enforcement', () => {
         chapasBackfilled: true,
         isVerificada: false,
         verificationDeadline: expiredDate,
+        acceptedLegalVersion: CURRENT_LEGAL_VERSION,
+        acceptedLegalAt: new Date(),
+        isAdultConfirmed: true,
       })
       .returning();
 
@@ -368,6 +385,8 @@ describe('Email Verification Flow & 1-Month Grace Enforcement', () => {
           email: `sendrl_${i}@beerdex.app`,
           username: `SendRl${i}`,
           password: 'password123',
+          acceptedLegalVersion: CURRENT_LEGAL_VERSION,
+          isAdultConfirmed: true,
         });
       expect(r.status).toBe(200);
     }
@@ -379,6 +398,8 @@ describe('Email Verification Flow & 1-Month Grace Enforcement', () => {
         email: 'sendrl_6@beerdex.app',
         username: 'SendRl6',
         password: 'password123',
+        acceptedLegalVersion: CURRENT_LEGAL_VERSION,
+        isAdultConfirmed: true,
       });
     expect(blockedSend.status).toBe(429);
     expect(blockedSend.body.rateLimited).toBe(true);

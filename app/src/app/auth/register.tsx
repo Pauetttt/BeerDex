@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Link, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
@@ -14,8 +15,9 @@ import {
   View,
 } from 'react-native';
 import { PasswordInput } from '../../components/PasswordInput';
+import { FALLBACK_LEGAL_VERSION } from '../../constants/legalPolicies';
 import { useAuth } from '../../context/AuthContext';
-import { authApi } from '../../services/api';
+import { authApi, legalApi } from '../../services/api';
 import {
   COLORS,
   FONTS,
@@ -41,6 +43,23 @@ export default function RegisterScreen() {
   const [cooldownSec, setCooldownSec] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [legalAccepted, setLegalAccepted] = useState(false);
+  const [legalVersion, setLegalVersion] = useState(FALLBACK_LEGAL_VERSION);
+
+  useEffect(() => {
+    let mounted = true;
+    void legalApi
+      .getPolicies()
+      .then((res) => {
+        if (mounted && res?.version) {
+          setLegalVersion(res.version);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (cooldownSec <= 0) return undefined;
@@ -55,6 +74,12 @@ export default function RegisterScreen() {
       setErrorMsg('Completa todos los campos para registrarte.');
       return;
     }
+    if (!legalAccepted) {
+      setErrorMsg(
+        'Debes confirmar que eres mayor de 18 años y aceptar las Políticas de Privacidad, Términos y Seguridad.'
+      );
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -62,6 +87,8 @@ export default function RegisterScreen() {
         email: email.trim(),
         username: username.trim(),
         password,
+        acceptedLegalVersion: legalVersion,
+        isAdultConfirmed: true,
       });
       setVerificationId(res.verificationId);
       setVerificationCode('');
@@ -98,7 +125,9 @@ export default function RegisterScreen() {
         username.trim(),
         password,
         cleanCode,
-        verificationId
+        verificationId,
+        legalVersion,
+        true
       );
       router.replace('/menu');
     } catch (err) {
@@ -193,12 +222,63 @@ export default function RegisterScreen() {
                 Te enviaremos un código de 4 cifras desde beerdexoficial@gmail.com para comprobar que el correo es tuyo.
               </Text>
 
-              <Pressable onPress={handleRequestCode} disabled={submitting} style={styles.submitWrap}>
+              <Pressable
+                onPress={() => {
+                  setLegalAccepted((prev) => !prev);
+                  setErrorMsg(null);
+                }}
+                style={styles.legalCheckRow}
+              >
+                <View
+                  style={[
+                    styles.legalCheckbox,
+                    legalAccepted && styles.legalCheckboxChecked,
+                  ]}
+                >
+                  {legalAccepted ? (
+                    <Ionicons name="checkmark" size={15} color={COLORS.bg} />
+                  ) : null}
+                </View>
+                <Text style={styles.legalCheckText}>
+                  Confirmo que tengo <Text style={styles.emailHighlight}>+18 años</Text> y acepto la{' '}
+                  <Text
+                    style={styles.legalInlineLink}
+                    onPress={() => router.push('/legal?tab=privacy')}
+                  >
+                    Política de Privacidad
+                  </Text>
+                  , los{' '}
+                  <Text
+                    style={styles.legalInlineLink}
+                    onPress={() => router.push('/legal?tab=terms')}
+                  >
+                    Términos de Uso
+                  </Text>{' '}
+                  y la{' '}
+                  <Text
+                    style={styles.legalInlineLink}
+                    onPress={() => router.push('/legal?tab=security')}
+                  >
+                    Política de Seguridad
+                  </Text>
+                  .
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={handleRequestCode}
+                disabled={submitting || !legalAccepted}
+                style={styles.submitWrap}
+              >
                 <LinearGradient
                   colors={GRADIENTS.amberBtn}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 0 }}
-                  style={[styles.primaryBtn, SHADOWS.amberGlow, submitting && styles.btnDisabled]}
+                  style={[
+                    styles.primaryBtn,
+                    SHADOWS.amberGlow,
+                    (submitting || !legalAccepted) && styles.btnDisabled,
+                  ]}
                 >
                   {submitting ? (
                     <ActivityIndicator color={COLORS.bg} />
@@ -455,5 +535,37 @@ const styles = StyleSheet.create({
     color: COLORS.amberBright,
     fontSize: 13,
     fontWeight: '600',
+  },
+  legalCheckRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: SPACING.sm,
+    paddingVertical: 4,
+  },
+  legalCheckbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: COLORS.borderStrong,
+    backgroundColor: 'rgba(12, 9, 8, 0.85)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
+  },
+  legalCheckboxChecked: {
+    backgroundColor: COLORS.amber,
+    borderColor: COLORS.amberBright,
+  },
+  legalCheckText: {
+    flex: 1,
+    color: COLORS.textSecondary,
+    fontSize: 12.5,
+    lineHeight: 18,
+  },
+  legalInlineLink: {
+    color: COLORS.amberBright,
+    fontWeight: '700',
+    textDecorationLine: 'underline',
   },
 });

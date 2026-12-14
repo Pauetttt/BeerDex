@@ -32,6 +32,7 @@ import {
 } from '../theme/tokens';
 import { BeerDexItem } from '../types/api';
 import { formatDateDDMMYYYY } from '../utils/dateFormat';
+import { BeerPhoto } from './BeerPhoto';
 import { BeerSilhouette } from './BeerSilhouette';
 import { MedievalCardOrnament } from './MedievalCardOrnament';
 import { StarRating } from './StarRating';
@@ -249,10 +250,12 @@ export const BeerCard = React.memo(function BeerCard({
 
             <View style={[styles.photoBox, { borderColor: cardBorderColor }]}>
               <View style={styles.photoFrameInner}>
-                <Image
-                  source={{ uri: photoUri }}
+                <BeerPhoto
+                  uri={photoUri}
+                  format={beer.format}
                   style={styles.photo}
                   resizeMode="cover"
+                  compact
                 />
                 <Pressable
                   onPress={(e) => {
@@ -416,10 +419,12 @@ export const BeerCard = React.memo(function BeerCard({
             </View>
 
             <View style={styles.zoomImageBox}>
-              <Image
-                source={{ uri: photoUri }}
+              <BeerPhoto
+                uri={photoUri}
+                format={beer.format}
                 style={styles.zoomImage}
                 resizeMode="contain"
+                allowRetry
               />
             </View>
 

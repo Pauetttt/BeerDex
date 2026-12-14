@@ -1,9 +1,13 @@
-import { and, eq, ilike, inArray, ne, or } from 'drizzle-orm';
+import { and, desc, eq, ilike, inArray, ne, or, sql } from 'drizzle-orm';
 import { Router } from 'express';
 import { z } from 'zod';
 import { getDb, schema } from '../db';
 import { AuthenticatedRequest, requireAuth } from '../middleware/authMiddleware';
-import { evaluateAchievements } from '../services/achievementEngine';
+import { requireLegalAccepted } from '../middleware/legalMiddleware';
+import {
+  evaluateAchievements,
+  getAcceptedFriendIds,
+} from '../services/achievementEngine';
 import {
   getCachedBeers,
   getCachedCosmetics,
@@ -17,7 +21,7 @@ import { buildSharedUserSummaryMap } from '../services/userSummaryService';
 import { asyncHandler, HttpError, isUuid } from '../utils/httpError';
 
 const router = Router();
-router.use(requireAuth);
+router.use(requireAuth, requireLegalAccepted);
 
 const sendRequestSchema = z
   .object({
@@ -126,6 +130,92 @@ router.get(
 );
 
 router.get(
+  '/friends/feed',
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const db = getDb();
+    const userId = req.userId!;
+
+    const friendIds = await getAcceptedFriendIds(db, userId);
+    if (friendIds.length === 0) {
+      res.json({ posts: [] });
+      return;
+    }
+
+    const [latestRows, summaryMap] = await Promise.all([
+      db
+        .selectDistinctOn([schema.userBeers.userId], {
+          userBeerId: schema.userBeers.id,
+          userId: schema.userBeers.userId,
+          beerId: schema.userBeers.beerId,
+          photoUrl: schema.userBeers.photoUrl,
+          rating: schema.userBeers.rating,
+          tastingNotes: schema.userBeers.tastingNotes,
+          registeredAt: schema.userBeers.registeredAt,
+          beerName: schema.beers.name,
+          beerFormat: schema.beers.format,
+          beerStyle: schema.beers.style,
+          beerAbv: schema.beers.abv,
+          brandId: schema.brands.id,
+          brandName: schema.brands.name,
+          brandLogoUrl: schema.brands.logoUrl,
+        })
+        .from(schema.userBeers)
+        .innerJoin(schema.beers, eq(schema.userBeers.beerId, schema.beers.id))
+        .innerJoin(schema.brands, eq(schema.beers.brandId, schema.brands.id))
+        .where(inArray(schema.userBeers.userId, friendIds))
+        .orderBy(
+          schema.userBeers.userId,
+          desc(schema.userBeers.registeredAt),
+          desc(schema.userBeers.id)
+        ),
+      buildUserSummaryMap(friendIds),
+    ]);
+
+    const posts = latestRows
+      .sort((a, b) => {
+        const diff =
+          new Date(b.registeredAt).getTime() - new Date(a.registeredAt).getTime();
+        if (diff !== 0) return diff;
+        return b.userBeerId.localeCompare(a.userBeerId);
+      })
+      .slice(0, 50)
+      .map((row) => {
+        const summary = summaryMap.get(row.userId);
+        if (!summary) return null;
+        return {
+          userBeerId: row.userBeerId,
+          registeredAt: new Date(row.registeredAt).toISOString(),
+          rating: row.rating,
+          photoUrl: row.photoUrl,
+          tastingNotes: row.tastingNotes ?? null,
+          user: {
+            id: summary.id,
+            username: summary.username,
+            equippedIcon: summary.equippedIcon,
+            equippedTitle: summary.equippedTitle,
+            equippedFrame: summary.equippedFrame,
+          },
+          beer: {
+            id: row.beerId,
+            name: row.beerName,
+            format: row.beerFormat,
+            style: row.beerStyle,
+            abv: Number(row.beerAbv),
+          },
+          brand: {
+            id: row.brandId,
+            name: row.brandName,
+            logoUrl: row.brandLogoUrl ?? null,
+          },
+        };
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null);
+
+    res.json({ posts });
+  })
+);
+
+router.get(
   '/friends/requests',
   asyncHandler(async (req: AuthenticatedRequest, res) => {
     const db = getDb();
@@ -185,10 +275,11 @@ router.get(
     const db = getDb();
     const userId = req.userId!;
 
+    const safeQ = q.replace(/[\\%_]/g, '\\$&');
     const matchedUsers = await db
       .select({ id: schema.users.id })
       .from(schema.users)
-      .where(and(ne(schema.users.id, userId), ilike(schema.users.username, `%${q}%`)))
+      .where(and(ne(schema.users.id, userId), ilike(schema.users.username, `%${safeQ}%`)))
       .limit(20);
 
     const targetIds = matchedUsers.map((u) => u.id);
@@ -272,7 +363,7 @@ router.post(
       const [found] = await db
         .select()
         .from(schema.users)
-        .where(ilike(schema.users.username, parsed.data.username));
+        .where(sql`LOWER(${schema.users.username}) = LOWER(${parsed.data.username})`);
       targetUser = found;
     }
 

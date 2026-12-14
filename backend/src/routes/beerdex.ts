@@ -4,6 +4,7 @@ import multer from 'multer';
 import { z } from 'zod';
 import { AppDatabase, getDb, schema } from '../db';
 import { AuthenticatedRequest, requireAuth } from '../middleware/authMiddleware';
+import { requireLegalAccepted } from '../middleware/legalMiddleware';
 import {
   evaluateAchievements,
   getAcceptedFriendIds,
@@ -35,6 +36,7 @@ import { getCachedBeers, getCachedBrands } from '../services/catalogCache';
 import { recordActivityEvent } from '../services/activityService';
 import { assertDbRateLimit } from '../services/dbRateLimitService';
 import { assertEmailVerificationNotExpired } from '../services/emailVerificationService';
+import { sendPushToUsers } from '../services/pushService';
 import {
   calculateBeerRegistrationChapas,
   getActiveUserRelics,
@@ -44,7 +46,7 @@ import { onBeerRegisteredForTabernas } from '../services/tabernaService';
 import { asyncHandler, HttpError } from '../utils/httpError';
 
 const router = Router();
-router.use(requireAuth);
+router.use(requireAuth, requireLegalAccepted);
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -692,21 +694,9 @@ router.post(
       );
     }
 
-    // 3) Si la foto subida en el paso 2 difiere del fotograma del escáner, validarla también con IA
-    if (!tokenCheck.frameSha256 || tokenCheck.frameSha256 !== parsedImg.sha256) {
-      const antiCheat = await verifyBeerFrameWithGemini({
-        buffer: parsedImg.buffer,
-        mimetype: parsedImg.mimeType,
-      });
-
-      if (!antiCheat.allowed) {
-        await throwAntiCheatBlockedError(db, userId, antiCheat);
-      }
-
-      if (!antiCheat.skipped) {
-        await resetAntiCheatFailures(db, userId);
-      }
-    }
+    // 3) La foto personal guardada en el paso 2 NO se evalúa ni contabiliza con la IA:
+    // la verificación visual antitrampas solo ocurre una vez en /api/beers/verify-scan.
+    // Aquí se mantienen intactos el scanVerificationToken de un solo uso, magic bytes y deduplicación photoSha256.
 
     // 4) Consumir atómicamente el token de escaneo antes de subir foto e insertar en BD
     const consumed = await consumeScanVerificationTokenByJti(
@@ -883,7 +873,7 @@ router.post(
 
     const [updatedUserRows, communityRatingRows] = await Promise.all([
       db
-        .select({ chapas: schema.users.chapas })
+        .select({ chapas: schema.users.chapas, username: schema.users.username })
         .from(schema.users)
         .where(eq(schema.users.id, userId)),
       db
@@ -901,15 +891,34 @@ router.post(
       count: communityRow?.ratingsCount ? Number(communityRow.ratingsCount) : 1,
     };
 
+    // Obtener amigos aceptados una sola vez para logros compartidos y notificación push
+    let acceptedFriendIds: string[] = [];
+    try {
+      acceptedFriendIds = await getAcceptedFriendIds(db, userId);
+    } catch (err) {
+      console.error('[BeerDex] Error obteniendo amigos aceptados:', err);
+    }
+
     // Solo reevaluar amigos (Rivalidad Sana) si el usuario acaba de completar el 100 % de esta marca
-    if (brandCompletedNow) {
+    if (brandCompletedNow && acceptedFriendIds.length > 0) {
       try {
-        const friendIds = await getAcceptedFriendIds(db, userId);
-        if (friendIds.length > 0) {
-          await Promise.all(friendIds.map((fid) => evaluateAchievements(db, fid)));
-        }
+        await Promise.all(acceptedFriendIds.map((fid) => evaluateAchievements(db, fid)));
       } catch (err) {
         console.error('[BeerDex] Error reevaluando logros de amigos:', err);
+      }
+    }
+
+    // Enviar notificación Push a amigos aceptados (await acotado para compatibilidad serverless)
+    if (acceptedFriendIds.length > 0 && updatedUser?.username) {
+      try {
+        await sendPushToUsers(db, acceptedFriendIds, {
+          title: 'BeerDex',
+          body: `¡${updatedUser.username} ha registrado una nueva cerveza!`,
+          url: '/friends?tab=feed',
+          tag: `friend-beer-${userId}-${created.id}`,
+        });
+      } catch (err) {
+        console.error('[BeerDex] Error enviando notificación push a amigos:', err);
       }
     }
 
@@ -1062,6 +1071,19 @@ router.post(
     const db = getDb();
     const userId = req.userId!;
     const { barcode: rawBarcode, brandName, beerName, format, notes } = parsed.data;
+
+    await assertDbRateLimit(db, {
+      scope: 'beer_suggestions',
+      subjectKey: userId,
+      req,
+      rules: [
+        {
+          limit: 10,
+          windowMs: 24 * 60 * 60 * 1000,
+          message: 'Has alcanzado el límite diario de 10 sugerencias de catálogo.',
+        },
+      ],
+    });
 
     const candidates = buildBarcodeCandidates(rawBarcode);
     const dbCandidates = candidates.filter((c) => c.length <= 13);

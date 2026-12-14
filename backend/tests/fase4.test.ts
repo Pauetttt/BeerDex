@@ -333,7 +333,7 @@ describe('BeerDex Fase 4 — Atlas, Stats, Social Feed, QR, Muro, Push, Offline 
       .post('/api/push/subscribe')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
-        endpoint: 'https://push.example.com/sub/fase4-test',
+        endpoint: 'https://fcm.googleapis.com/fcm/send/fase4-test',
         keys: {
           p256dh: 'BOr7fakeKeyBase64ValueForTesting123456',
           auth: 'fakeAuthSecret12',
@@ -352,7 +352,7 @@ describe('BeerDex Fase 4 — Atlas, Stats, Social Feed, QR, Muro, Push, Offline 
     const unsubRes = await request(app)
       .delete('/api/push/subscribe')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ endpoint: 'https://push.example.com/sub/fase4-test' });
+      .send({ endpoint: 'https://fcm.googleapis.com/fcm/send/fase4-test' });
     expect(unsubRes.status).toBe(200);
   });
 

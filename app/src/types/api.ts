@@ -159,11 +159,78 @@ export interface AuthUser {
   profilesVisitedCount: number;
   friendInviteCode?: string | null;
   pushEnabled?: boolean;
+  pushSubscriptionsCount?: number;
   isAdmin?: boolean;
   isVerificada?: boolean;
   verificationDeadline?: string | null;
   verificationExpired?: boolean;
   verificationDaysLeft?: number | null;
+  acceptedLegalVersion?: string | null;
+  acceptedLegalAt?: string | null;
+  isAdultConfirmed?: boolean;
+  legalAcceptanceRequired?: boolean;
+  requiredLegalVersion?: string;
+}
+
+export type LegalPolicyId = 'privacy' | 'terms' | 'security';
+
+export interface LegalPolicySection {
+  heading: string;
+  body: string;
+}
+
+export interface LegalPolicyDocument {
+  id: LegalPolicyId;
+  title: string;
+  shortTitle: string;
+  summary: string;
+  sections: LegalPolicySection[];
+}
+
+export interface LegalPoliciesResponse {
+  version: string;
+  lastUpdated: string;
+  owner: string;
+  contactEmail: string;
+  jurisdiction: string;
+  policies: LegalPolicyDocument[];
+}
+
+export interface FriendFeedPost {
+  userBeerId: string;
+  registeredAt: string;
+  rating: number;
+  photoUrl: string;
+  tastingNotes: string | null;
+  user: {
+    id: string;
+    username: string;
+    equippedIcon: { id: number; name: string; imageUrl: string };
+    equippedTitle: { id: number; name: string };
+    equippedFrame: {
+      id: number;
+      code: string;
+      name: string;
+      previewKey: string;
+      metadata: Record<string, unknown> | null;
+    } | null;
+  };
+  beer: {
+    id: number;
+    name: string;
+    format: BeerFormat;
+    style: string;
+    abv: number;
+  };
+  brand: {
+    id: number;
+    name: string;
+    logoUrl: string | null;
+  };
+}
+
+export interface FriendFeedResponse {
+  posts: FriendFeedPost[];
 }
 
 export interface NewlyUnlockedItem {
@@ -205,7 +272,7 @@ export interface MeProfileResponse {
 
 export interface AuthResponse {
   accessToken: string;
-  refreshToken: string;
+  refreshToken?: string;
   user: AuthUser;
 }
 

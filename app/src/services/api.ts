@@ -11,10 +11,12 @@ import {
   CheerReaction,
   CollectorHighlightsResponse,
   CollectorStatsResponse,
+  FriendFeedResponse,
   FriendItem,
   FriendRankingEntry,
   FriendRequestsResponse,
   FriendUserSummary,
+  LegalPoliciesResponse,
   MeProfileResponse,
   NewlyUnlockedItem,
   PublicProfileResponse,
@@ -34,9 +36,21 @@ import {
   TabernaWallMessage,
   UserSearchItem,
 } from '../types/api';
-import { clearTokens, getTokens, setTokens } from './tokenStorage';
+import { Platform } from 'react-native';
+import {
+  clearTokens,
+  consumeLegacyWebRefreshToken,
+  getTokens,
+  setTokens,
+} from './tokenStorage';
 
 function resolveRawApiUrl(): string {
+  if (
+    typeof window !== 'undefined' &&
+    window.location?.hostname?.endsWith('.vercel.app')
+  ) {
+    return '/api';
+  }
   const configured = (process.env.EXPO_PUBLIC_API_URL || '').trim();
   if (configured) {
     return configured.replace(/\/+$/, '');
@@ -123,7 +137,11 @@ async function fetchWithTimeout(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(url, { ...init, signal: controller.signal });
+    return await fetch(url, {
+      ...init,
+      ...(Platform.OS === 'web' ? { credentials: 'include' as RequestCredentials } : {}),
+      signal: controller.signal,
+    });
   } catch (err) {
     const isAbort =
       (err instanceof Error && err.name === 'AbortError') ||
@@ -144,8 +162,11 @@ async function fetchWithTimeout(
 
 async function performRefresh(): Promise<RefreshOutcome> {
   const epoch = authSessionEpoch;
-  const { refreshToken } = await getTokens();
-  if (!refreshToken) {
+  const isWeb = Platform.OS === 'web';
+  const legacyWebRefresh = isWeb ? consumeLegacyWebRefreshToken() : null;
+  const { refreshToken } = isWeb ? { refreshToken: legacyWebRefresh } : await getTokens();
+
+  if (!isWeb && !refreshToken) {
     if (epoch === authSessionEpoch) {
       await clearTokens();
       onUnauthorizedCallback?.();
@@ -158,8 +179,11 @@ async function performRefresh(): Promise<RefreshOutcome> {
       `${API_BASE_URL}/auth/refresh`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken }),
+        headers: {
+          'Content-Type': 'application/json',
+          ...(isWeb ? { 'X-Auth-Transport': 'cookie' } : {}),
+        },
+        body: JSON.stringify(refreshToken ? { refreshToken } : {}),
       },
       REFRESH_TIMEOUT_MS
     );
@@ -176,11 +200,11 @@ async function performRefresh(): Promise<RefreshOutcome> {
     if (!res.ok) {
       return { status: 'network_error' };
     }
-    const data = (await res.json()) as { accessToken: string; refreshToken: string };
+    const data = (await res.json()) as { accessToken: string; refreshToken?: string };
     if (epoch !== authSessionEpoch) {
       return { status: 'invalid' };
     }
-    await setTokens(data.accessToken, data.refreshToken);
+    await setTokens(data.accessToken, data.refreshToken ?? null);
     return { status: 'ok', accessToken: data.accessToken };
   } catch {
     return { status: 'network_error' };
@@ -201,6 +225,7 @@ async function request<T>(
   options: {
     method?: string;
     body?: unknown;
+    headers?: Record<string, string>;
     auth?: boolean;
     retryOn401?: boolean;
     timeoutMs?: number;
@@ -209,12 +234,13 @@ async function request<T>(
   const {
     method = 'GET',
     body,
+    headers: extraHeaders,
     auth = true,
     retryOn401 = true,
     timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
   } = options;
 
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = { ...(extraHeaders ?? {}) };
   const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
 
   if (!isFormData && body !== undefined) {
@@ -271,11 +297,21 @@ async function request<T>(
   return parsed as unknown as T;
 }
 
+export const legalApi = {
+  getPolicies() {
+    return request<LegalPoliciesResponse>('/legal/policies', {
+      auth: false,
+    });
+  },
+};
+
 export const authApi = {
   requestRegisterCode(payload: {
     email: string;
     username: string;
     password: string;
+    acceptedLegalVersion: string;
+    isAdultConfirmed: boolean;
   }) {
     return request<{
       ok: boolean;
@@ -297,10 +333,13 @@ export const authApi = {
     password: string;
     verificationCode: string;
     verificationId?: string;
+    acceptedLegalVersion: string;
+    isAdultConfirmed: boolean;
   }) {
     return request<AuthResponse>('/auth/register', {
       method: 'POST',
       body: payload,
+      headers: Platform.OS === 'web' ? { 'X-Auth-Transport': 'cookie' } : undefined,
       auth: false,
     });
   },
@@ -308,6 +347,7 @@ export const authApi = {
     return request<AuthResponse>('/auth/login', {
       method: 'POST',
       body: payload,
+      headers: Platform.OS === 'web' ? { 'X-Auth-Transport': 'cookie' } : undefined,
       auth: false,
     });
   },
@@ -315,6 +355,7 @@ export const authApi = {
     return request<{ ok: boolean }>('/auth/logout', {
       method: 'POST',
       body: { refreshToken },
+      headers: Platform.OS === 'web' ? { 'X-Auth-Transport': 'cookie' } : undefined,
       auth: false,
     });
   },
@@ -391,6 +432,15 @@ export const meApi = {
   }) {
     return request<MeProfileResponse & { ok: boolean; message: string }>(
       '/me/email-verification/confirm',
+      {
+        method: 'POST',
+        body: payload,
+      }
+    );
+  },
+  acceptLegal(payload: { version: string; isAdultConfirmed: boolean }) {
+    return request<MeProfileResponse & { ok: boolean; acceptedLegalVersion: string }>(
+      '/me/accept-legal',
       {
         method: 'POST',
         body: payload,
@@ -545,6 +595,9 @@ export const friendsApi = {
     return request<{ friends: FriendItem[]; ranking: FriendRankingEntry[] }>(
       '/friends'
     );
+  },
+  getFeed() {
+    return request<FriendFeedResponse>('/friends/feed');
   },
   getRequests() {
     return request<FriendRequestsResponse>('/friends/requests');

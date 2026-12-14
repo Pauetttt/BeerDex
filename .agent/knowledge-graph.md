@@ -65,3 +65,38 @@
 - `[WebBarcodeScanner]` --(llama)--> `MediaStreamTrack.applyConstraints({ advanced: [{ torch }] })` (al primer error ejecuta `setTorchSupported(false)` y oculta el botón)
 - `[ScanRegisterScreen]` --(renderiza)--> `[CameraView (expo-camera)]` + `Pressable(torchBtn)` sin `zIndex`/`elevation`, sin resetear `torchOn` en `handleResetToScan`, y con `takePictureAsync` usando `flash='off'` por defecto
 - `[TabernaQuickScannerModal]` --(renderiza)--> `[CameraView (expo-camera)]` + `Pressable(torchBtn)` sin `zIndex`/`elevation`, y sin resetear `torchOn` en `resetScanner`
+
+---
+
+## 3. Mapa de Seguridad y Propiedad de Archivos por Ola (`security-hardening`)
+
+> Grafo de impacto para remediar los 15 hallazgos de `/security-audit` sin solapamiento entre olas.
+
+### Nodos de Seguridad Adicionales
+- **AuthRoutes** (`backend/src/routes/auth.ts`): Login, registro, refresh, logout y recuperación de contraseña.
+- **AuthMiddleware** (`backend/src/middleware/authMiddleware.ts`): Verificación JWT `Bearer` (`requireAuth`).
+- **RateLimiters** (`backend/src/middleware/rateLimiters.ts`): Limitadores en memoria (a sustituir por `assertDbRateLimit`).
+- **SocialRoutes / PushService** (`backend/src/routes/social.ts`, `backend/src/services/pushService.ts`): Feed, invitaciones y suscripciones/envíos Web Push.
+- **TabernasRoutes / TabernaService** (`backend/src/routes/tabernas.ts`, `backend/src/services/tabernaService.ts`): Detalle, exploración y misiones de Tabernas públicas/privadas.
+- **FriendsRoutes** (`backend/src/routes/friends.ts`): Búsqueda de usuarios y solicitudes de amistad.
+- **AdminRoutes** (`backend/src/routes/admin.ts`): Moderación de sugerencias de catálogo.
+- **EmailService** (`backend/src/services/emailService.ts`): Envío SMTP/Resend de verificación y recuperación.
+- **TokenStorage** (`app/src/services/tokenStorage.ts`): Persistencia de sesión en Web (`localStorage` → cookie `HttpOnly` + RAM) y Nativo (`expo-secure-store`).
+
+### Aristas de Seguridad
+- `[AuthRoutes]` --(usa)--> `[RateLimiters]` (bypassable vía `CF-Connecting-IP` en Vercel; migrar a `[DbRateLimitService]`)
+- `[AuthRoutes]` --(firma/verifica)--> `[EnvConfig.jwtSecret / jwtRefreshSecret]` (sin fail-closed en prod)
+- `[ExpressApp]` --(configura CORS)--> `[EnvConfig.frontendUrl]` (`*` + `credentials: true` inseguro)
+- `[SocialRoutes POST /push/subscribe]` --(escribe_en)--> `[PostgreSQL: push_subscriptions]` --(lee y hace POST)--> `[PushService.sendPushToUsers]` (vector SSRF)
+- `[TabernasRoutes GET /:id & /:id/mission]` --(llama)--> `[TabernaService]` (sin check de membresía en privadas)
+- `[FriendsRoutes]` --(consulta `ilike`)--> `[PostgreSQL: users]` (comodines `%`/`_` sin escapar)
+- `[AdminRoutes POST /suggestions/:id/approve]` --(escribe_en)--> `[PostgreSQL: beer_suggestions, users.chapas]` (race condition sin check `updatedSuggestion`)
+- `[ApiClient]` --(lee/escribe)--> `[TokenStorage]` (Web en `localStorage` → migrar a proxy same-origin `app/vercel.json` + cookie `HttpOnly`)
+
+### Matriz de Propiedad Disjunta (0 solapamientos)
+- **Ola 1 (Infra/Secretos/CORS):** `backend/src/config/env.ts`, `backend/src/app.ts`, `cloudflare.config.ts`, `backend/src/services/emailService.ts`, `backend/src/middleware/authMiddleware.ts`, `backend/src/services/antiCheatService.ts`
+- **Ola 2 (Auth/Rate Limit/Races):** `backend/src/middleware/rateLimiters.ts`, `backend/src/routes/auth.ts`, `backend/src/routes/me.ts`, `backend/src/routes/beerdex.ts`
+- **Ola 3 (SSRF/IDOR/Admin/ILIKE):** `backend/src/routes/social.ts`, `backend/src/services/pushService.ts`, `backend/src/services/tabernaService.ts`, `backend/src/routes/tabernas.ts`, `backend/src/routes/friends.ts`, `backend/src/routes/admin.ts`
+- **Ola 4 (Sesión Web HttpOnly — secuencial tras Ola 1 y 2):** `app/vercel.json`, `app/src/services/tokenStorage.ts`, `app/src/services/api.ts`, `backend/src/routes/auth.ts` (extensión dual-mode cookie)
+- **Ola 5 (Dependencias — al final):** `backend/package.json`, `backend/package-lock.json`, `app/package.json`, `app/package-lock.json`, `package.json`, `package-lock.json`
+- **Ola 6 (Operaciones — fuera de Git):** Rotación B2 en Backblaze/Vercel y aislamiento de `.env.local`/`.dev.vars`

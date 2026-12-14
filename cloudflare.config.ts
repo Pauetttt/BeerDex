@@ -26,7 +26,7 @@ export default defineConfig({
       JWT_SECRET: bindings.secret(),
       JWT_REFRESH_SECRET: bindings.secret(),
       BLOB_READ_WRITE_TOKEN: bindings.secret(),
-      FRONTEND_URL: bindings.text('*'),
+      FRONTEND_URL: bindings.text('https://beerdex-app-sigma.vercel.app'),
       NODE_ENV: bindings.text('production'),
     },
   },

@@ -945,7 +945,7 @@ export async function issueScanVerificationToken(
     allowedBeerId,
     barcode: params.barcode,
   };
-  return jwt.sign(payload, env.jwtSecret, { expiresIn: '10m' });
+  return jwt.sign(payload, env.jwtSecret, { algorithm: 'HS256', expiresIn: '10m' });
 }
 
 /** Valida un token de escaneo (JWT + estado en BD sin consumirlo) para comprobar elegibilidad. */
@@ -965,7 +965,9 @@ export async function peekScanVerificationToken(
   if (!token || !token.trim()) return { valid: false };
   let decoded: Partial<ScanVerificationPayload>;
   try {
-    decoded = jwt.verify(token.trim(), env.jwtSecret) as Partial<ScanVerificationPayload>;
+    decoded = jwt.verify(token.trim(), env.jwtSecret, {
+      algorithms: ['HS256'],
+    }) as Partial<ScanVerificationPayload>;
   } catch {
     return { valid: false };
   }

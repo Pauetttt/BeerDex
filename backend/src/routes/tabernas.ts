@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { getDb } from '../db';
 import { AuthenticatedRequest, requireAuth } from '../middleware/authMiddleware';
+import { requireLegalAccepted } from '../middleware/legalMiddleware';
 import { assertDbRateLimit } from '../services/dbRateLimitService';
 import {
   createTaberna,
@@ -27,7 +28,7 @@ import {
 import { asyncHandler, HttpError, isUuid } from '../utils/httpError';
 
 const router = Router();
-router.use(requireAuth);
+router.use(requireAuth, requireLegalAccepted);
 
 const createTabernaSchema = z.object({
   name: z
@@ -263,7 +264,7 @@ router.get(
   asyncHandler(async (req: AuthenticatedRequest, res) => {
     const tabernaId = assertUuidParam(req.params.id, 'ID de Taberna');
     const db = getDb();
-    const mission = await getTabernaMission(db, tabernaId);
+    const mission = await getTabernaMission(db, tabernaId, req.userId!);
     res.json({ mission });
   })
 );

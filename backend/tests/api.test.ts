@@ -7,8 +7,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 // Configurar BD en memoria antes de importar app/env
 process.env.DATABASE_URL = 'pglite://memory';
 process.env.NODE_ENV = 'test';
-process.env.JWT_SECRET = 'test_access_secret';
-process.env.JWT_REFRESH_SECRET = 'test_refresh_secret';
+process.env.JWT_SECRET = 'test_access_secret_key_min_32_chars_api';
+process.env.JWT_REFRESH_SECRET = 'test_refresh_secret_key_min_32_chars_api';
 
 import { app } from '../src/app';
 import { env } from '../src/config/env';
@@ -1431,6 +1431,7 @@ describe('BeerDex Backend API & Achievement Engine', () => {
         makeUniqueJpegBase64('step1-real')
       );
 
+      const callsAfterStep1 = evalCalls;
       setAntiCheatEvaluatorForTest(async () => {
         evalCalls += 1;
         return {
@@ -1438,20 +1439,21 @@ describe('BeerDex Backend API & Achievement Engine', () => {
           es_pantalla: true,
           tipo_detectado: 'pantalla',
           confianza: 0.94,
-          motivo: 'Pantalla detectada en foto paso 2',
+          motivo: 'No debe evaluarse en paso 2',
         };
       });
-      const blockedRegister = await request(app)
+      const step2Register = await request(app)
         .post('/api/beers/register')
         .set('Authorization', `Bearer ${accessTokenA}`)
         .send({
           beerId: targetBeer2.id,
           rating: 4,
-          photoBase64: makeUniqueJpegBase64('step2-screen'),
+          photoBase64: makeUniqueJpegBase64('step2-personal-photo'),
           scanVerificationToken: step1Token,
         });
-      expect(blockedRegister.status).toBe(422);
-      expect(blockedRegister.body.antiCheatBlocked).toBe(true);
+      expect(step2Register.status).toBe(201);
+      trackUploadUrl(step2Register.body.userBeer.photoUrl);
+      expect(evalCalls).toBe(callsAfterStep1);
     } finally {
       setAntiCheatEvaluatorForTest(null);
     }
@@ -2301,7 +2303,7 @@ describe('BeerDex Backend API & Achievement Engine', () => {
       expect(watchedRes.body.antiCheat.verified).toBe(true);
       expect(evalCalls).toBe(5);
 
-      // 6) Registro sin scanVerificationToken rechazado (403) y con token + foto diferente validado por IA (100 %)
+      // 6) Registro sin scanVerificationToken rechazado (403); con token válido guarda foto personal sin 2.ª llamada IA
       const noTokRes = await request(app)
         .post('/api/beers/register')
         .set('Authorization', `Bearer ${adaptiveToken}`)
@@ -2329,7 +2331,7 @@ describe('BeerDex Backend API & Achievement Engine', () => {
         });
       expect(manualRes.status).toBe(201);
       trackUploadUrl(manualRes.body.userBeer.photoUrl);
-      expect(evalCalls).toBe(7);
+      expect(evalCalls).toBe(6);
     } finally {
       setAntiCheatAdaptiveForTest(null);
       setAntiCheatRandomForTest(null);

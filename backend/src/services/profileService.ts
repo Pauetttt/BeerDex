@@ -1,4 +1,5 @@
 import { and, eq, sql } from 'drizzle-orm';
+import { CURRENT_LEGAL_VERSION, isLegalAccepted } from '../config/legalPolicies';
 import { AppDatabase, schema } from '../db';
 import { ensureUserAchievements, evaluateAchievements } from './achievementEngine';
 import {
@@ -279,6 +280,7 @@ export async function getFullUserProfile(
     userOwnedCosmetics,
     userBeerCountRows,
     totalBeersRows,
+    pushSubCountRows,
   ] = await Promise.all([
     getCachedIcons(db),
     getCachedTitles(db),
@@ -305,8 +307,13 @@ export async function getFullUserProfile(
       .from(schema.userBeers)
       .where(eq(schema.userBeers.userId, userId)),
     getCachedBeers(db),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(schema.pushSubscriptions)
+      .where(eq(schema.pushSubscriptions.userId, userId)),
   ]);
   const userBeerCount = Number(userBeerCountRows[0]?.count) || 0;
+  const pushSubscriptionsCount = Number(pushSubCountRows[0]?.count) || 0;
 
   const achMap = new Map(allAchievements.map((a) => [a.id, a]));
   const unlockedAchSet = new Set(
@@ -471,11 +478,17 @@ export async function getFullUserProfile(
       profilesVisitedCount: user.profilesVisitedCount,
       friendInviteCode: user.friendInviteCode ?? null,
       pushEnabled: user.pushEnabled,
+      pushSubscriptionsCount,
       isAdmin: user.isAdmin,
       isVerificada: verificationStatus.isVerificada,
       verificationDeadline: verificationStatus.verificationDeadline,
       verificationExpired: verificationStatus.verificationExpired,
       verificationDaysLeft: verificationStatus.verificationDaysLeft,
+      acceptedLegalVersion: user.acceptedLegalVersion ?? null,
+      acceptedLegalAt: user.acceptedLegalAt ? new Date(user.acceptedLegalAt).toISOString() : null,
+      isAdultConfirmed: Boolean(user.isAdultConfirmed),
+      legalAcceptanceRequired: !isLegalAccepted(user),
+      requiredLegalVersion: CURRENT_LEGAL_VERSION,
     },
     stats: {
       beersRegistered: userBeerCount,

@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { getDb, schema } from '../db';
 import { AuthenticatedRequest, requireAuth } from '../middleware/authMiddleware';
+import { requireLegalAccepted } from '../middleware/legalMiddleware';
 import {
   getCachedCosmetics,
   getCachedIcons,
@@ -26,7 +27,7 @@ import { evaluateAchievements } from '../services/achievementEngine';
 import { asyncHandler, HttpError } from '../utils/httpError';
 
 const router = Router();
-router.use(requireAuth);
+router.use(requireAuth, requireLegalAccepted);
 
 export type ShopItemType =
   | 'icon'

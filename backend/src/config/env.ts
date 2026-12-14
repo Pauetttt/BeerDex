@@ -21,6 +21,28 @@ function readEnv(key: string): string | undefined {
   return process.env[key];
 }
 
+function resolveJwtSecret(
+  key: 'JWT_SECRET' | 'JWT_REFRESH_SECRET',
+  devFallback: string
+): string {
+  const raw = (readEnv(key) || '').trim();
+  const nodeEnv = readEnv('NODE_ENV') || process.env.NODE_ENV || 'development';
+  if (nodeEnv === 'production') {
+    if (
+      !raw ||
+      raw.length < 32 ||
+      raw.includes('dev_beerdex') ||
+      raw.includes('change_me')
+    ) {
+      throw new Error(
+        `[Security] ${key} es obligatorio en producción (mínimo 32 caracteres y sin valores por defecto).`
+      );
+    }
+    return raw;
+  }
+  return raw || devFallback;
+}
+
 let geminiApiKeyOverride: string | undefined;
 
 export const env = {
@@ -37,10 +59,10 @@ export const env = {
     return (readEnv('DB_DRIVER') || '').trim().toLowerCase();
   },
   get jwtSecret(): string {
-    return readEnv('JWT_SECRET') || 'dev_beerdex_access_secret_change_me';
+    return resolveJwtSecret('JWT_SECRET', 'dev_beerdex_access_secret_change_me');
   },
   get jwtRefreshSecret(): string {
-    return readEnv('JWT_REFRESH_SECRET') || 'dev_beerdex_refresh_secret_change_me';
+    return resolveJwtSecret('JWT_REFRESH_SECRET', 'dev_beerdex_refresh_secret_change_me');
   },
   get frontendUrl(): string {
     return (readEnv('FRONTEND_URL') || '*').trim();

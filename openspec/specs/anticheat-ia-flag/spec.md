@@ -7,7 +7,7 @@ Permitir activar o desactivar la inferencia visual antitrampas con IA mediante u
 ## Requirements
 
 ### Requirement: Flag maestro ANTI_CHEAT_ENABLED para inferencia visual IA
-El backend SHALL leer la variable de entorno `ANTI_CHEAT_ENABLED` (`true` | `false`, por defecto `false`) y omitir todas las llamadas a proveedores de IA visual (Gemini y Cloudflare Workers AI) cuando esté en `false`, manteniendo activos todos los demás controles antifraude.
+El backend SHALL leer la variable de entorno `ANTI_CHEAT_ENABLED` (`true` | `false`, por defecto `false`) y omitir todas las llamadas a proveedores de IA visual (Gemini y Cloudflare Workers AI) cuando esté en `false`, manteniendo activos todos los demás controles antifraude. Cuando `ANTI_CHEAT_ENABLED=true`, la inferencia visual IA SHALL ejecutarse únicamente en los endpoints de escaneo en vivo (`POST /api/beers/verify-scan` y `POST /api/tabernas/:id/scan`), y SHALL NOT re-evaluar con IA la foto personal guardada en `POST /api/beers/register`.
 
 #### Scenario: Escaneo y registro con ANTI_CHEAT_ENABLED=false
 - **WHEN** `ANTI_CHEAT_ENABLED` no está definida o tiene valor distinto de `'true'` y un usuario ejecuta `POST /api/beers/verify-scan`, `POST /api/beers/register` o `POST /api/tabernas/:id/scan`

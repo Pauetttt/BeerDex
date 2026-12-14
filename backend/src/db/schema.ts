@@ -142,6 +142,9 @@ export const users = pgTable('users', {
   isAdmin: boolean('is_admin').default(false).notNull(),
   isVerificada: boolean('is_verificada').default(false).notNull(),
   verificationDeadline: timestamp('verification_deadline', { withTimezone: true }),
+  acceptedLegalVersion: varchar('accepted_legal_version', { length: 32 }),
+  acceptedLegalAt: timestamp('accepted_legal_at', { withTimezone: true }),
+  isAdultConfirmed: boolean('is_adult_confirmed').default(false).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
@@ -197,6 +200,7 @@ export const userBeers = pgTable(
       .where(sql`${table.photoSha256} IS NOT NULL`),
     check('user_beers_rating_check', sql`${table.rating} >= 1 AND ${table.rating} <= 5`),
     index('user_beers_user_id_idx').on(table.userId),
+    index('user_beers_user_registered_idx').on(table.userId, table.registeredAt, table.id),
   ]
 );
 

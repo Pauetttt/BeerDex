@@ -91,6 +91,7 @@ async function main(): Promise<void> {
       '0008_fase4_expansions.sql',
       '0009_anticheat_hardening.sql',
       '0010_email_verification.sql',
+      '0011_legal_and_feed.sql',
     ].filter((f) => fs.existsSync(path.join(migrationsDir, f)));
 
     for (const file of sqlFiles) {

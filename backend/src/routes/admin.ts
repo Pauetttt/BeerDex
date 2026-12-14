@@ -141,93 +141,13 @@ router.post(
       throw new HttpError(409, 'Este código de barras ya está asignado en el catálogo.');
     }
 
-    let resolvedBeerId: number;
-    let resolvedBeerName: string;
-
-    if (parsed.data.mode === 'attach_to_beer') {
-      const [targetBeer] = await db
-        .select({ id: schema.beers.id, name: schema.beers.name })
-        .from(schema.beers)
-        .where(eq(schema.beers.id, parsed.data.targetBeerId));
-
-      if (!targetBeer) {
-        throw new HttpError(404, 'La cerveza destino indicada no existe.');
-      }
-
-      await db.insert(schema.beerExtraBarcodes).values({
-        barcode: sug.barcode,
-        beerId: targetBeer.id,
-        isPack: Boolean(parsed.data.isPack),
-      });
-
-      resolvedBeerId = targetBeer.id;
-      resolvedBeerName = targetBeer.name;
-    } else {
-      const data = parsed.data;
-      let targetBrandId = data.brandId ?? null;
-
-      if (targetBrandId) {
-        const [brandRow] = await db
-          .select({ id: schema.brands.id })
-          .from(schema.brands)
-          .where(eq(schema.brands.id, targetBrandId));
-        if (!brandRow) {
-          throw new HttpError(404, 'La marca seleccionada no existe.');
-        }
-      } else {
-        const requestedBrandName = (data.brandName || sug.brandName).trim();
-        const [existingBrand] = await db
-          .select({ id: schema.brands.id })
-          .from(schema.brands)
-          .where(sql`lower(${schema.brands.name}) = lower(${requestedBrandName})`);
-
-        if (existingBrand) {
-          targetBrandId = existingBrand.id;
-        } else {
-          const [createdBrand] = await db
-            .insert(schema.brands)
-            .values({
-              name: requestedBrandName,
-              history: `Marca cervecera incorporada por sugerencia comunitaria de ${requestedBrandName}.`,
-            })
-            .returning({ id: schema.brands.id });
-          targetBrandId = createdBrand.id;
-        }
-      }
-
-      if (sug.barcode.length > 13) {
-        throw new HttpError(
-          400,
-          'Un código GTIN-14 solo puede vincularse como código extra de pack sobre una cerveza existente.'
-        );
-      }
-
-      const [createdBeer] = await db
-        .insert(schema.beers)
-        .values({
-          brandId: targetBrandId,
-          name: data.beerName,
-          format: data.format,
-          barcode: sug.barcode,
-          shortHistory: data.shortHistory,
-          style: data.style,
-          abv: data.abv.toFixed(2),
-          country: data.country,
-        })
-        .returning({ id: schema.beers.id, name: schema.beers.name });
-
-      resolvedBeerId = createdBeer.id;
-      resolvedBeerName = createdBeer.name;
-    }
-
-    const [updatedSuggestion] = await db
+    const [claimed] = await db
       .update(schema.beerSuggestions)
       .set({
         status: 'approved',
         adminNotes: parsed.data.adminNotes ?? null,
         reviewedBy: adminUserId,
         reviewedAt: new Date(),
-        resolvedBeerId,
       })
       .where(
         and(
@@ -236,6 +156,113 @@ router.post(
         )
       )
       .returning();
+
+    if (!claimed) {
+      throw new HttpError(409, 'Esta sugerencia ya fue revisada anteriormente.');
+    }
+
+    let resolvedBeerId: number;
+    let resolvedBeerName: string;
+
+    try {
+      if (parsed.data.mode === 'attach_to_beer') {
+        const [targetBeer] = await db
+          .select({ id: schema.beers.id, name: schema.beers.name })
+          .from(schema.beers)
+          .where(eq(schema.beers.id, parsed.data.targetBeerId));
+
+        if (!targetBeer) {
+          throw new HttpError(404, 'La cerveza destino indicada no existe.');
+        }
+
+        await db.insert(schema.beerExtraBarcodes).values({
+          barcode: sug.barcode,
+          beerId: targetBeer.id,
+          isPack: Boolean(parsed.data.isPack),
+        });
+
+        resolvedBeerId = targetBeer.id;
+        resolvedBeerName = targetBeer.name;
+      } else {
+        const data = parsed.data;
+        let targetBrandId = data.brandId ?? null;
+
+        if (targetBrandId) {
+          const [brandRow] = await db
+            .select({ id: schema.brands.id })
+            .from(schema.brands)
+            .where(eq(schema.brands.id, targetBrandId));
+          if (!brandRow) {
+            throw new HttpError(404, 'La marca seleccionada no existe.');
+          }
+        } else {
+          const requestedBrandName = (data.brandName || sug.brandName).trim();
+          const [existingBrand] = await db
+            .select({ id: schema.brands.id })
+            .from(schema.brands)
+            .where(sql`lower(${schema.brands.name}) = lower(${requestedBrandName})`);
+
+          if (existingBrand) {
+            targetBrandId = existingBrand.id;
+          } else {
+            const [createdBrand] = await db
+              .insert(schema.brands)
+              .values({
+                name: requestedBrandName,
+                history: `Marca cervecera incorporada por sugerencia comunitaria de ${requestedBrandName}.`,
+              })
+              .returning({ id: schema.brands.id });
+            targetBrandId = createdBrand.id;
+          }
+        }
+
+        if (sug.barcode.length > 13) {
+          throw new HttpError(
+            400,
+            'Un código GTIN-14 solo puede vincularse como código extra de pack sobre una cerveza existente.'
+          );
+        }
+
+        const [createdBeer] = await db
+          .insert(schema.beers)
+          .values({
+            brandId: targetBrandId,
+            name: data.beerName,
+            format: data.format,
+            barcode: sug.barcode,
+            shortHistory: data.shortHistory,
+            style: data.style,
+            abv: data.abv.toFixed(2),
+            country: data.country,
+          })
+          .returning({ id: schema.beers.id, name: schema.beers.name });
+
+        resolvedBeerId = createdBeer.id;
+        resolvedBeerName = createdBeer.name;
+      }
+    } catch (err) {
+      await db
+        .update(schema.beerSuggestions)
+        .set({
+          status: 'pending',
+          adminNotes: null,
+          reviewedBy: null,
+          reviewedAt: null,
+        })
+        .where(eq(schema.beerSuggestions.id, suggestionId))
+        .catch(() => {});
+      throw err;
+    }
+
+    const [updatedSuggestion] = await db
+      .update(schema.beerSuggestions)
+      .set({ resolvedBeerId })
+      .where(eq(schema.beerSuggestions.id, suggestionId))
+      .returning();
+
+    if (!updatedSuggestion) {
+      throw new HttpError(409, 'Esta sugerencia ya fue revisada anteriormente.');
+    }
 
     // Recompensa de +50 Chapas al colaborador
     await db

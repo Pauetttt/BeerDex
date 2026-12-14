@@ -145,6 +145,26 @@ export default function LoginScreen() {
             </Pressable>
           </Link>
         </View>
+
+        <View style={styles.legalFooterRow}>
+          <Link href="/legal?tab=privacy" asChild>
+            <Pressable>
+              <Text style={styles.legalFooterLink}>Privacidad</Text>
+            </Pressable>
+          </Link>
+          <Text style={styles.legalFooterDot}>·</Text>
+          <Link href="/legal?tab=terms" asChild>
+            <Pressable>
+              <Text style={styles.legalFooterLink}>Términos (+18)</Text>
+            </Pressable>
+          </Link>
+          <Text style={styles.legalFooterDot}>·</Text>
+          <Link href="/legal?tab=security" asChild>
+            <Pressable>
+              <Text style={styles.legalFooterLink}>Seguridad</Text>
+            </Pressable>
+          </Link>
+        </View>
       </ScrollView>
 
       {/* Modal de Verificación +18 en primera apertura */}
@@ -407,5 +427,22 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.md,
     paddingVertical: 13,
     alignItems: 'center',
+  },
+  legalFooterRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: SPACING.md,
+  },
+  legalFooterLink: {
+    color: COLORS.textMuted,
+    fontSize: 12,
+    fontWeight: '600',
+    textDecorationLine: 'underline',
+  },
+  legalFooterDot: {
+    color: COLORS.textMuted,
+    fontSize: 12,
   },
 });

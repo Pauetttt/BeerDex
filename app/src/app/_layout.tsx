@@ -4,6 +4,7 @@ import React from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { enableScreens } from 'react-native-screens';
+import { LegalAcceptanceGate } from '../components/LegalAcceptanceGate';
 import { AlertProvider } from '../context/AlertContext';
 import { AuthProvider } from '../context/AuthContext';
 import { AppThemeProvider, useAppTheme } from '../context/ThemeContext';
@@ -37,6 +38,7 @@ function ThemedApp() {
           contentStyle: { backgroundColor: COLORS.screenBg },
         }}
       />
+      <LegalAcceptanceGate />
     </ThemeProvider>
   );
 }

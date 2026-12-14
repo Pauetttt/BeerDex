@@ -6,56 +6,62 @@ const ACCESS_TOKEN_KEY = 'beerdex_access_token';
 const REFRESH_TOKEN_KEY = 'beerdex_refresh_token';
 const AGE_VERIFIED_KEY = 'beerdex_age_verified';
 
-async function getItem(key: string): Promise<string | null> {
-  if (Platform.OS === 'web') {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      return window.localStorage.getItem(key);
-    }
+let webMemoryAccessToken: string | null = null;
+
+function clearLegacyWebStorage(): void {
+  if (typeof window !== 'undefined' && window.localStorage) {
+    window.localStorage.removeItem(ACCESS_TOKEN_KEY);
+    window.localStorage.removeItem(REFRESH_TOKEN_KEY);
+  }
+}
+
+export function consumeLegacyWebRefreshToken(): string | null {
+  if (Platform.OS !== 'web' || typeof window === 'undefined' || !window.localStorage) {
     return null;
   }
-  return SecureStore.getItemAsync(key);
-}
-
-async function setItem(key: string, value: string): Promise<void> {
-  if (Platform.OS === 'web') {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.setItem(key, value);
-    }
-    return;
-  }
-  await SecureStore.setItemAsync(key, value);
-}
-
-async function deleteItem(key: string): Promise<void> {
-  if (Platform.OS === 'web') {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.removeItem(key);
-    }
-    return;
-  }
-  await SecureStore.deleteItemAsync(key);
+  const legacy = window.localStorage.getItem(REFRESH_TOKEN_KEY);
+  clearLegacyWebStorage();
+  return legacy && legacy.trim() ? legacy.trim() : null;
 }
 
 export async function getTokens(): Promise<{
   accessToken: string | null;
   refreshToken: string | null;
 }> {
+  if (Platform.OS === 'web') {
+    return { accessToken: webMemoryAccessToken, refreshToken: null };
+  }
   const [accessToken, refreshToken] = await Promise.all([
-    getItem(ACCESS_TOKEN_KEY),
-    getItem(REFRESH_TOKEN_KEY),
+    SecureStore.getItemAsync(ACCESS_TOKEN_KEY),
+    SecureStore.getItemAsync(REFRESH_TOKEN_KEY),
   ]);
   return { accessToken, refreshToken };
 }
 
-export async function setTokens(accessToken: string, refreshToken: string): Promise<void> {
+export async function setTokens(accessToken: string, refreshToken?: string | null): Promise<void> {
+  if (Platform.OS === 'web') {
+    webMemoryAccessToken = accessToken;
+    clearLegacyWebStorage();
+    return;
+  }
   await Promise.all([
-    setItem(ACCESS_TOKEN_KEY, accessToken),
-    setItem(REFRESH_TOKEN_KEY, refreshToken),
+    SecureStore.setItemAsync(ACCESS_TOKEN_KEY, accessToken),
+    refreshToken
+      ? SecureStore.setItemAsync(REFRESH_TOKEN_KEY, refreshToken)
+      : SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY),
   ]);
 }
 
 export async function clearTokens(): Promise<void> {
-  await Promise.all([deleteItem(ACCESS_TOKEN_KEY), deleteItem(REFRESH_TOKEN_KEY)]);
+  if (Platform.OS === 'web') {
+    webMemoryAccessToken = null;
+    clearLegacyWebStorage();
+    return;
+  }
+  await Promise.all([
+    SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY),
+    SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY),
+  ]);
 }
 
 export async function getAgeVerified(): Promise<boolean> {

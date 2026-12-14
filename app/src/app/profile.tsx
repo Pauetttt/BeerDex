@@ -27,6 +27,12 @@ import { useAppTheme } from '../context/ThemeContext';
 import { useAchievementToast } from '../context/ToastContext';
 import { meApi, socialApi } from '../services/api';
 import {
+  DevicePushStatus,
+  disableDeviceWebPush,
+  enableDeviceWebPush,
+  getDevicePushStatus,
+} from '../services/pushClient';
+import {
   COLORS,
   FONTS,
   FORMAT_LABELS,
@@ -63,17 +69,6 @@ const PROFILE_TABS: Array<{ key: ProfileTab; label: string }> = [
   { key: 'vitrina', label: 'Vitrina' },
   { key: 'colores', label: 'Colores' },
 ];
-
-function urlBase64ToUint8Array(base64String: string): Uint8Array {
-  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
-  const rawData = globalThis.atob(base64);
-  const outputArray = new Uint8Array(rawData.length);
-  for (let i = 0; i < rawData.length; i += 1) {
-    outputArray[i] = rawData.charCodeAt(i);
-  }
-  return outputArray;
-}
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -122,6 +117,7 @@ export default function ProfileScreen() {
   const [collectorStats, setCollectorStats] = useState<CollectorStatsResponse | null>(null);
   const [regenInviteLoading, setRegenInviteLoading] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
+  const [devicePushStatus, setDevicePushStatus] = useState<DevicePushStatus | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -130,6 +126,9 @@ export default function ProfileScreen() {
         meApi
           .getStats()
           .then(setCollectorStats)
+          .catch(() => {});
+        getDevicePushStatus()
+          .then(setDevicePushStatus)
           .catch(() => {});
       }
     }, [userId, refreshMe])
@@ -414,81 +413,24 @@ export default function ProfileScreen() {
     setPushBusy(true);
     try {
       if (!enable) {
-        await socialApi.setPushEnabled(false);
-        if (Platform.OS === 'web' && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
-          const reg = await navigator.serviceWorker.ready;
-          const existing = await reg.pushManager.getSubscription();
-          if (existing?.endpoint) {
-            await socialApi.unsubscribePush(existing.endpoint).catch(() => {});
-          }
-        }
+        await disableDeviceWebPush();
         await refreshMe({ force: true });
+        setDevicePushStatus(await getDevicePushStatus());
         showAlert('Push desactivado', 'Has silenciado las notificaciones push en este perfil.');
         return;
       }
 
-      if (
-        Platform.OS !== 'web' ||
-        typeof window === 'undefined' ||
-        typeof navigator === 'undefined' ||
-        !('serviceWorker' in navigator) ||
-        !('PushManager' in window) ||
-        !('Notification' in window)
-      ) {
-        showAlert(
-          'Push no disponible aquí',
-          'Las notificaciones Web Push funcionan en navegadores compatibles o desde la PWA instalada (en iOS Safari debes pulsar Compartir → Añadir a pantalla de inicio primero).'
-        );
+      const result = await enableDeviceWebPush();
+      if (!result.ok) {
+        showAlert(result.title, result.message);
         return;
       }
 
-      const permission = await Notification.requestPermission();
-      if (permission !== 'granted') {
-        showAlert(
-          'Permiso denegado',
-          'Debes aceptar las notificaciones en tu navegador para recibir avisos de amigos y Tabernas.'
-        );
-        return;
-      }
-
-      let publicKey = process.env.EXPO_PUBLIC_VAPID_PUBLIC_KEY?.trim() || '';
-      if (!publicKey) {
-        const res = await socialApi.getVapidKey();
-        publicKey = res.publicKey;
-      }
-      if (!publicKey) {
-        showAlert(
-          'Push sin configurar',
-          'El servidor no tiene configuradas las claves VAPID todavía.'
-        );
-        return;
-      }
-
-      const reg = await navigator.serviceWorker.ready;
-      let sub = await reg.pushManager.getSubscription();
-      if (!sub) {
-        sub = await reg.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(publicKey) as unknown as BufferSource,
-        });
-      }
-      const subJson = sub.toJSON();
-      if (!subJson.endpoint || !subJson.keys?.p256dh || !subJson.keys?.auth) {
-        throw new Error('La suscripción del navegador no devolvió las claves requeridas.');
-      }
-
-      await socialApi.subscribePush({
-        endpoint: subJson.endpoint,
-        keys: {
-          p256dh: subJson.keys.p256dh,
-          auth: subJson.keys.auth,
-        },
-      });
-      await socialApi.setPushEnabled(true);
       await refreshMe({ force: true });
+      setDevicePushStatus(await getDevicePushStatus());
       showAlert(
         '¡Push activado!',
-        'Recibirás avisos cuando te envíen solicitudes, brindis o haya hitos en tu Taberna.'
+        'Recibirás avisos al móvil cuando un amigo registre una cerveza, te envíe solicitudes, brinde por tus logros o haya hitos en tu Taberna.'
       );
     } catch (err) {
       showAlert(
@@ -1006,78 +948,106 @@ export default function ProfileScreen() {
                 </LinearGradient>
               ) : null}
 
-              {/* Notificaciones Web Push (Bloque 2) */}
-              <LinearGradient
-                colors={GRADIENTS.card}
-                style={[styles.infoCard, SHADOWS.card]}
-              >
-                <View style={styles.statsSectionHeader}>
-                  <Ionicons name="notifications-outline" size={18} color={theme.bright} />
-                  <Text style={styles.statsSectionTitle}>Notificaciones Push (PWA)</Text>
-                  <View
-                    style={[
-                      styles.pushStatusBadge,
-                      profile.user.pushEnabled
-                        ? { backgroundColor: COLORS.successBg, borderColor: COLORS.success }
-                        : { backgroundColor: COLORS.elevated, borderColor: COLORS.border },
-                    ]}
+              {/* Notificaciones Web Push (Bloque 2 + estado real por dispositivo) */}
+              {(() => {
+                const isActiveOnDevice = Boolean(
+                  profile.user.pushEnabled && devicePushStatus?.hasActiveSubscription
+                );
+                const needsIosInstall = Boolean(devicePushStatus?.isIosBrowserNotStandalone);
+                const enabledWithoutDeviceSub = Boolean(
+                  profile.user.pushEnabled && !devicePushStatus?.hasActiveSubscription
+                );
+                const badgeLabel = isActiveOnDevice
+                  ? 'ACTIVAS'
+                  : needsIosInstall
+                    ? 'INSTALAR PWA'
+                    : enabledWithoutDeviceSub
+                      ? 'SIN ACTIVAR AQUÍ'
+                      : 'DESACTIVADAS';
+                const badgeColors = isActiveOnDevice
+                  ? {
+                      bg: COLORS.successBg,
+                      border: COLORS.success,
+                      text: COLORS.success,
+                    }
+                  : needsIosInstall || enabledWithoutDeviceSub
+                    ? {
+                        bg: COLORS.amberBg,
+                        border: COLORS.amber,
+                        text: COLORS.amberBright,
+                      }
+                    : {
+                        bg: COLORS.elevated,
+                        border: COLORS.border,
+                        text: COLORS.textMuted,
+                      };
+                return (
+                  <LinearGradient
+                    colors={GRADIENTS.card}
+                    style={[styles.infoCard, SHADOWS.card]}
                   >
-                    <Text
-                      style={[
-                        styles.pushStatusText,
-                        profile.user.pushEnabled
-                          ? { color: COLORS.success }
-                          : { color: COLORS.textMuted },
-                      ]}
-                    >
-                      {profile.user.pushEnabled ? 'ACTIVAS' : 'DESACTIVADAS'}
-                    </Text>
-                  </View>
-                </View>
-                <Text style={styles.pushHint}>
-                  Recibe alertas de solicitudes de amistad, brindis en tus logros e hitos mensuales de tus Tabernas.
-                </Text>
-                <Pressable
-                  onPress={() => void handleTogglePush(!profile.user.pushEnabled)}
-                  disabled={pushBusy}
-                  style={[
-                    styles.pushActionBtn,
-                    profile.user.pushEnabled
-                      ? styles.inviteSecondaryBtn
-                      : { backgroundColor: theme.tintBg, borderColor: theme.border },
-                  ]}
-                >
-                  {pushBusy ? (
-                    <ActivityIndicator size="small" color={theme.bright} />
-                  ) : (
-                    <>
-                      <Ionicons
-                        name={
-                          profile.user.pushEnabled
-                            ? 'notifications-off-outline'
-                            : 'notifications'
-                        }
-                        size={17}
-                        color={profile.user.pushEnabled ? COLORS.textSecondary : theme.bright}
-                      />
-                      <Text
+                    <View style={styles.statsSectionHeader}>
+                      <Ionicons name="notifications-outline" size={18} color={theme.bright} />
+                      <Text style={styles.statsSectionTitle}>Notificaciones Push (PWA)</Text>
+                      <View
                         style={[
-                          styles.inviteActionText,
-                          {
-                            color: profile.user.pushEnabled
-                              ? COLORS.textSecondary
-                              : theme.bright,
-                          },
+                          styles.pushStatusBadge,
+                          { backgroundColor: badgeColors.bg, borderColor: badgeColors.border },
                         ]}
                       >
-                        {profile.user.pushEnabled
-                          ? 'Desactivar avisos Push'
-                          : 'Activar avisos Push en este dispositivo'}
-                      </Text>
-                    </>
-                  )}
-                </Pressable>
-              </LinearGradient>
+                        <Text style={[styles.pushStatusText, { color: badgeColors.text }]}>
+                          {badgeLabel}
+                        </Text>
+                      </View>
+                    </View>
+                    <Text style={styles.pushHint}>
+                      {needsIosInstall
+                        ? 'En iPhone/Safari debes pulsar Compartir → Añadir a pantalla de inicio y abrir BeerDex desde el icono instalado para activar notificaciones push.'
+                        : 'Recibe alertas en tu móvil cuando un amigo registre una nueva cerveza, te envíe solicitudes, brinde por tus logros o haya hitos en tus Tabernas.'}
+                    </Text>
+                    <Pressable
+                      onPress={() => void handleTogglePush(!isActiveOnDevice)}
+                      disabled={pushBusy}
+                      style={[
+                        styles.pushActionBtn,
+                        isActiveOnDevice
+                          ? styles.inviteSecondaryBtn
+                          : { backgroundColor: theme.tintBg, borderColor: theme.border },
+                      ]}
+                    >
+                      {pushBusy ? (
+                        <ActivityIndicator size="small" color={theme.bright} />
+                      ) : (
+                        <>
+                          <Ionicons
+                            name={
+                              isActiveOnDevice
+                                ? 'notifications-off-outline'
+                                : 'notifications'
+                            }
+                            size={17}
+                            color={isActiveOnDevice ? COLORS.textSecondary : theme.bright}
+                          />
+                          <Text
+                            style={[
+                              styles.inviteActionText,
+                              {
+                                color: isActiveOnDevice
+                                  ? COLORS.textSecondary
+                                  : theme.bright,
+                              },
+                            ]}
+                          >
+                            {isActiveOnDevice
+                              ? 'Desactivar avisos Push'
+                              : 'Activar avisos Push en este dispositivo'}
+                          </Text>
+                        </>
+                      )}
+                    </Pressable>
+                  </LinearGradient>
+                );
+              })()}
 
               {/* Verificar mi correo (encima de Cambiar contraseña) */}
               <LinearGradient
@@ -1318,6 +1288,36 @@ export default function ProfileScreen() {
                     </Pressable>
                   </View>
                 ) : null}
+              </LinearGradient>
+
+              {/* Políticas de Privacidad, Términos (+18) y Seguridad */}
+              <LinearGradient
+                colors={GRADIENTS.card}
+                style={[styles.securityCard, SHADOWS.card]}
+              >
+                <Pressable
+                  onPress={() => router.push('/legal')}
+                  style={styles.securityToggle}
+                >
+                  <View style={styles.securityLeft}>
+                    <Ionicons name="shield-checkmark-outline" size={20} color={theme.bright} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.securityTitle}>
+                        Políticas, Privacidad y Seguridad
+                      </Text>
+                      <Text style={styles.verifySubText}>
+                        {profile.user.acceptedLegalVersion
+                          ? `Aceptadas · ${profile.user.acceptedLegalVersion}${
+                              profile.user.acceptedLegalAt
+                                ? ` (${new Date(profile.user.acceptedLegalAt).toLocaleDateString('es-ES')})`
+                                : ''
+                            }`
+                          : 'Consulta Privacidad, Términos (+18) y Seguridad'}
+                      </Text>
+                    </View>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={COLORS.textMuted} />
+                </Pressable>
               </LinearGradient>
 
               <Pressable onPress={handleLogout} style={styles.logoutBtn}>

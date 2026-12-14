@@ -47,8 +47,11 @@ interface AuthContextValue {
     username: string,
     password: string,
     verificationCode: string,
-    verificationId?: string
+    verificationId?: string,
+    acceptedLegalVersion?: string,
+    isAdultConfirmed?: boolean
   ) => Promise<void>;
+  acceptLegal: (version: string) => Promise<MeProfileResponse>;
   logout: () => Promise<void>;
   refreshMe: (options?: { force?: boolean }) => Promise<MeProfileResponse | null>;
   applyMeProfile: (profile: MeProfileResponse) => void;
@@ -154,7 +157,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const [verified, tokens] = await Promise.all([getAgeVerified(), getTokens()]);
       if (!isMountedRef.current || sessionGenRef.current !== gen) return;
       setAgeVerifiedState(verified);
-      if (tokens.accessToken || tokens.refreshToken) {
+      if (tokens.accessToken || tokens.refreshToken || Platform.OS === 'web') {
         try {
           const profile = await meApi.getProfile();
           if (!isMountedRef.current || sessionGenRef.current !== gen) return;
@@ -244,7 +247,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const gen = sessionGenRef.current;
       const res = await authApi.login({ username, password });
       if (sessionGenRef.current !== gen) return;
-      await setTokens(res.accessToken, res.refreshToken);
+      await setTokens(res.accessToken, res.refreshToken ?? null);
       setUser(res.user);
       await refreshMe({ force: true });
       const q = await getOfflineQueue();
@@ -265,7 +268,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       username: string,
       password: string,
       verificationCode: string,
-      verificationId?: string
+      verificationId?: string,
+      acceptedLegalVersion = '2026-04-v1',
+      isAdultConfirmed = true
     ) => {
       sessionGenRef.current += 1;
       meProfileRef.current = null;
@@ -281,9 +286,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         password,
         verificationCode,
         verificationId,
+        acceptedLegalVersion,
+        isAdultConfirmed,
       });
       if (sessionGenRef.current !== gen) return;
-      await setTokens(res.accessToken, res.refreshToken);
+      await setTokens(res.accessToken, res.refreshToken ?? null);
       setUser(res.user);
       await refreshMe({ force: true });
       const q = await getOfflineQueue();
@@ -327,6 +334,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setOfflineCachedAt(null);
     void saveCachedProfile(profile);
   }, []);
+
+  const acceptLegal = useCallback(
+    async (version: string): Promise<MeProfileResponse> => {
+      const updated = await meApi.acceptLegal({
+        version,
+        isAdultConfirmed: true,
+      });
+      applyMeProfile(updated);
+      return updated;
+    },
+    [applyMeProfile]
+  );
 
   const refreshOfflineQueueCount = useCallback(async () => {
     const items = await getOfflineQueue();
@@ -386,6 +405,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       confirmAge,
       login,
       register,
+      acceptLegal,
       logout,
       refreshMe,
       applyMeProfile,
@@ -406,6 +426,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       confirmAge,
       login,
       register,
+      acceptLegal,
       logout,
       refreshMe,
       applyMeProfile,
