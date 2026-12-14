@@ -202,6 +202,10 @@ export interface FriendFeedPost {
   rating: number;
   photoUrl: string;
   tastingNotes: string | null;
+  likesCount: number;
+  likedByMe: boolean;
+  commentsCount: number;
+  isOwnPost: boolean;
   user: {
     id: string;
     username: string;
@@ -231,6 +235,38 @@ export interface FriendFeedPost {
 
 export interface FriendFeedResponse {
   posts: FriendFeedPost[];
+}
+
+export interface FeedLikeToggleResponse {
+  userBeerId: string;
+  liked: boolean;
+  likesCount: number;
+}
+
+export interface FeedCommentItem {
+  id: string;
+  userBeerId: string;
+  body: string;
+  createdAt: string;
+  canDelete: boolean;
+  user: {
+    id: string;
+    username: string;
+    equippedIcon: { id: number; name: string; imageUrl: string };
+    equippedTitle: { id: number; name: string };
+    equippedFrame: {
+      id: number;
+      code: string;
+      name: string;
+      previewKey: string;
+      metadata: Record<string, unknown> | null;
+    } | null;
+  };
+}
+
+export interface FeedCommentsResponse {
+  comments: FeedCommentItem[];
+  totalCount: number;
 }
 
 export interface NewlyUnlockedItem {

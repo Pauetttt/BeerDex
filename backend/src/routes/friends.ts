@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, inArray, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, ne, or, sql } from 'drizzle-orm';
 import { Router } from 'express';
 import { z } from 'zod';
 import { getDb, schema } from '../db';
@@ -14,9 +14,11 @@ import {
   getCachedIcons,
   getCachedTitles,
 } from '../services/catalogCache';
+import { assertDbRateLimit } from '../services/dbRateLimitService';
 import { getUserAchievementsList, parseCosmeticMetadata } from '../services/profileService';
 import { sendPushToUsers } from '../services/pushService';
 import { buildRelicPowerDto, clampRelicLevel } from '../services/relicService';
+import { getUserStatsSummary } from '../services/statsService';
 import { buildSharedUserSummaryMap } from '../services/userSummaryService';
 import { asyncHandler, HttpError, isUuid } from '../utils/httpError';
 
@@ -36,8 +38,73 @@ const respondRequestSchema = z.object({
   action: z.enum(['accept', 'reject']),
 });
 
+const createFeedCommentSchema = z.object({
+  body: z
+    .string()
+    .trim()
+    .min(1, 'El comentario no puede estar vacío.')
+    .max(280, 'El comentario no puede superar los 280 caracteres.')
+    .refine((val) => !val.includes('\u0000'), 'El comentario contiene caracteres no válidos.'),
+});
+
 async function buildUserSummaryMap(userIds: string[]) {
   return buildSharedUserSummaryMap(getDb(), userIds);
+}
+
+async function isAcceptedFriend(
+  db: ReturnType<typeof getDb>,
+  userA: string,
+  userB: string
+): Promise<boolean> {
+  if (userA === userB) return false;
+  const [friendship] = await db
+    .select({ id: schema.friendships.id })
+    .from(schema.friendships)
+    .where(
+      and(
+        eq(schema.friendships.status, 'accepted'),
+        or(
+          and(
+            eq(schema.friendships.requesterId, userA),
+            eq(schema.friendships.addresseeId, userB)
+          ),
+          and(
+            eq(schema.friendships.requesterId, userB),
+            eq(schema.friendships.addresseeId, userA)
+          )
+        )
+      )
+    )
+    .limit(1);
+  return Boolean(friendship);
+}
+
+async function assertCanAccessUserBeerPost(
+  db: ReturnType<typeof getDb>,
+  viewerId: string,
+  userBeerId: string
+): Promise<{ id: string; userId: string }> {
+  const [post] = await db
+    .select({
+      id: schema.userBeers.id,
+      userId: schema.userBeers.userId,
+    })
+    .from(schema.userBeers)
+    .where(eq(schema.userBeers.id, userBeerId))
+    .limit(1);
+
+  if (!post) {
+    throw new HttpError(404, 'Publicación no encontrada.');
+  }
+
+  if (post.userId !== viewerId) {
+    const allowed = await isAcceptedFriend(db, viewerId, post.userId);
+    if (!allowed) {
+      throw new HttpError(403, 'Solo puedes interactuar con publicaciones de tus amigos.');
+    }
+  }
+
+  return post;
 }
 
 router.get(
@@ -136,14 +203,11 @@ router.get(
     const userId = req.userId!;
 
     const friendIds = await getAcceptedFriendIds(db, userId);
-    if (friendIds.length === 0) {
-      res.json({ posts: [] });
-      return;
-    }
+    const authorIds = Array.from(new Set([userId, ...friendIds]));
 
-    const [latestRows, summaryMap] = await Promise.all([
+    const rankedPosts = db.$with('ranked_posts').as(
       db
-        .selectDistinctOn([schema.userBeers.userId], {
+        .select({
           userBeerId: schema.userBeers.id,
           userId: schema.userBeers.userId,
           beerId: schema.userBeers.beerId,
@@ -151,43 +215,96 @@ router.get(
           rating: schema.userBeers.rating,
           tastingNotes: schema.userBeers.tastingNotes,
           registeredAt: schema.userBeers.registeredAt,
-          beerName: schema.beers.name,
-          beerFormat: schema.beers.format,
-          beerStyle: schema.beers.style,
-          beerAbv: schema.beers.abv,
-          brandId: schema.brands.id,
-          brandName: schema.brands.name,
-          brandLogoUrl: schema.brands.logoUrl,
+          rn: sql<number>`ROW_NUMBER() OVER (PARTITION BY ${schema.userBeers.userId} ORDER BY ${schema.userBeers.registeredAt} DESC, ${schema.userBeers.id} DESC)`.as(
+            'rn'
+          ),
         })
         .from(schema.userBeers)
-        .innerJoin(schema.beers, eq(schema.userBeers.beerId, schema.beers.id))
-        .innerJoin(schema.brands, eq(schema.beers.brandId, schema.brands.id))
-        .where(inArray(schema.userBeers.userId, friendIds))
-        .orderBy(
-          schema.userBeers.userId,
-          desc(schema.userBeers.registeredAt),
-          desc(schema.userBeers.id)
-        ),
-      buildUserSummaryMap(friendIds),
+        .where(inArray(schema.userBeers.userId, authorIds))
+    );
+
+    const latestRows = await db
+      .with(rankedPosts)
+      .select({
+        userBeerId: rankedPosts.userBeerId,
+        userId: rankedPosts.userId,
+        beerId: rankedPosts.beerId,
+        photoUrl: rankedPosts.photoUrl,
+        rating: rankedPosts.rating,
+        tastingNotes: rankedPosts.tastingNotes,
+        registeredAt: rankedPosts.registeredAt,
+        beerName: schema.beers.name,
+        beerFormat: schema.beers.format,
+        beerStyle: schema.beers.style,
+        beerAbv: schema.beers.abv,
+        brandId: schema.brands.id,
+        brandName: schema.brands.name,
+        brandLogoUrl: schema.brands.logoUrl,
+      })
+      .from(rankedPosts)
+      .innerJoin(schema.beers, eq(rankedPosts.beerId, schema.beers.id))
+      .innerJoin(schema.brands, eq(schema.beers.brandId, schema.brands.id))
+      .where(sql`${rankedPosts.rn} <= 5`)
+      .orderBy(desc(rankedPosts.registeredAt), desc(rankedPosts.userBeerId))
+      .limit(100);
+
+    if (latestRows.length === 0) {
+      res.json({ posts: [] });
+      return;
+    }
+
+    const postIds = latestRows.map((row) => row.userBeerId);
+    const presentAuthorIds = Array.from(new Set(latestRows.map((row) => row.userId)));
+
+    const [summaryMap, likeAggRows, commentAggRows] = await Promise.all([
+      buildUserSummaryMap(presentAuthorIds),
+      db
+        .select({
+          userBeerId: schema.userBeerLikes.userBeerId,
+          likesCount: sql<number>`count(*)::int`,
+          likedByMe: sql<boolean>`bool_or(${schema.userBeerLikes.userId} = ${userId})`,
+        })
+        .from(schema.userBeerLikes)
+        .where(inArray(schema.userBeerLikes.userBeerId, postIds))
+        .groupBy(schema.userBeerLikes.userBeerId),
+      db
+        .select({
+          userBeerId: schema.userBeerComments.userBeerId,
+          commentsCount: sql<number>`count(*)::int`,
+        })
+        .from(schema.userBeerComments)
+        .where(inArray(schema.userBeerComments.userBeerId, postIds))
+        .groupBy(schema.userBeerComments.userBeerId),
     ]);
 
+    const likesByPost = new Map(
+      likeAggRows.map((row) => [
+        row.userBeerId,
+        {
+          likesCount: Number(row.likesCount ?? 0),
+          likedByMe: Boolean(row.likedByMe),
+        },
+      ])
+    );
+    const commentsByPost = new Map(
+      commentAggRows.map((row) => [row.userBeerId, Number(row.commentsCount ?? 0)])
+    );
+
     const posts = latestRows
-      .sort((a, b) => {
-        const diff =
-          new Date(b.registeredAt).getTime() - new Date(a.registeredAt).getTime();
-        if (diff !== 0) return diff;
-        return b.userBeerId.localeCompare(a.userBeerId);
-      })
-      .slice(0, 50)
       .map((row) => {
         const summary = summaryMap.get(row.userId);
         if (!summary) return null;
+        const likeInfo = likesByPost.get(row.userBeerId);
         return {
           userBeerId: row.userBeerId,
           registeredAt: new Date(row.registeredAt).toISOString(),
           rating: row.rating,
           photoUrl: row.photoUrl,
           tastingNotes: row.tastingNotes ?? null,
+          likesCount: likeInfo?.likesCount ?? 0,
+          likedByMe: likeInfo?.likedByMe ?? false,
+          commentsCount: commentsByPost.get(row.userBeerId) ?? 0,
+          isOwnPost: row.userId === userId,
           user: {
             id: summary.id,
             username: summary.username,
@@ -212,6 +329,304 @@ router.get(
       .filter((item): item is NonNullable<typeof item> => item !== null);
 
     res.json({ posts });
+  })
+);
+
+router.post(
+  '/friends/feed/:userBeerId/like',
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const userBeerId = String(req.params.userBeerId || '');
+    if (!isUuid(userBeerId)) {
+      throw new HttpError(400, 'ID de publicación inválido.');
+    }
+
+    const db = getDb();
+    const viewerId = req.userId!;
+    const post = await assertCanAccessUserBeerPost(db, viewerId, userBeerId);
+
+    await assertDbRateLimit(db, {
+      scope: 'feed_like',
+      subjectKey: viewerId,
+      req,
+      rules: [
+        {
+          limit: 60,
+          windowMs: 60 * 1000,
+          message: 'Demasiados corazones en poco tiempo. Espera un momento.',
+        },
+      ],
+    });
+
+    const deleted = await db
+      .delete(schema.userBeerLikes)
+      .where(
+        and(
+          eq(schema.userBeerLikes.userBeerId, userBeerId),
+          eq(schema.userBeerLikes.userId, viewerId)
+        )
+      )
+      .returning({ userId: schema.userBeerLikes.userId });
+
+    let liked = false;
+    let newlyInserted = false;
+    if (deleted.length === 0) {
+      const inserted = await db
+        .insert(schema.userBeerLikes)
+        .values({ userBeerId, userId: viewerId })
+        .onConflictDoNothing()
+        .returning({ userId: schema.userBeerLikes.userId });
+      liked = true;
+      newlyInserted = inserted.length > 0;
+    }
+
+    const [countRow] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(schema.userBeerLikes)
+      .where(eq(schema.userBeerLikes.userBeerId, userBeerId));
+
+    const likesCount = Number(countRow?.count ?? 0);
+
+    if (liked && newlyInserted && post.userId !== viewerId) {
+      try {
+        const [actor] = await db
+          .select({ username: schema.users.username })
+          .from(schema.users)
+          .where(eq(schema.users.id, viewerId))
+          .limit(1);
+        await sendPushToUsers(db, [post.userId], {
+          title: 'BeerDex',
+          body: `¡A ${actor?.username || 'Un amigo'} le ha gustado tu cerveza!`,
+          url: '/friends?tab=feed',
+          tag: `feed-like-${userBeerId}-${viewerId}`,
+        });
+      } catch {
+        // No bloquear el toggle de corazón si falla el push
+      }
+    }
+
+    res.json({ userBeerId, liked, likesCount });
+  })
+);
+
+router.get(
+  '/friends/feed/:userBeerId/comments',
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const userBeerId = String(req.params.userBeerId || '');
+    if (!isUuid(userBeerId)) {
+      throw new HttpError(400, 'ID de publicación inválido.');
+    }
+
+    const db = getDb();
+    const viewerId = req.userId!;
+    const post = await assertCanAccessUserBeerPost(db, viewerId, userBeerId);
+
+    const rows = await db
+      .select({
+        id: schema.userBeerComments.id,
+        userBeerId: schema.userBeerComments.userBeerId,
+        userId: schema.userBeerComments.userId,
+        body: schema.userBeerComments.body,
+        createdAt: schema.userBeerComments.createdAt,
+      })
+      .from(schema.userBeerComments)
+      .where(eq(schema.userBeerComments.userBeerId, userBeerId))
+      .orderBy(asc(schema.userBeerComments.createdAt), asc(schema.userBeerComments.id))
+      .limit(200);
+
+    if (rows.length === 0) {
+      res.json({ comments: [], totalCount: 0 });
+      return;
+    }
+
+    const authorIds = Array.from(new Set(rows.map((r) => r.userId)));
+    const [summaryMap, totalCountRow] = await Promise.all([
+      buildUserSummaryMap(authorIds),
+      rows.length === 200
+        ? db
+            .select({ count: sql<number>`count(*)::int` })
+            .from(schema.userBeerComments)
+            .where(eq(schema.userBeerComments.userBeerId, userBeerId))
+        : Promise.resolve(null),
+    ]);
+
+    const comments = rows
+      .map((row) => {
+        const summary = summaryMap.get(row.userId);
+        if (!summary) return null;
+        return {
+          id: row.id,
+          userBeerId: row.userBeerId,
+          body: row.body,
+          createdAt: new Date(row.createdAt).toISOString(),
+          canDelete: row.userId === viewerId || post.userId === viewerId,
+          user: {
+            id: summary.id,
+            username: summary.username,
+            equippedIcon: summary.equippedIcon,
+            equippedTitle: summary.equippedTitle,
+            equippedFrame: summary.equippedFrame,
+          },
+        };
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null);
+
+    res.json({
+      comments,
+      totalCount: totalCountRow ? Number(totalCountRow[0]?.count ?? comments.length) : comments.length,
+    });
+  })
+);
+
+router.post(
+  '/friends/feed/:userBeerId/comments',
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const userBeerId = String(req.params.userBeerId || '');
+    if (!isUuid(userBeerId)) {
+      throw new HttpError(400, 'ID de publicación inválido.');
+    }
+
+    const parsed = createFeedCommentSchema.safeParse(req.body);
+    if (!parsed.success) {
+      throw new HttpError(400, parsed.error.issues[0]?.message || 'Comentario inválido.');
+    }
+
+    const db = getDb();
+    const viewerId = req.userId!;
+    const post = await assertCanAccessUserBeerPost(db, viewerId, userBeerId);
+
+    await assertDbRateLimit(db, {
+      scope: 'feed_comment',
+      subjectKey: viewerId,
+      req,
+      rules: [
+        {
+          limit: 10,
+          windowMs: 60 * 1000,
+          message: 'Demasiados comentarios en el último minuto. Espera un momento.',
+        },
+        {
+          limit: 60,
+          windowMs: 60 * 60 * 1000,
+          message: 'Has alcanzado el límite horario de comentarios.',
+        },
+      ],
+    });
+
+    const [created] = await db
+      .insert(schema.userBeerComments)
+      .values({
+        userBeerId,
+        userId: viewerId,
+        body: parsed.data.body,
+      })
+      .returning({
+        id: schema.userBeerComments.id,
+        userBeerId: schema.userBeerComments.userBeerId,
+        userId: schema.userBeerComments.userId,
+        body: schema.userBeerComments.body,
+        createdAt: schema.userBeerComments.createdAt,
+      });
+
+    const [summaryMap, countRows] = await Promise.all([
+      buildUserSummaryMap([viewerId]),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(schema.userBeerComments)
+        .where(eq(schema.userBeerComments.userBeerId, userBeerId)),
+    ]);
+
+    const authorSummary = summaryMap.get(viewerId);
+    const commentsCount = Number(countRows[0]?.count ?? 1);
+
+    if (post.userId !== viewerId) {
+      try {
+        await sendPushToUsers(db, [post.userId], {
+          title: 'BeerDex',
+          body: `¡${authorSummary?.username || 'Un amigo'} ha comentado en tu publicación!`,
+          url: '/friends?tab=feed',
+          tag: `feed-comment-${created.id}`,
+        });
+      } catch {
+        // No bloquear la publicación del comentario si falla el push
+      }
+    }
+
+    res.status(201).json({
+      comment: {
+        id: created.id,
+        userBeerId: created.userBeerId,
+        body: created.body,
+        createdAt: new Date(created.createdAt).toISOString(),
+        canDelete: true,
+        user: authorSummary
+          ? {
+              id: authorSummary.id,
+              username: authorSummary.username,
+              equippedIcon: authorSummary.equippedIcon,
+              equippedTitle: authorSummary.equippedTitle,
+              equippedFrame: authorSummary.equippedFrame,
+            }
+          : {
+              id: viewerId,
+              username: 'Usuario',
+              equippedIcon: { id: 1, name: 'Jarra Clásica', imageUrl: 'icon://mug-classic' },
+              equippedTitle: { id: 1, name: 'Cervecero Novato' },
+              equippedFrame: null,
+            },
+      },
+      commentsCount,
+    });
+  })
+);
+
+router.delete(
+  '/friends/feed/:userBeerId/comments/:commentId',
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const userBeerId = String(req.params.userBeerId || '');
+    const commentId = String(req.params.commentId || '');
+    if (!isUuid(userBeerId) || !isUuid(commentId)) {
+      throw new HttpError(400, 'ID inválido.');
+    }
+
+    const db = getDb();
+    const viewerId = req.userId!;
+
+    const [row] = await db
+      .select({
+        id: schema.userBeerComments.id,
+        commentUserId: schema.userBeerComments.userId,
+        postUserId: schema.userBeers.userId,
+      })
+      .from(schema.userBeerComments)
+      .innerJoin(schema.userBeers, eq(schema.userBeerComments.userBeerId, schema.userBeers.id))
+      .where(
+        and(
+          eq(schema.userBeerComments.id, commentId),
+          eq(schema.userBeerComments.userBeerId, userBeerId)
+        )
+      )
+      .limit(1);
+
+    if (!row) {
+      throw new HttpError(404, 'Comentario no encontrado.');
+    }
+
+    if (row.commentUserId !== viewerId && row.postUserId !== viewerId) {
+      throw new HttpError(403, 'No tienes permiso para borrar este comentario.');
+    }
+
+    await db.delete(schema.userBeerComments).where(eq(schema.userBeerComments.id, commentId));
+
+    const [countRow] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(schema.userBeerComments)
+      .where(eq(schema.userBeerComments.userBeerId, userBeerId));
+
+    res.json({
+      ok: true,
+      commentId,
+      commentsCount: Number(countRow?.count ?? 0),
+    });
   })
 );
 
@@ -573,28 +988,7 @@ router.get(
     }
 
     // Comprobar si son amigos aceptados
-    let isFriend = false;
-    if (viewerId !== targetUserId) {
-      const [friendship] = await db
-        .select({ id: schema.friendships.id })
-        .from(schema.friendships)
-        .where(
-          and(
-            eq(schema.friendships.status, 'accepted'),
-            or(
-              and(
-                eq(schema.friendships.requesterId, viewerId),
-                eq(schema.friendships.addresseeId, targetUserId)
-              ),
-              and(
-                eq(schema.friendships.requesterId, targetUserId),
-                eq(schema.friendships.addresseeId, viewerId)
-              )
-            )
-          )
-        );
-      isFriend = Boolean(friendship);
-    }
+    const isFriend = await isAcceptedFriend(db, viewerId, targetUserId);
 
     let newlyUnlocked: Awaited<ReturnType<typeof evaluateAchievements>> = [];
     if (isFriend) {
@@ -751,6 +1145,39 @@ router.get(
       },
       newlyUnlocked,
     });
+  })
+);
+
+router.get(
+  '/users/:id/stats',
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const targetUserId = String(req.params.id || '');
+    if (!isUuid(targetUserId)) {
+      throw new HttpError(400, 'ID de usuario inválido.');
+    }
+
+    const db = getDb();
+    const viewerId = req.userId!;
+
+    const [targetUser] = await db
+      .select({ id: schema.users.id })
+      .from(schema.users)
+      .where(eq(schema.users.id, targetUserId))
+      .limit(1);
+
+    if (!targetUser) {
+      throw new HttpError(404, 'Usuario no encontrado.');
+    }
+
+    if (viewerId !== targetUserId) {
+      const allowed = await isAcceptedFriend(db, viewerId, targetUserId);
+      if (!allowed) {
+        throw new HttpError(403, 'Solo puedes ver las estadísticas de tus amigos.');
+      }
+    }
+
+    const stats = await getUserStatsSummary(db, targetUserId);
+    res.json(stats);
   })
 );
 

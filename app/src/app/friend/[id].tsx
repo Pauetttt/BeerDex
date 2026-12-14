@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CollectorStatsSection } from '../../components/CollectorStatsSection';
 import { GlobalHeader } from '../../components/GlobalHeader';
 import { ProfileIcon } from '../../components/ProfileIcon';
 import { RelicIcon } from '../../components/RelicIcon';
@@ -28,7 +29,7 @@ import {
   SPACING,
   WEB_GLASS,
 } from '../../theme/tokens';
-import { PublicProfileResponse } from '../../types/api';
+import { CollectorStatsResponse, PublicProfileResponse } from '../../types/api';
 
 export default function FriendProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -40,17 +41,25 @@ export default function FriendProfileScreen() {
   const theme = useAppTheme();
 
   const [data, setData] = useState<PublicProfileResponse | null>(null);
+  const [friendStats, setFriendStats] = useState<CollectorStatsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id || !userId) return;
     let active = true;
+    setLoading(true);
+    setErrorMsg(null);
+    setFriendStats(null);
     (async () => {
       try {
-        const res = await friendsApi.getUserProfile(id);
+        const [res, statsRes] = await Promise.all([
+          friendsApi.getUserProfile(id),
+          friendsApi.getUserStats(id).catch(() => null),
+        ]);
         if (!active) return;
         setData(res);
+        setFriendStats(statsRes);
         if (res.newlyUnlocked?.length) {
           showAchievements(res.newlyUnlocked);
           refreshMe();
@@ -233,6 +242,13 @@ export default function FriendProfileScreen() {
                 </View>
               ) : null}
             </LinearGradient>
+          ) : null}
+
+          {friendStats ? (
+            <CollectorStatsSection
+              stats={friendStats}
+              title={`Estadísticas de ${data.user.username}`}
+            />
           ) : null}
 
           <Text style={styles.sectionTitle}>Logros de {data.user.username}</Text>

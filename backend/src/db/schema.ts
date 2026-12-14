@@ -754,3 +754,47 @@ export const emailVerificationCodes = pgTable(
     ),
   ]
 );
+
+export const userBeerLikes = pgTable(
+  'user_beer_likes',
+  {
+    userBeerId: uuid('user_beer_id')
+      .notNull()
+      .references(() => userBeers.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userBeerId, table.userId] }),
+    index('user_beer_likes_user_id_idx').on(table.userId),
+  ]
+);
+
+export const userBeerComments = pgTable(
+  'user_beer_comments',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userBeerId: uuid('user_beer_id')
+      .notNull()
+      .references(() => userBeers.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    body: varchar('body', { length: 280 }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check(
+      'user_beer_comments_body_check',
+      sql`length(btrim(${table.body})) >= 1 AND length(${table.body}) <= 280`
+    ),
+    index('user_beer_comments_post_created_idx').on(
+      table.userBeerId,
+      table.createdAt,
+      table.id
+    ),
+    index('user_beer_comments_user_id_idx').on(table.userId),
+  ]
+);

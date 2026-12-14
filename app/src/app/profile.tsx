@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChapaCoinIcon } from '../components/ChapaCoinIcon';
+import { CollectorStatsSection } from '../components/CollectorStatsSection';
 import { GlobalHeader } from '../components/GlobalHeader';
 import { MedievalCardOrnament } from '../components/MedievalCardOrnament';
 import { PasswordInput } from '../components/PasswordInput';
@@ -36,7 +37,6 @@ import {
 import {
   COLORS,
   FONTS,
-  FORMAT_LABELS,
   GRADIENTS,
   RADIUS,
   SHADOWS,
@@ -44,7 +44,6 @@ import {
   WEB_GLASS,
 } from '../theme/tokens';
 import {
-  BeerFormat,
   CollectorStatsResponse,
   CosmeticItem,
   IconItem,
@@ -748,138 +747,7 @@ export default function ProfileScreen() {
               </LinearGradient>
 
               {/* Resumen del Coleccionista (Bloque 1) */}
-              {collectorStats ? (
-                <LinearGradient
-                  colors={GRADIENTS.card}
-                  style={[styles.infoCard, SHADOWS.card]}
-                >
-                  <View style={styles.statsSectionHeader}>
-                    <Ionicons name="analytics-outline" size={18} color={theme.bright} />
-                    <Text style={styles.statsSectionTitle}>Resumen del Coleccionista</Text>
-                  </View>
-
-                  <View style={styles.kpiRow}>
-                    <View style={styles.kpiBox}>
-                      <Text style={[styles.kpiVal, { color: theme.bright }]}>
-                        {collectorStats.averageRating !== null
-                          ? `${collectorStats.averageRating.toFixed(1)}★`
-                          : '—'}
-                      </Text>
-                      <Text style={styles.kpiLabel}>Nota media</Text>
-                    </View>
-                    <View style={styles.kpiBox}>
-                      <Text style={[styles.kpiVal, { color: theme.bright }]}>
-                        {collectorStats.averageAbv !== null
-                          ? `${collectorStats.averageAbv.toFixed(1)}%`
-                          : '—'}
-                      </Text>
-                      <Text style={styles.kpiLabel}>ABV medio</Text>
-                    </View>
-                    <View style={styles.kpiBox}>
-                      <Text style={[styles.kpiVal, { color: theme.bright }]}>
-                        {collectorStats.currentStreakDays}d / {collectorStats.maxStreakDays}d
-                      </Text>
-                      <Text style={styles.kpiLabel}>Racha actual/máx</Text>
-                    </View>
-                  </View>
-
-                  <View style={styles.favGrid}>
-                    <View style={styles.favRow}>
-                      <Text style={styles.favLabel}>Estilo favorito</Text>
-                      <Text style={styles.favValue} numberOfLines={1}>
-                        {collectorStats.favoriteStyle
-                          ? `${collectorStats.favoriteStyle.name} (${collectorStats.favoriteStyle.count})`
-                          : 'Sin registros'}
-                      </Text>
-                    </View>
-                    <View style={styles.favRow}>
-                      <Text style={styles.favLabel}>País favorito</Text>
-                      <Text style={styles.favValue} numberOfLines={1}>
-                        {collectorStats.favoriteCountry
-                          ? `${collectorStats.favoriteCountry.name} (${collectorStats.favoriteCountry.count})`
-                          : 'Sin registros'}
-                      </Text>
-                    </View>
-                    <View style={styles.favRow}>
-                      <Text style={styles.favLabel}>Casa predilecta</Text>
-                      <Text style={styles.favValue} numberOfLines={1}>
-                        {collectorStats.favoriteBrand
-                          ? `${collectorStats.favoriteBrand.name} (${collectorStats.favoriteBrand.count}/${collectorStats.favoriteBrand.total})`
-                          : 'Sin registros'}
-                      </Text>
-                    </View>
-                    <View style={styles.favRow}>
-                      <Text style={styles.favLabel}>Formato dominante</Text>
-                      <Text style={styles.favValue}>
-                        {collectorStats.dominantFormat
-                          ? `${FORMAT_LABELS[collectorStats.dominantFormat.format]} (${collectorStats.dominantFormat.count})`
-                          : 'Sin registros'}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <View style={styles.formatBarsWrap}>
-                    {collectorStats.formatBreakdown.map((fmt) => {
-                      const pct = fmt.total > 0 ? Math.round((fmt.count / fmt.total) * 100) : 0;
-                      return (
-                        <View key={fmt.format} style={styles.formatBarItem}>
-                          <View style={styles.formatBarHead}>
-                            <Text style={styles.formatBarName}>
-                              {FORMAT_LABELS[fmt.format as BeerFormat] ?? fmt.format}
-                            </Text>
-                            <Text style={styles.formatBarCount}>
-                              {fmt.count}/{fmt.total}
-                            </Text>
-                          </View>
-                          <View style={styles.formatBarTrack}>
-                            <View
-                              style={[
-                                styles.formatBarFill,
-                                { width: `${pct}%`, backgroundColor: theme.primary },
-                              ]}
-                            />
-                          </View>
-                        </View>
-                      );
-                    })}
-                  </View>
-
-                  {collectorStats.monthlyActivity.length > 0 ? (
-                    <View style={styles.monthlyWrap}>
-                      <Text style={styles.monthlyTitle}>Actividad últimos 6 meses</Text>
-                      <View style={styles.monthlyBarsRow}>
-                        {(() => {
-                          const maxVal = Math.max(
-                            1,
-                            ...collectorStats.monthlyActivity.map((m) => m.count)
-                          );
-                          return collectorStats.monthlyActivity.map((m) => {
-                            const h = m.count > 0 ? Math.max(8, Math.round((m.count / maxVal) * 44)) : 4;
-                            return (
-                              <View key={m.month} style={styles.monthlyCol}>
-                                <Text style={styles.monthlyCount}>{m.count}</Text>
-                                <View style={styles.monthlyBarBg}>
-                                  <View
-                                    style={[
-                                      styles.monthlyBarFill,
-                                      {
-                                        height: h,
-                                        backgroundColor:
-                                          m.count > 0 ? theme.primary : COLORS.border,
-                                      },
-                                    ]}
-                                  />
-                                </View>
-                                <Text style={styles.monthlyLabel}>{m.label}</Text>
-                              </View>
-                            );
-                          });
-                        })()}
-                      </View>
-                    </View>
-                  ) : null}
-                </LinearGradient>
-              ) : null}
+              {collectorStats ? <CollectorStatsSection stats={collectorStats} /> : null}
 
               {/* Invitación rápida por QR y enlace (Bloque 2) */}
               {friendInviteUrl ? (
@@ -2525,134 +2393,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '900',
     flex: 1,
-  },
-  kpiRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  kpiBox: {
-    flex: 1,
-    backgroundColor: 'rgba(12, 9, 8, 0.55)',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
-    paddingVertical: 10,
-    paddingHorizontal: 6,
-    alignItems: 'center',
-    gap: 2,
-  },
-  kpiVal: {
-    fontFamily: FONTS.display,
-    fontSize: 15,
-    fontWeight: '900',
-  },
-  kpiLabel: {
-    color: COLORS.textMuted,
-    fontSize: 10,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  favGrid: {
-    gap: 6,
-    backgroundColor: 'rgba(12, 9, 8, 0.45)',
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: 10,
-  },
-  favRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  favLabel: {
-    color: COLORS.textSecondary,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  favValue: {
-    color: COLORS.text,
-    fontSize: 12.5,
-    fontWeight: '800',
-    flexShrink: 1,
-    textAlign: 'right',
-  },
-  formatBarsWrap: {
-    gap: 7,
-  },
-  formatBarItem: {
-    gap: 3,
-  },
-  formatBarHead: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  formatBarName: {
-    color: COLORS.textSecondary,
-    fontSize: 11.5,
-    fontWeight: '700',
-  },
-  formatBarCount: {
-    color: COLORS.textMuted,
-    fontSize: 11.5,
-    fontWeight: '700',
-  },
-  formatBarTrack: {
-    height: 6,
-    borderRadius: RADIUS.pill,
-    backgroundColor: 'rgba(12, 9, 8, 0.7)',
-    overflow: 'hidden',
-  },
-  formatBarFill: {
-    height: '100%',
-    borderRadius: RADIUS.pill,
-  },
-  monthlyWrap: {
-    gap: 6,
-    marginTop: 2,
-  },
-  monthlyTitle: {
-    color: COLORS.textMuted,
-    fontSize: 11,
-    fontWeight: '800',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  monthlyBarsRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    height: 76,
-    backgroundColor: 'rgba(12, 9, 8, 0.45)',
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-  },
-  monthlyCol: {
-    flex: 1,
-    alignItems: 'center',
-    gap: 3,
-  },
-  monthlyCount: {
-    color: COLORS.textMuted,
-    fontSize: 10,
-    fontWeight: '700',
-  },
-  monthlyBarBg: {
-    height: 44,
-    justifyContent: 'flex-end',
-  },
-  monthlyBarFill: {
-    width: 16,
-    borderRadius: 4,
-  },
-  monthlyLabel: {
-    color: COLORS.textSecondary,
-    fontSize: 10,
-    fontWeight: '700',
   },
   inviteCodeBadge: {
     color: COLORS.amberBright,

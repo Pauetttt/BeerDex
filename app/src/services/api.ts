@@ -11,6 +11,9 @@ import {
   CheerReaction,
   CollectorHighlightsResponse,
   CollectorStatsResponse,
+  FeedCommentItem,
+  FeedCommentsResponse,
+  FeedLikeToggleResponse,
   FriendFeedResponse,
   FriendItem,
   FriendRankingEntry,
@@ -599,6 +602,34 @@ export const friendsApi = {
   getFeed() {
     return request<FriendFeedResponse>('/friends/feed');
   },
+  toggleFeedLike(userBeerId: string) {
+    return request<FeedLikeToggleResponse>(
+      `/friends/feed/${encodeURIComponent(userBeerId)}/like`,
+      { method: 'POST' }
+    );
+  },
+  getFeedComments(userBeerId: string) {
+    return request<FeedCommentsResponse>(
+      `/friends/feed/${encodeURIComponent(userBeerId)}/comments`
+    );
+  },
+  addFeedComment(userBeerId: string, body: string) {
+    return request<{ comment: FeedCommentItem; commentsCount: number }>(
+      `/friends/feed/${encodeURIComponent(userBeerId)}/comments`,
+      {
+        method: 'POST',
+        body: { body },
+      }
+    );
+  },
+  deleteFeedComment(userBeerId: string, commentId: string) {
+    return request<{ ok: boolean; commentId: string; commentsCount: number }>(
+      `/friends/feed/${encodeURIComponent(userBeerId)}/comments/${encodeURIComponent(commentId)}`,
+      {
+        method: 'DELETE',
+      }
+    );
+  },
   getRequests() {
     return request<FriendRequestsResponse>('/friends/requests');
   },
@@ -628,7 +659,10 @@ export const friendsApi = {
     });
   },
   getUserProfile(userId: string) {
-    return request<PublicProfileResponse>(`/users/${userId}/profile`);
+    return request<PublicProfileResponse>(`/users/${encodeURIComponent(userId)}/profile`);
+  },
+  getUserStats(userId: string) {
+    return request<CollectorStatsResponse>(`/users/${encodeURIComponent(userId)}/stats`);
   },
 };
 

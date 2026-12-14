@@ -17,6 +17,7 @@ import {
   View,
 } from 'react-native';
 import { BeerPhoto } from '../../components/BeerPhoto';
+import { PostCommentsModal } from '../../components/PostCommentsModal';
 import { ProfileIcon } from '../../components/ProfileIcon';
 import { QrCodeSvg } from '../../components/QrCodeSvg';
 import { StarRating } from '../../components/StarRating';
@@ -143,6 +144,8 @@ export default function FriendsScreen() {
   });
   const [friendPosts, setFriendPosts] = useState<FriendFeedPost[]>([]);
   const [zoomPost, setZoomPost] = useState<FriendFeedPost | null>(null);
+  const [commentsPost, setCommentsPost] = useState<FriendFeedPost | null>(null);
+  const [likeBusyIds, setLikeBusyIds] = useState<Record<string, boolean>>({});
   const [feedItems, setFeedItems] = useState<ActivityFeedItem[]>([]);
   const [feedScope, setFeedScope] = useState<FeedScope>('all');
   const [cheerBusyId, setCheerBusyId] = useState<number | null>(null);
@@ -305,6 +308,65 @@ export default function FriendsScreen() {
       ? window.location.origin
       : 'https://beerdex-app-sigma.vercel.app';
   const inviteUrl = inviteCode ? `${originUrl}/invite/friend/${inviteCode}` : '';
+
+  const handleTogglePostLike = async (post: FriendFeedPost) => {
+    const id = post.userBeerId;
+    if (likeBusyIds[id]) return;
+
+    const prevLiked = post.likedByMe;
+    const prevCount = post.likesCount;
+    const optimisticLiked = !prevLiked;
+    const optimisticCount = Math.max(0, prevCount + (optimisticLiked ? 1 : -1));
+
+    setLikeBusyIds((prev) => ({ ...prev, [id]: true }));
+    setFriendPosts((prev) =>
+      prev.map((p) =>
+        p.userBeerId === id
+          ? { ...p, likedByMe: optimisticLiked, likesCount: optimisticCount }
+          : p
+      )
+    );
+
+    try {
+      const updated = await friendsApi.toggleFeedLike(id);
+      setFriendPosts((prev) =>
+        prev.map((p) =>
+          p.userBeerId === id
+            ? { ...p, likedByMe: updated.liked, likesCount: updated.likesCount }
+            : p
+        )
+      );
+    } catch (err) {
+      setFriendPosts((prev) =>
+        prev.map((p) =>
+          p.userBeerId === id
+            ? { ...p, likedByMe: prevLiked, likesCount: prevCount }
+            : p
+        )
+      );
+      showAlert(
+        'Error',
+        err instanceof Error ? err.message : 'No se pudo actualizar el corazón.'
+      );
+    } finally {
+      setLikeBusyIds((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+    }
+  };
+
+  const handleCommentsCountChange = useCallback(
+    (userBeerId: string, nextCount: number) => {
+      setFriendPosts((prev) =>
+        prev.map((p) =>
+          p.userBeerId === userBeerId ? { ...p, commentsCount: nextCount } : p
+        )
+      );
+    },
+    []
+  );
 
   const handleToggleCheer = async (eventId: number, reaction: CheerReaction) => {
     if (cheerBusyId !== null) return;
@@ -595,7 +657,7 @@ export default function FriendsScreen() {
                       feedSubTab === 'latest' && { color: theme.bright, fontWeight: '800' },
                     ]}
                   >
-                    Últimas subidas
+                    Publicaciones
                   </Text>
                 </Pressable>
                 <Pressable
@@ -676,13 +738,13 @@ export default function FriendsScreen() {
                     <Ionicons name="beer-outline" size={42} color={COLORS.textMuted} />
                     <Text style={styles.emptyTitle}>
                       {friends.length === 0
-                        ? 'Tu feed de amigos está vacío'
-                        : 'Tus amigos aún no han subido cervezas'}
+                        ? 'Aún no hay publicaciones en tu feed'
+                        : 'Todavía no hay cervezas publicadas'}
                     </Text>
                     <Text style={styles.emptySub}>
                       {friends.length === 0
-                        ? 'Acepta o añade amigos para ver aquí la última cerveza que ha registrado cada uno.'
-                        : 'En cuanto alguno de tus amigos aceptados registre una cerveza aparecerá aquí su última foto y valoración.'}
+                        ? 'Escanea tu primera cerveza o añade amigos para ver aquí las últimas 5 publicaciones de cada uno.'
+                        : 'En cuanto tú o alguno de tus amigos registréis una cerveza aparecerá aquí con foto, nota de cata, corazones y comentarios.'}
                     </Text>
                     {friends.length === 0 ? (
                       <Pressable onPress={() => setTab('requests')}>
@@ -706,7 +768,11 @@ export default function FriendsScreen() {
                           style={[styles.postCard, SHADOWS.card]}
                         >
                           <Pressable
-                            onPress={() => router.push(`/friend/${post.user.id}`)}
+                            onPress={() =>
+                              post.isOwnPost
+                                ? router.push('/profile')
+                                : router.push(`/friend/${post.user.id}`)
+                            }
                             style={styles.postAuthorRow}
                           >
                             <ProfileIcon
@@ -718,9 +784,10 @@ export default function FriendsScreen() {
                             <View style={{ flex: 1 }}>
                               <Text style={styles.postAuthorName} numberOfLines={1}>
                                 {post.user.username}
+                                {post.isOwnPost ? ' (Tú)' : ''}
                               </Text>
                               <Text style={styles.postAuthorMeta} numberOfLines={1}>
-                                Última subida · {formatShortRelativeDate(post.registeredAt)}
+                                {formatShortRelativeDate(post.registeredAt)}
                               </Text>
                             </View>
                             <Ionicons name="chevron-forward" size={16} color={COLORS.textMuted} />
@@ -761,8 +828,53 @@ export default function FriendsScreen() {
                             </View>
 
                             {post.tastingNotes ? (
-                              <Text style={styles.postNote}>“{post.tastingNotes}”</Text>
+                              <View style={styles.postNoteBox}>
+                                <Text style={styles.postNote}>“{post.tastingNotes}”</Text>
+                              </View>
                             ) : null}
+
+                            <View style={styles.postActionsRow}>
+                              <Pressable
+                                onPress={() => void handleTogglePostLike(post)}
+                                disabled={Boolean(likeBusyIds[post.userBeerId])}
+                                style={[
+                                  styles.postActionBtn,
+                                  post.likedByMe && styles.postActionBtnLiked,
+                                ]}
+                                accessibilityLabel={
+                                  post.likedByMe ? 'Quitar corazón' : 'Dar corazón'
+                                }
+                              >
+                                <Ionicons
+                                  name={post.likedByMe ? 'heart' : 'heart-outline'}
+                                  size={18}
+                                  color={post.likedByMe ? '#FF5E7E' : COLORS.textSecondary}
+                                />
+                                <Text
+                                  style={[
+                                    styles.postActionCount,
+                                    post.likedByMe && styles.postActionCountLiked,
+                                  ]}
+                                >
+                                  {post.likesCount}
+                                </Text>
+                              </Pressable>
+
+                              <Pressable
+                                onPress={() => setCommentsPost(post)}
+                                style={styles.postActionBtn}
+                                accessibilityLabel="Ver y escribir comentarios"
+                              >
+                                <Ionicons
+                                  name="chatbubble-outline"
+                                  size={17}
+                                  color={COLORS.textSecondary}
+                                />
+                                <Text style={styles.postActionCount}>
+                                  {post.commentsCount}
+                                </Text>
+                              </Pressable>
+                            </View>
                           </View>
                         </LinearGradient>
                       );
@@ -1057,16 +1169,27 @@ export default function FriendsScreen() {
                 allowRetry
               />
               <View style={styles.zoomFooter}>
-                <Text style={styles.zoomAuthor}>Subida por {zoomPost.user.username}</Text>
-                <View style={styles.postRatingRow}>
-                  <StarRating rating={zoomPost.rating} size={18} readonly />
-                  <Text style={styles.postRatingText}>{zoomPost.rating}/5</Text>
+                <View style={styles.zoomFooterTop}>
+                  <Text style={styles.zoomAuthor}>Subida por {zoomPost.user.username}</Text>
+                  <View style={styles.postRatingRow}>
+                    <StarRating rating={zoomPost.rating} size={18} readonly />
+                    <Text style={styles.postRatingText}>{zoomPost.rating}/5</Text>
+                  </View>
                 </View>
+                {zoomPost.tastingNotes ? (
+                  <Text style={styles.zoomNote}>“{zoomPost.tastingNotes}”</Text>
+                ) : null}
               </View>
             </Pressable>
           ) : null}
         </Pressable>
       </Modal>
+
+      <PostCommentsModal
+        post={commentsPost}
+        onClose={() => setCommentsPost(null)}
+        onCommentsCountChange={handleCommentsCountChange}
+      />
 
       {/* Modal Mi QR de Amistad */}
       <Modal
@@ -1768,12 +1891,52 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '900',
   },
+  postNoteBox: {
+    backgroundColor: 'rgba(12, 9, 8, 0.5)',
+    borderLeftWidth: 2.5,
+    borderLeftColor: COLORS.borderGold,
+    borderRadius: RADIUS.sm,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    marginTop: 4,
+  },
   postNote: {
     color: COLORS.textSecondary,
     fontSize: 13,
     fontStyle: 'italic',
     lineHeight: 19,
-    marginTop: 4,
+  },
+  postActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    marginTop: 8,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+  },
+  postActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: COLORS.elevated,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.pill,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  postActionBtnLiked: {
+    backgroundColor: 'rgba(255, 94, 126, 0.14)',
+    borderColor: 'rgba(255, 94, 126, 0.55)',
+  },
+  postActionCount: {
+    color: COLORS.textSecondary,
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  postActionCountLiked: {
+    color: '#FF7A95',
   },
   zoomBackdrop: {
     flex: 1,
@@ -1811,16 +1974,26 @@ const styles = StyleSheet.create({
     backgroundColor: '#050404',
   },
   zoomFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 8,
     padding: SPACING.md,
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
+  },
+  zoomFooterTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACING.sm,
   },
   zoomAuthor: {
     color: COLORS.textSecondary,
     fontSize: 13,
     fontWeight: '700',
+  },
+  zoomNote: {
+    color: COLORS.textSecondary,
+    fontSize: 13,
+    fontStyle: 'italic',
+    lineHeight: 19,
   },
 });
