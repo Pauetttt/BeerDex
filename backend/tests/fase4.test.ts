@@ -183,6 +183,15 @@ describe('BeerDex Fase 4 — Atlas, Stats, Social Feed, QR, Muro, Push, Offline 
 
     expect(highlightsRes.status).toBe(200);
     expect(highlightsRes.body.nextConquest).toBeTruthy();
+
+    // Usuario sin logros desbloqueados: tanto nextConquest como closestAchievement deben priorizar «Primer Sorbo»
+    const freshHighlightsRes = await request(app)
+      .get('/api/me/highlights')
+      .set('Authorization', `Bearer ${userToken}`);
+    expect(freshHighlightsRes.status).toBe(200);
+    expect(freshHighlightsRes.body.nextConquest?.achievementId).toBe(1);
+    expect(freshHighlightsRes.body.closestAchievement?.id).toBe(1);
+    expect(freshHighlightsRes.body.closestAchievement?.name).toBe('Primer Sorbo');
   });
 
   it('Bloque 2: QR amistad, Feed de actividad + Brindis, Taberna privada vía QR + Muro + Rate limit y Web Push', async () => {

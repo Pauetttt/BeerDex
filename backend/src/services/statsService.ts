@@ -333,7 +333,13 @@ export async function getUserHighlights(
     .filter((item) => !item.unlocked)
     .sort((a, b) => b.ratio - a.ratio || a.remaining - b.remaining || b.ach.rewardChapas - a.ach.rewardChapas);
 
-  const topAch = pendingAchievements[0] ?? null;
+  const hasAnyUnlockedAchievement = userAchs.some((ua) => ua.unlocked);
+  const firstSipAch = pendingAchievements.find((item) => item.ach.id === 1) ?? null;
+
+  const topAch =
+    !hasAnyUnlockedAchievement && firstSipAch
+      ? firstSipAch
+      : (pendingAchievements[0] ?? null);
   const closestAchievement: CollectorHighlightsDto['closestAchievement'] = topAch
     ? {
         id: topAch.ach.id,
@@ -346,9 +352,6 @@ export async function getUserHighlights(
         rewardChapas: topAch.ach.rewardChapas,
       }
     : null;
-
-  const hasAnyUnlockedAchievement = userAchs.some((ua) => ua.unlocked);
-  const firstSipAch = pendingAchievements.find((item) => item.ach.id === 1) ?? null;
 
   let nextConquest: HighlightItemDto | null = null;
   const hotBrand = inProgressBrands.find((b) => b.remaining <= 3);
