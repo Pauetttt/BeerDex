@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GlobalHeader } from '../../components/GlobalHeader';
 import { ProfileIcon } from '../../components/ProfileIcon';
 import { RelicIcon } from '../../components/RelicIcon';
 import { useAuth } from '../../context/AuthContext';
@@ -75,21 +76,7 @@ export default function FriendProfileScreen() {
 
   return (
     <View style={styles.root}>
-      <View style={[styles.topHeaderOuter, { paddingTop: Math.max(insets.top, 8) + 8 }]}>
-        <View style={styles.topHeader}>
-          <Pressable
-            onPress={() =>
-              router.canGoBack() ? router.back() : router.replace('/(tabs)/friends')
-            }
-            style={styles.backBtn}
-          >
-            <Ionicons name="arrow-back" size={20} color={COLORS.amberBright} />
-            <Text style={styles.backText}>Amigos</Text>
-          </Pressable>
-          <Text style={styles.headerTitle}>Perfil de Amigo</Text>
-          <View style={styles.backPlaceholder} />
-        </View>
-      </View>
+      <GlobalHeader showBackToMenu />
 
       {loading ? (
         <View style={styles.center}>

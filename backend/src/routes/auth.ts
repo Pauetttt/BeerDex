@@ -423,6 +423,9 @@ router.post(
     const rawRefreshToken =
       (bodyParsed.success ? bodyParsed.data.refreshToken : '') || cookieRefresh || '';
     if (!rawRefreshToken) {
+      if (isCookieTransport(req)) {
+        throw new HttpError(401, 'Sesión no iniciada.');
+      }
       throw new HttpError(400, 'Refresh token requerido.');
     }
 

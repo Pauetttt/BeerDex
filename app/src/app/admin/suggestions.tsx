@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GlobalHeader } from '../../components/GlobalHeader';
 import { useAppAlert } from '../../context/AlertContext';
 import { useAuth } from '../../context/AuthContext';
 import { useAppTheme } from '../../context/ThemeContext';
@@ -239,19 +240,7 @@ export default function AdminSuggestionsScreen() {
 
   return (
     <View style={styles.root}>
-      <View style={[styles.topHeaderOuter, { paddingTop: Math.max(insets.top, 8) + 8 }]}>
-        <View style={styles.topHeader}>
-          <Pressable
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/menu'))}
-            style={styles.backBtn}
-          >
-            <Ionicons name="arrow-back" size={20} color={theme.bright} />
-            <Text style={[styles.backText, { color: theme.bright }]}>Volver</Text>
-          </Pressable>
-          <Text style={styles.headerTitle}>Admin · Sugerencias</Text>
-          <View style={styles.backPlaceholder} />
-        </View>
-      </View>
+      <GlobalHeader showBackToMenu />
 
       <View style={styles.tabsRow}>
         {(

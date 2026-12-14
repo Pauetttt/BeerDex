@@ -84,6 +84,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     lastFetchedAtRef.current = 0;
     inFlightRefreshRef.current = null;
     setStartupError(null);
+    setLoading(false);
     setOfflineMode(false);
     setOfflineCachedAt(null);
     setUser(null);
@@ -312,6 +313,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     lastFetchedAtRef.current = 0;
     inFlightRefreshRef.current = null;
     setStartupError(null);
+    setLoading(false);
     setOfflineMode(false);
     setOfflineCachedAt(null);
     invalidateAuthSession();

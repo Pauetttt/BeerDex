@@ -347,10 +347,24 @@ export async function getUserHighlights(
       }
     : null;
 
+  const hasAnyUnlockedAchievement = userAchs.some((ua) => ua.unlocked);
+  const firstSipAch = pendingAchievements.find((item) => item.ach.id === 1) ?? null;
+
   let nextConquest: HighlightItemDto | null = null;
   const hotBrand = inProgressBrands.find((b) => b.remaining <= 3);
 
-  if (hotBrand) {
+  if (!hasAnyUnlockedAchievement && firstSipAch) {
+    nextConquest = {
+      kind: 'achievement',
+      title: `Siguiente objetivo: «${firstSipAch.ach.name}»`,
+      subtitle: `${firstSipAch.ach.description} (+${firstSipAch.ach.rewardChapas} Chapas)`,
+      progress: firstSipAch.currentProgress,
+      target: firstSipAch.ach.targetValue,
+      remaining: firstSipAch.remaining,
+      pct: firstSipAch.pct,
+      achievementId: firstSipAch.ach.id,
+    };
+  } else if (hotBrand) {
     nextConquest = {
       kind: 'brand',
       title:

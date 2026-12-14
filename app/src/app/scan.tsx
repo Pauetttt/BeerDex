@@ -27,6 +27,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GlobalHeader } from '../components/GlobalHeader';
 import { StarRating } from '../components/StarRating';
 import { WebBarcodeScanner } from '../components/WebBarcodeScanner';
 import { useAppAlert } from '../context/AlertContext';
@@ -586,21 +587,7 @@ export default function ScanRegisterScreen() {
   return (
     <View style={styles.root}>
       {/* Header */}
-      <View style={[styles.topHeaderOuter, { paddingTop: Math.max(insets.top, 8) + 8 }]}>
-        <View style={styles.topHeader}>
-          <Pressable
-            onPress={() =>
-              router.canGoBack() ? router.back() : router.replace('/(tabs)/beerdex')
-            }
-            style={styles.backBtn}
-          >
-            <Ionicons name="close" size={22} color={COLORS.amberBright} />
-            <Text style={styles.backText}>Cancelar</Text>
-          </Pressable>
-          <Text style={styles.headerTitle}>Registrar Cerveza</Text>
-          <View style={styles.backPlaceholder} />
-        </View>
-      </View>
+      <GlobalHeader showBackToMenu />
 
       <ScrollView
         contentContainerStyle={styles.content}

@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChapaCoinIcon } from '../components/ChapaCoinIcon';
+import { GlobalHeader } from '../components/GlobalHeader';
 import { MedievalCardOrnament } from '../components/MedievalCardOrnament';
 import { PasswordInput } from '../components/PasswordInput';
 import { ProfileIcon } from '../components/ProfileIcon';
@@ -478,29 +479,7 @@ export default function ProfileScreen() {
   return (
     <View style={styles.root}>
       {/* Cabecera superior */}
-      <View style={[styles.topHeaderOuter, { paddingTop: Math.max(insets.top, 8) + 8 }]}>
-        <View style={styles.topHeader}>
-          <Pressable
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/menu'))}
-            style={styles.backBtn}
-          >
-            <Ionicons name="arrow-back" size={20} color={theme.bright} />
-            <Text style={[styles.backText, { color: theme.bright }]}>Volver</Text>
-          </Pressable>
-          <Text style={styles.headerTitle}>Mi Perfil</Text>
-          <View
-            style={[
-              styles.headerChapasPill,
-              { backgroundColor: theme.tintBg, borderColor: theme.border },
-            ]}
-          >
-            <ChapaCoinIcon size={14} />
-            <Text style={[styles.headerChapasText, { color: theme.bright }]}>
-              {(profile?.user.chapas ?? user?.chapas ?? 0).toLocaleString('es-ES')}
-            </Text>
-          </View>
-        </View>
-      </View>
+      <GlobalHeader showBackToMenu />
 
       {/* Selector horizontal de pestañas */}
       <View style={styles.navbarWrap}>

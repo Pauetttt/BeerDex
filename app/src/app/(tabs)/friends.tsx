@@ -377,7 +377,10 @@ export default function FriendsScreen() {
               onPress={() => setTab('friends')}
               style={[styles.navTab, tab === 'friends' && styles.navTabActive]}
             >
-              <Text style={[styles.navText, tab === 'friends' && styles.navTextActive]}>
+              <Text
+                style={[styles.navText, tab === 'friends' && styles.navTextActive]}
+                numberOfLines={1}
+              >
                 Amigos ({friends.length})
               </Text>
             </Pressable>
@@ -385,7 +388,10 @@ export default function FriendsScreen() {
               onPress={() => setTab('feed')}
               style={[styles.navTab, tab === 'feed' && styles.navTabActive]}
             >
-              <Text style={[styles.navText, tab === 'feed' && styles.navTextActive]}>
+              <Text
+                style={[styles.navText, tab === 'feed' && styles.navTextActive]}
+                numberOfLines={1}
+              >
                 Feed
               </Text>
             </Pressable>
@@ -394,7 +400,10 @@ export default function FriendsScreen() {
               style={[styles.navTab, tab === 'requests' && styles.navTabActive]}
             >
               <View style={styles.navLabelRow}>
-                <Text style={[styles.navText, tab === 'requests' && styles.navTextActive]}>
+                <Text
+                  style={[styles.navText, tab === 'requests' && styles.navTextActive]}
+                  numberOfLines={1}
+                >
                   Solicitudes
                 </Text>
                 {receivedCount > 0 ? (
@@ -1131,6 +1140,8 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   navbarTrack: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     backgroundColor: '#120E0C',
     borderWidth: 1,
@@ -1142,7 +1153,9 @@ const styles = StyleSheet.create({
   navTab: {
     flex: 1,
     paddingVertical: 10,
+    paddingHorizontal: 10,
     alignItems: 'center',
+    justifyContent: 'center',
     borderRadius: RADIUS.pill,
   },
   navTabActive: {

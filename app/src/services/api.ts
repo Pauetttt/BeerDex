@@ -190,7 +190,7 @@ async function performRefresh(): Promise<RefreshOutcome> {
     if (epoch !== authSessionEpoch) {
       return { status: 'invalid' };
     }
-    if (res.status === 401 || res.status === 403) {
+    if (res.status === 400 || res.status === 401 || res.status === 403) {
       if (epoch === authSessionEpoch) {
         await clearTokens();
         onUnauthorizedCallback?.();

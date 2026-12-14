@@ -88,6 +88,12 @@ describe('Security Wave 4 — Web HttpOnly Cookie Auth & Native Dual Mode', () =
       .set('Cookie', rotatedPair)
       .send({});
     expect(postLogoutRefresh.status).toBe(401);
+
+    const noCookieRefresh = await request(app)
+      .post('/api/auth/refresh')
+      .set('X-Auth-Transport', 'cookie')
+      .send({});
+    expect(noCookieRefresh.status).toBe(401);
   });
 
   it('2) Clientes nativos (sin X-Auth-Transport: cookie) siguen recibiendo y enviando refreshToken en JSON', async () => {

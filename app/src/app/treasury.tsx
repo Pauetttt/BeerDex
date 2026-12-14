@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChapaCoinIcon } from '../components/ChapaCoinIcon';
+import { GlobalHeader } from '../components/GlobalHeader';
 import { RELIC_LEVEL_COLORS, RelicIcon } from '../components/RelicIcon';
 import { useAppAlert } from '../context/AlertContext';
 import { useAuth } from '../context/AuthContext';
@@ -172,29 +173,7 @@ export default function TreasuryScreen() {
   return (
     <View style={styles.root}>
       {/* Cabecera superior */}
-      <View style={[styles.topHeaderOuter, { paddingTop: Math.max(insets.top, 8) + 8 }]}>
-        <View style={styles.topHeader}>
-          <Pressable
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/menu'))}
-            style={styles.backBtn}
-          >
-            <Ionicons name="arrow-back" size={20} color={theme.bright} />
-            <Text style={[styles.backText, { color: theme.bright }]}>Volver</Text>
-          </Pressable>
-          <Text style={styles.headerTitle}>Tesorería</Text>
-          <View
-            style={[
-              styles.headerChapasPill,
-              { backgroundColor: theme.tintBg, borderColor: theme.border },
-            ]}
-          >
-            <ChapaCoinIcon size={14} />
-            <Text style={[styles.headerChapasText, { color: theme.bright }]}>
-              {balance.toLocaleString('es-ES')}
-            </Text>
-          </View>
-        </View>
-      </View>
+      <GlobalHeader showBackToMenu />
 
       {!meProfile ? (
         <View style={styles.center}>
