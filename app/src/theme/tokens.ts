@@ -123,6 +123,12 @@ export const RADIUS = {
   pill: 999,
 } as const;
 
+export const LAYOUT = {
+  maxWidth: 1120,
+  desktopBreakpoint: 900,
+  compactGridMinWidth: 340,
+} as const;
+
 export const FORMAT_LABELS: Record<'lata' | 'botellin' | 'litrona', string> = {
   lata: 'Lata',
   botellin: 'Botellín',

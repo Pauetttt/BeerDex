@@ -44,7 +44,9 @@ export default function Root({ children }: PropsWithChildren) {
                 color: #FAF4EC;
                 height: 100%;
                 margin: 0;
+                overflow-x: clip;
                 font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+                text-rendering: optimizeLegibility;
                 -webkit-font-smoothing: antialiased;
                 -moz-osx-font-smoothing: grayscale;
               }
@@ -83,11 +85,21 @@ export default function Root({ children }: PropsWithChildren) {
                 border-color: rgba(255, 208, 102, 0.55) !important;
               }
               [role="button"] {
-                transition: transform 0.14s ease, opacity 0.14s ease, filter 0.16s ease;
+                transition: transform 0.14s ease, opacity 0.14s ease, background-color 0.16s ease, border-color 0.16s ease, filter 0.16s ease;
                 cursor: pointer;
               }
               [role="button"]:hover {
                 filter: brightness(1.04);
+              }
+              [role="button"]:focus-visible, a:focus-visible, button:focus-visible {
+                outline: 2px solid rgba(255, 208, 102, 0.75);
+                outline-offset: 2px;
+              }
+              @media (prefers-reduced-motion: reduce) {
+                *, *::before, *::after {
+                  transition-duration: 0.01ms !important;
+                  animation-duration: 0.01ms !important;
+                }
               }
               ::selection {
                 background: rgba(236, 161, 42, 0.32);

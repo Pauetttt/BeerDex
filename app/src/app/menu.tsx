@@ -12,9 +12,7 @@ import {
   View,
 } from 'react-native';
 import { BrandLogo } from '../components/BrandLogo';
-import { ChapaCoinIcon } from '../components/ChapaCoinIcon';
 import { GlobalHeader } from '../components/GlobalHeader';
-import { ProfileIcon } from '../components/ProfileIcon';
 import { useAppAlert } from '../context/AlertContext';
 import { useAuth } from '../context/AuthContext';
 import { useAppTheme } from '../context/ThemeContext';
@@ -30,11 +28,29 @@ import {
   FONTS,
   FORMAT_LABELS,
   GRADIENTS,
+  LAYOUT,
   RADIUS,
   SHADOWS,
   SPACING,
 } from '../theme/tokens';
 import { BeerFormat, CollectorHighlightsResponse } from '../types/api';
+
+interface MenuTileItem {
+  key: string;
+  title: string;
+  subtitle: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  fullWidth?: boolean;
+  href:
+    | '/(tabs)/beerdex'
+    | '/(tabs)/achievements'
+    | '/atlas'
+    | '/treasury'
+    | '/tabernas'
+    | '/(tabs)/friends'
+    | '/(tabs)/shop'
+    | '/admin/suggestions';
+}
 
 export default function MenuScreen() {
   const router = useRouter();
@@ -106,7 +122,6 @@ export default function MenuScreen() {
   const beersTotal = meProfile?.stats.beersTotal ?? 675;
   const achUnlocked = meProfile?.stats.achievementsUnlocked ?? 0;
   const achTotal = meProfile?.stats.achievementsTotal ?? 200;
-  const chapasBalance = user?.chapas ?? 0;
   const beersPct = beersTotal > 0 ? Math.min(100, Math.round((beersRegistered / beersTotal) * 100)) : 0;
   const achPct = achTotal > 0 ? Math.min(100, Math.round((achUnlocked / achTotal) * 100)) : 0;
   const relicsOwned = meProfile?.cosmetics.relics.filter((r) => r.unlocked).length ?? 0;
@@ -115,7 +130,11 @@ export default function MenuScreen() {
     meProfile?.activeRelicsSummary?.activeCount ??
     user?.showcaseRelics?.filter(Boolean).length ??
     0;
-  const isTwoCol = width >= 620;
+  const isAdmin = Boolean(meProfile?.user.isAdmin ?? user?.isAdmin);
+
+  const isDesktop = width >= LAYOUT.desktopBreakpoint;
+  const isTwoColTiles = width >= LAYOUT.compactGridMinWidth;
+  const isHorizontalTile = width >= 580;
 
   const almostBrands = highlights?.almostCompletedBrands ?? [];
   const closestAch = highlights?.closestAchievement ?? null;
@@ -127,724 +146,563 @@ export default function MenuScreen() {
         : 'brand';
   const safeBrandIdx =
     almostBrands.length > 0
-      ? ((conquestBrandIdx % almostBrands.length) + almostBrands.length) %
-        almostBrands.length
+      ? ((conquestBrandIdx % almostBrands.length) + almostBrands.length) % almostBrands.length
       : 0;
   const activeBrand = almostBrands[safeBrandIdx] ?? null;
+
+  const collectionItems: MenuTileItem[] = [
+    {
+      key: 'beerdex',
+      title: 'BeerDex',
+      subtitle: `${beersRegistered}/${beersTotal} · ${beersPct}%`,
+      icon: 'beer',
+      href: '/(tabs)/beerdex',
+    },
+    {
+      key: 'achievements',
+      title: 'Logros',
+      subtitle: `${achUnlocked}/${achTotal} desbloqueados`,
+      icon: 'trophy',
+      href: '/(tabs)/achievements',
+    },
+    {
+      key: 'atlas',
+      title: 'Atlas Cervecero',
+      subtitle: '20 países del catálogo',
+      icon: 'globe',
+      href: '/atlas',
+    },
+    {
+      key: 'treasury',
+      title: 'Tesorería',
+      subtitle: `${relicsOwned}/${relicsTotal} · ${activeRelicsCount}/3 activas`,
+      icon: 'diamond',
+      href: '/treasury',
+    },
+  ];
+
+  const communityItems: MenuTileItem[] = [
+    {
+      key: 'tabernas',
+      title: 'Tabernas',
+      subtitle: myTabernasCount !== null ? `${myTabernasCount}/5 activas` : 'Hermandades',
+      icon: 'shield-half',
+      href: '/tabernas',
+    },
+    {
+      key: 'friends',
+      title: 'Amigos',
+      subtitle: 'Ranking y vitrinas',
+      icon: 'people',
+      href: '/(tabs)/friends',
+    },
+    {
+      key: 'shop',
+      title: 'La Bodega',
+      subtitle: 'Cosméticos y reliquias',
+      icon: 'storefront',
+      fullWidth: !isAdmin,
+      href: '/(tabs)/shop',
+    },
+    ...(isAdmin
+      ? [
+          {
+            key: 'admin',
+            title: 'Moderación Admin',
+            subtitle: 'Sugerencias EAN',
+            icon: 'shield-checkmark' as const,
+            href: '/admin/suggestions' as const,
+          },
+        ]
+      : []),
+  ];
+
+  const handleOpenScan = () => {
+    if (user?.isVerificada === false && user?.verificationExpired) {
+      showConfirm(
+        'Verificación obligatoria',
+        'Debes de verificar tu cuenta primero. Ves a ajustes -> perfil -> verificar correo',
+        () => router.push('/profile'),
+        { confirmText: 'Ir a Perfil', cancelText: 'Cerrar' }
+      );
+      return;
+    }
+    router.push('/scan');
+  };
+
+  const renderTileGroup = (label: string, items: MenuTileItem[]) => (
+    <View style={styles.sectionBlock}>
+      <Text style={styles.sectionEyebrow}>{label}</Text>
+      <View style={[styles.tileGrid, isTwoColTiles && styles.tileGridTwoCol]}>
+        {items.map((item) => {
+          const useHorizontal = isHorizontalTile || Boolean(item.fullWidth);
+          return (
+          <Pressable
+            key={item.key}
+            onPress={() => router.push(item.href)}
+            style={({ pressed }) => [
+              isTwoColTiles && !item.fullWidth ? styles.tileHalf : styles.tileFull,
+              pressed && styles.pressed,
+            ]}
+          >
+            <LinearGradient
+              colors={GRADIENTS.card}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={[styles.tileCard, !useHorizontal && styles.tileCardStacked]}
+            >
+              {useHorizontal ? (
+                <>
+                  <View
+                    style={[
+                      styles.tileIconBox,
+                      { backgroundColor: theme.tintBg, borderColor: theme.border },
+                    ]}
+                  >
+                    <Ionicons name={item.icon} size={19} color={theme.bright} />
+                  </View>
+                  <View style={styles.tileTextCol}>
+                    <Text style={styles.tileTitle}>{item.title}</Text>
+                    <Text style={styles.tileSub}>{item.subtitle}</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={16} color={COLORS.textMuted} />
+                </>
+              ) : (
+                <>
+                  <View style={styles.tileStackedTop}>
+                    <View
+                      style={[
+                        styles.tileIconBox,
+                        { backgroundColor: theme.tintBg, borderColor: theme.border },
+                      ]}
+                    >
+                      <Ionicons name={item.icon} size={18} color={theme.bright} />
+                    </View>
+                    <Ionicons name="chevron-forward" size={15} color={COLORS.textMuted} />
+                  </View>
+                  <View style={styles.tileTextCol}>
+                    <Text style={styles.tileTitle}>{item.title}</Text>
+                    <Text style={styles.tileSub}>{item.subtitle}</Text>
+                  </View>
+                </>
+              )}
+            </LinearGradient>
+          </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+
+  const offlineQueueNode =
+    offlineItems.length > 0 ? (
+      <View style={styles.offlineQueueBanner}>
+        <View style={styles.offlineQueueTop}>
+          <Ionicons name="cloud-upload-outline" size={18} color={COLORS.amberBright} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.offlineQueueTitle}>
+              Cola sin conexión ({offlineItems.length}{' '}
+              {offlineItems.length === 1 ? 'registro pendiente' : 'registros pendientes'})
+            </Text>
+            <Text style={styles.offlineQueueSub} numberOfLines={2}>
+              {(() => {
+                const failedItem = offlineItems.find((q) => q.status === 'failed');
+                if (failedItem) {
+                  return failedItem.errorMessage
+                    ? `Error al sincronizar: ${failedItem.errorMessage}`
+                    : 'Algunos escaneos fallaron al validar. Puedes reintentar o descartarlos.';
+                }
+                return 'Se enviarán automáticamente cuando haya red disponible.';
+              })()}
+            </Text>
+          </View>
+        </View>
+        <View style={styles.offlineQueueActions}>
+          <Pressable
+            onPress={() => void handleManualSync()}
+            disabled={syncingQueue}
+            style={[
+              styles.offlineSyncBtn,
+              { borderColor: theme.border, backgroundColor: theme.tintBg },
+            ]}
+          >
+            {syncingQueue ? (
+              <ActivityIndicator size="small" color={theme.bright} />
+            ) : (
+              <Text style={[styles.offlineSyncBtnText, { color: theme.bright }]}>
+                Sincronizar ahora
+              </Text>
+            )}
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              void clearOfflineQueue().then(() => setOfflineItems([]));
+            }}
+            style={styles.offlineClearBtn}
+          >
+            <Text style={styles.offlineClearText}>Descartar</Text>
+          </Pressable>
+        </View>
+      </View>
+    ) : null;
+
+  const conquestCardNode =
+    almostBrands.length > 0 || closestAch ? (
+      <LinearGradient
+        colors={GRADIENTS.card}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[styles.conquestCard, { borderColor: theme.border }, SHADOWS.card]}
+      >
+        <View style={styles.conquestTopBar}>
+          <View style={styles.conquestEyebrowWrap}>
+            <Ionicons name="flag" size={13} color={theme.bright} />
+            <Text style={[styles.conquestEyebrow, { color: theme.primary }]}>
+              PRÓXIMA CONQUISTA
+            </Text>
+          </View>
+
+          {almostBrands.length > 0 && closestAch ? (
+            <View style={styles.conquestTabsTrack}>
+              <Pressable
+                onPress={() => setConquestTab('brand')}
+                style={[
+                  styles.conquestTabPill,
+                  activeConquestTab === 'brand' && {
+                    backgroundColor: theme.tintBg,
+                    borderColor: theme.border,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.conquestTabText,
+                    activeConquestTab === 'brand' && {
+                      color: theme.bright,
+                      fontWeight: '900',
+                    },
+                  ]}
+                >
+                  Marca
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => setConquestTab('achievement')}
+                style={[
+                  styles.conquestTabPill,
+                  activeConquestTab === 'achievement' && {
+                    backgroundColor: theme.tintBg,
+                    borderColor: theme.border,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.conquestTabText,
+                    activeConquestTab === 'achievement' && {
+                      color: theme.bright,
+                      fontWeight: '900',
+                    },
+                  ]}
+                >
+                  Logro
+                </Text>
+              </Pressable>
+            </View>
+          ) : null}
+        </View>
+
+        {activeConquestTab === 'brand' && activeBrand ? (
+          <>
+            <View style={styles.conquestHeader}>
+              <BrandLogo logoUrl={activeBrand.logoUrl} name={activeBrand.name} size={40} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.conquestTitle} numberOfLines={1}>
+                  {activeBrand.name}
+                </Text>
+                <Text style={styles.conquestSub} numberOfLines={1}>
+                  {activeBrand.remaining === 1
+                    ? 'Falta 1 cerveza para el 100 %'
+                    : `Faltan ${activeBrand.remaining} cervezas para el 100 %`}
+                </Text>
+              </View>
+              <View style={styles.conquestBadgesCol}>
+                <View
+                  style={[
+                    styles.conquestPctBadge,
+                    { borderColor: theme.border, backgroundColor: theme.tintBg },
+                  ]}
+                >
+                  <Text style={[styles.conquestPctText, { color: theme.bright }]}>
+                    {activeBrand.registeredCount}/{activeBrand.totalCount}
+                  </Text>
+                </View>
+                <View style={styles.conquestRewardPill}>
+                  <Text style={styles.conquestRewardText}>+50 Chapas</Text>
+                </View>
+              </View>
+            </View>
+
+            <View style={styles.conquestTrack}>
+              <LinearGradient
+                colors={theme.gradientBtn}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={[styles.conquestFill, { width: `${activeBrand.pct}%` }]}
+              />
+            </View>
+
+            {activeBrand.missingBeersSample.length > 0 ? (
+              <View style={styles.conquestMissingList}>
+                {activeBrand.missingBeersSample.map((b) => (
+                  <View key={b.id} style={styles.conquestMissingItem}>
+                    <Text style={styles.conquestMissingName} numberOfLines={1}>
+                      • {b.name}
+                    </Text>
+                    <View style={styles.conquestFormatTag}>
+                      <Text style={styles.conquestFormatText}>
+                        {FORMAT_LABELS[b.format as BeerFormat] ?? b.format}
+                      </Text>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+
+            <View style={styles.conquestFooterRow}>
+              {almostBrands.length > 1 ? (
+                <View style={styles.conquestPager}>
+                  <Pressable
+                    onPress={() => setConquestBrandIdx((idx) => idx - 1)}
+                    style={styles.conquestPagerBtn}
+                    accessibilityLabel="Marca anterior"
+                  >
+                    <Ionicons name="chevron-back" size={15} color={COLORS.text} />
+                  </Pressable>
+                  <Text style={styles.conquestPagerCount}>
+                    {safeBrandIdx + 1}/{almostBrands.length}
+                  </Text>
+                  <Pressable
+                    onPress={() => setConquestBrandIdx((idx) => idx + 1)}
+                    style={styles.conquestPagerBtn}
+                    accessibilityLabel="Siguiente marca"
+                  >
+                    <Ionicons name="chevron-forward" size={15} color={COLORS.text} />
+                  </Pressable>
+                </View>
+              ) : (
+                <View />
+              )}
+
+              <Pressable
+                onPress={() =>
+                  router.push({
+                    pathname: '/(tabs)/beerdex',
+                    params: {
+                      brandId: String(activeBrand.brandId),
+                      filter: 'locked',
+                    },
+                  })
+                }
+                style={[
+                  styles.conquestActionBtn,
+                  { borderColor: theme.border, backgroundColor: theme.tintBg },
+                ]}
+              >
+                <Text style={[styles.conquestActionText, { color: theme.bright }]}>
+                  Ver marca en BeerDex
+                </Text>
+                <Ionicons name="arrow-forward" size={13} color={theme.bright} />
+              </Pressable>
+            </View>
+          </>
+        ) : closestAch ? (
+          <>
+            <View style={styles.conquestHeader}>
+              <View
+                style={[
+                  styles.conquestIconBox,
+                  { borderColor: theme.border, backgroundColor: theme.tintBg },
+                ]}
+              >
+                <Ionicons name="trophy" size={19} color={theme.bright} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.conquestTitle} numberOfLines={1}>
+                  {closestAch.name}
+                </Text>
+                <Text style={styles.conquestSub} numberOfLines={2}>
+                  {closestAch.description}
+                </Text>
+              </View>
+              <View style={styles.conquestBadgesCol}>
+                <View
+                  style={[
+                    styles.conquestPctBadge,
+                    { borderColor: theme.border, backgroundColor: theme.tintBg },
+                  ]}
+                >
+                  <Text style={[styles.conquestPctText, { color: theme.bright }]}>
+                    {closestAch.currentProgress}/{closestAch.targetValue}
+                  </Text>
+                </View>
+                {closestAch.rewardChapas > 0 ? (
+                  <View style={styles.conquestRewardPill}>
+                    <Text style={styles.conquestRewardText}>
+                      +{closestAch.rewardChapas} Chapas
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+            </View>
+
+            <View style={styles.conquestTrack}>
+              <LinearGradient
+                colors={theme.gradientBtn}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={[styles.conquestFill, { width: `${closestAch.pct}%` }]}
+              />
+            </View>
+
+            <View style={[styles.conquestFooterRow, { justifyContent: 'flex-end' }]}>
+              <Pressable
+                onPress={() => router.push('/(tabs)/achievements')}
+                style={[
+                  styles.conquestActionBtn,
+                  { borderColor: theme.border, backgroundColor: theme.tintBg },
+                ]}
+              >
+                <Text style={[styles.conquestActionText, { color: theme.bright }]}>
+                  Ver en Logros
+                </Text>
+                <Ionicons name="arrow-forward" size={13} color={theme.bright} />
+              </Pressable>
+            </View>
+          </>
+        ) : null}
+      </LinearGradient>
+    ) : null;
 
   return (
     <View style={styles.root}>
       <GlobalHeader />
       <ScrollView contentContainerStyle={styles.content}>
+        {/* Franja superior compacta (sin duplicar avatar ni Chapas del header) */}
         <LinearGradient
           colors={GRADIENTS.hero}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={[styles.heroCard, { borderColor: theme.border }, SHADOWS.card]}
+          style={[
+            styles.topStrip,
+            isDesktop && styles.topStripDesktop,
+            { borderColor: theme.border },
+            SHADOWS.card,
+          ]}
         >
-          <View style={styles.heroTopRow}>
-            <ProfileIcon
-              imageUrl={user?.equippedIcon?.imageUrl}
-              size={64}
-              highlight
-              frameCode={user?.equippedFrame?.code}
-              frameMetadata={user?.equippedFrame?.metadata}
-            />
-            <View style={styles.heroTextCol}>
-              <Text style={[styles.welcomeEyebrow, { color: theme.primary }]}>
-                PANEL DE COLECCIONISTA
-              </Text>
-              <Text style={styles.welcomeTitle} numberOfLines={1}>
-                ¡Salud, {user?.username || 'Cervecero'}!
-              </Text>
-              <View style={styles.badgesRow}>
-                <View
-                  style={[
-                    styles.equippedTitleBadge,
-                    { backgroundColor: theme.tintBg, borderColor: theme.border },
-                  ]}
-                >
-                  <Ionicons name="ribbon" size={12} color={theme.bright} />
-                  <Text style={[styles.equippedTitleText, { color: theme.bright }]} numberOfLines={1}>
-                    {user?.equippedTitle?.name || 'Cervecero Novato'}
-                  </Text>
-                </View>
-                <View
-                  style={[
-                    styles.equippedTitleBadge,
-                    { backgroundColor: theme.tintBg, borderColor: theme.border },
-                  ]}
-                >
-                  <ChapaCoinIcon size={13} />
-                  <Text style={[styles.equippedTitleText, { color: theme.bright }]}>
-                    {chapasBalance.toLocaleString('es-ES')} Chapas
-                  </Text>
-                </View>
-              </View>
-            </View>
-          </View>
-
-          <View style={styles.miniBarsRow}>
-            <View style={styles.miniBarCard}>
-              <View style={styles.miniBarHeader}>
-                <Text style={styles.miniBarLabel}>BEERDEX</Text>
-                <Text style={[styles.miniBarVal, { color: theme.bright }]}>
-                  {beersRegistered}/{beersTotal}
-                </Text>
-              </View>
-              <View style={styles.miniTrack}>
-                <LinearGradient
-                  colors={theme.gradientBtn}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={[styles.miniFill, { width: `${beersPct}%` }]}
-                />
-              </View>
-            </View>
-
-            <View style={styles.miniBarCard}>
-              <View style={styles.miniBarHeader}>
-                <Text style={styles.miniBarLabel}>LOGROS</Text>
-                <Text style={[styles.miniBarVal, { color: theme.bright }]}>
-                  {achUnlocked}/{achTotal}
-                </Text>
-              </View>
-              <View style={styles.miniTrack}>
-                <LinearGradient
-                  colors={theme.gradientBtn}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={[styles.miniFill, { width: `${achPct}%` }]}
-                />
-              </View>
-            </View>
-          </View>
-
-          <Pressable
-            onPress={() => {
-              if (user?.isVerificada === false && user?.verificationExpired) {
-                showConfirm(
-                  'Verificación obligatoria',
-                  'Debes de verificar tu cuenta primero. Ves a ajustes -> perfil -> verificar correo',
-                  () => router.push('/profile'),
-                  { confirmText: 'Ir a Perfil', cancelText: 'Cerrar' }
-                );
-                return;
-              }
-              router.push('/scan');
-            }}
-            style={({ pressed }) => [styles.heroScanWrap, pressed && styles.pressed]}
-          >
-            <LinearGradient
-              colors={theme.gradientBtn}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={[styles.heroScanBtn, SHADOWS.amberGlow]}
+          <View style={styles.stripIdentity}>
+            <Text style={styles.welcomeTitle} numberOfLines={1}>
+              ¡Salud, {user?.username || 'Cervecero'}!
+            </Text>
+            <View
+              style={[
+                styles.titlePill,
+                { backgroundColor: theme.tintBg, borderColor: theme.border },
+              ]}
             >
-              <Ionicons name="barcode-outline" size={21} color={COLORS.bg} />
-              <Text style={styles.heroScanText}>Registrar Cerveza</Text>
-            </LinearGradient>
-          </Pressable>
-        </LinearGradient>
-
-        {offlineItems.length > 0 ? (
-          <View style={styles.offlineQueueBanner}>
-            <View style={styles.offlineQueueTop}>
-              <Ionicons name="cloud-upload-outline" size={20} color={COLORS.amberBright} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.offlineQueueTitle}>
-                  Cola sin conexión ({offlineItems.length}{' '}
-                  {offlineItems.length === 1 ? 'registro pendiente' : 'registros pendientes'})
-                </Text>
-                <Text style={styles.offlineQueueSub}>
-                  {(() => {
-                    const failedItem = offlineItems.find((q) => q.status === 'failed');
-                    if (failedItem) {
-                      return failedItem.errorMessage
-                        ? `Error al sincronizar: ${failedItem.errorMessage}`
-                        : 'Algunos escaneos fallaron al validar. Puedes reintentar o descartarlos.';
-                    }
-                    return 'Se enviarán automáticamente cuando haya red disponible.';
-                  })()}
-                </Text>
-              </View>
-            </View>
-            <View style={styles.offlineQueueActions}>
-              <Pressable
-                onPress={() => void handleManualSync()}
-                disabled={syncingQueue}
-                style={[styles.offlineSyncBtn, { borderColor: theme.border, backgroundColor: theme.tintBg }]}
-              >
-                {syncingQueue ? (
-                  <ActivityIndicator size="small" color={theme.bright} />
-                ) : (
-                  <Text style={[styles.offlineSyncBtnText, { color: theme.bright }]}>
-                    Sincronizar ahora
-                  </Text>
-                )}
-              </Pressable>
-              <Pressable
-                onPress={() => {
-                  void clearOfflineQueue().then(() => setOfflineItems([]));
-                }}
-                style={styles.offlineClearBtn}
-              >
-                <Text style={styles.offlineClearText}>Descartar</Text>
-              </Pressable>
+              <Ionicons name="ribbon" size={12} color={theme.bright} />
+              <Text style={[styles.titlePillText, { color: theme.bright }]} numberOfLines={1}>
+                {user?.equippedTitle?.name || 'Cervecero Novato'}
+              </Text>
             </View>
           </View>
-        ) : null}
 
-        {almostBrands.length > 0 || closestAch ? (
-          <LinearGradient
-            colors={GRADIENTS.card}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={[styles.conquestCard, { borderColor: theme.border }, SHADOWS.card]}
-          >
-            <View style={styles.conquestTopBar}>
-              <View style={styles.conquestEyebrowWrap}>
-                <Ionicons name="flag" size={14} color={theme.bright} />
-                <Text style={[styles.conquestEyebrow, { color: theme.primary }]}>
-                  PRÓXIMA CONQUISTA
-                </Text>
-              </View>
-
-              {almostBrands.length > 0 && closestAch ? (
-                <View style={styles.conquestTabsTrack}>
-                  <Pressable
-                    onPress={() => setConquestTab('brand')}
-                    style={[
-                      styles.conquestTabPill,
-                      activeConquestTab === 'brand' && {
-                        backgroundColor: theme.tintBg,
-                        borderColor: theme.border,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.conquestTabText,
-                        activeConquestTab === 'brand' && {
-                          color: theme.bright,
-                          fontWeight: '900',
-                        },
-                      ]}
-                    >
-                      Marca
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={() => setConquestTab('achievement')}
-                    style={[
-                      styles.conquestTabPill,
-                      activeConquestTab === 'achievement' && {
-                        backgroundColor: theme.tintBg,
-                        borderColor: theme.border,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.conquestTabText,
-                        activeConquestTab === 'achievement' && {
-                          color: theme.bright,
-                          fontWeight: '900',
-                        },
-                      ]}
-                    >
-                      Logro
-                    </Text>
-                  </Pressable>
+          <View style={[styles.stripKpisAndCta, isDesktop && styles.stripKpisAndCtaDesktop]}>
+            <View style={styles.miniBarsRow}>
+              <View style={styles.miniBarCard}>
+                <View style={styles.miniBarHeader}>
+                  <Text style={styles.miniBarLabel}>BEERDEX</Text>
+                  <Text style={[styles.miniBarVal, { color: theme.bright }]}>
+                    {beersRegistered}/{beersTotal}
+                  </Text>
                 </View>
-              ) : null}
-            </View>
-
-            {activeConquestTab === 'brand' && activeBrand ? (
-              <>
-                <View style={styles.conquestHeader}>
-                  <BrandLogo
-                    logoUrl={activeBrand.logoUrl}
-                    name={activeBrand.name}
-                    size={46}
-                  />
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.conquestTitle} numberOfLines={1}>
-                      {activeBrand.name}
-                    </Text>
-                    <Text style={styles.conquestSub} numberOfLines={2}>
-                      {activeBrand.remaining === 1
-                        ? 'Falta 1 cerveza para el 100 %'
-                        : `Faltan ${activeBrand.remaining} cervezas para el 100 %`}
-                    </Text>
-                  </View>
-                  <View style={styles.conquestBadgesCol}>
-                    <View
-                      style={[
-                        styles.conquestPctBadge,
-                        { borderColor: theme.border, backgroundColor: theme.tintBg },
-                      ]}
-                    >
-                      <Text style={[styles.conquestPctText, { color: theme.bright }]}>
-                        {activeBrand.registeredCount}/{activeBrand.totalCount}
-                      </Text>
-                    </View>
-                    <View style={styles.conquestRewardPill}>
-                      <Text style={styles.conquestRewardText}>+50 Chapas</Text>
-                    </View>
-                  </View>
-                </View>
-
-                <View style={styles.conquestTrack}>
+                <View style={styles.miniTrack}>
                   <LinearGradient
                     colors={theme.gradientBtn}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 0 }}
-                    style={[styles.conquestFill, { width: `${activeBrand.pct}%` }]}
+                    style={[styles.miniFill, { width: `${beersPct}%` }]}
                   />
                 </View>
+              </View>
 
-                {activeBrand.missingBeersSample.length > 0 ? (
-                  <View style={styles.conquestMissingList}>
-                    {activeBrand.missingBeersSample.map((b) => (
-                      <View key={b.id} style={styles.conquestMissingItem}>
-                        <Text style={styles.conquestMissingName} numberOfLines={1}>
-                          • {b.name}
-                        </Text>
-                        <View style={styles.conquestFormatTag}>
-                          <Text style={styles.conquestFormatText}>
-                            {FORMAT_LABELS[b.format as BeerFormat] ?? b.format}
-                          </Text>
-                        </View>
-                      </View>
-                    ))}
-                  </View>
-                ) : null}
-
-                <View style={styles.conquestFooterRow}>
-                  {almostBrands.length > 1 ? (
-                    <View style={styles.conquestPager}>
-                      <Pressable
-                        onPress={() => setConquestBrandIdx((idx) => idx - 1)}
-                        style={styles.conquestPagerBtn}
-                        accessibilityLabel="Marca anterior"
-                      >
-                        <Ionicons name="chevron-back" size={16} color={COLORS.text} />
-                      </Pressable>
-                      <Text style={styles.conquestPagerCount}>
-                        {safeBrandIdx + 1}/{almostBrands.length}
-                      </Text>
-                      <Pressable
-                        onPress={() => setConquestBrandIdx((idx) => idx + 1)}
-                        style={styles.conquestPagerBtn}
-                        accessibilityLabel="Siguiente marca"
-                      >
-                        <Ionicons name="chevron-forward" size={16} color={COLORS.text} />
-                      </Pressable>
-                    </View>
-                  ) : (
-                    <View />
-                  )}
-
-                  <Pressable
-                    onPress={() =>
-                      router.push({
-                        pathname: '/(tabs)/beerdex',
-                        params: {
-                          brandId: String(activeBrand.brandId),
-                          filter: 'locked',
-                        },
-                      })
-                    }
-                    style={[
-                      styles.conquestActionBtn,
-                      { borderColor: theme.border, backgroundColor: theme.tintBg },
-                    ]}
-                  >
-                    <Text style={[styles.conquestActionText, { color: theme.bright }]}>
-                      Ver marca en BeerDex
-                    </Text>
-                    <Ionicons name="arrow-forward" size={14} color={theme.bright} />
-                  </Pressable>
+              <View style={styles.miniBarCard}>
+                <View style={styles.miniBarHeader}>
+                  <Text style={styles.miniBarLabel}>LOGROS</Text>
+                  <Text style={[styles.miniBarVal, { color: theme.bright }]}>
+                    {achUnlocked}/{achTotal}
+                  </Text>
                 </View>
-              </>
-            ) : closestAch ? (
-              <>
-                <View style={styles.conquestHeader}>
-                  <View
-                    style={[
-                      styles.conquestIconBox,
-                      { borderColor: theme.border, backgroundColor: theme.tintBg },
-                    ]}
-                  >
-                    <Ionicons name="trophy" size={21} color={theme.bright} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.conquestTitle} numberOfLines={1}>
-                      {closestAch.name}
-                    </Text>
-                    <Text style={styles.conquestSub} numberOfLines={2}>
-                      {closestAch.description}
-                    </Text>
-                  </View>
-                  <View style={styles.conquestBadgesCol}>
-                    <View
-                      style={[
-                        styles.conquestPctBadge,
-                        { borderColor: theme.border, backgroundColor: theme.tintBg },
-                      ]}
-                    >
-                      <Text style={[styles.conquestPctText, { color: theme.bright }]}>
-                        {closestAch.currentProgress}/{closestAch.targetValue}
-                      </Text>
-                    </View>
-                    {closestAch.rewardChapas > 0 ? (
-                      <View style={styles.conquestRewardPill}>
-                        <Text style={styles.conquestRewardText}>
-                          +{closestAch.rewardChapas} Chapas
-                        </Text>
-                      </View>
-                    ) : null}
-                  </View>
-                </View>
-
-                <View style={styles.conquestTrack}>
+                <View style={styles.miniTrack}>
                   <LinearGradient
                     colors={theme.gradientBtn}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 0 }}
-                    style={[styles.conquestFill, { width: `${closestAch.pct}%` }]}
+                    style={[styles.miniFill, { width: `${achPct}%` }]}
                   />
                 </View>
+              </View>
+            </View>
 
-                <View style={[styles.conquestFooterRow, { justifyContent: 'flex-end' }]}>
-                  <Pressable
-                    onPress={() => router.push('/(tabs)/achievements')}
-                    style={[
-                      styles.conquestActionBtn,
-                      { borderColor: theme.border, backgroundColor: theme.tintBg },
-                    ]}
-                  >
-                    <Text style={[styles.conquestActionText, { color: theme.bright }]}>
-                      Ver en Logros
-                    </Text>
-                    <Ionicons name="arrow-forward" size={14} color={theme.bright} />
-                  </Pressable>
-                </View>
-              </>
-            ) : null}
-          </LinearGradient>
-        ) : null}
-
-        <View style={[styles.menuGrid, isTwoCol && styles.menuGridTwoCol]}>
-          <Pressable
-            onPress={() => router.push('/(tabs)/beerdex')}
-            style={({ pressed }) => [
-              isTwoCol ? styles.menuItemHalf : styles.menuItemFull,
-              pressed && styles.pressed,
-            ]}
-          >
-            <LinearGradient
-              colors={GRADIENTS.card}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={[styles.menuCard, { borderColor: theme.border }, SHADOWS.card]}
-            >
-              <View style={[styles.iconBox, { borderColor: theme.border }]}>
-                <Ionicons name="beer" size={26} color={theme.bright} />
-              </View>
-              <View style={styles.cardBody}>
-                <Text style={styles.cardTitle}>BeerDex</Text>
-                <Text style={styles.cardDesc} numberOfLines={2}>
-                  Explora 100 marcas reales, gira fichas 3D y amplía tus fotos
-                </Text>
-                <View
-                  style={[
-                    styles.statPill,
-                    { backgroundColor: theme.tintBg, borderColor: theme.border },
-                  ]}
-                >
-                  <Text style={[styles.statPillText, { color: theme.bright }]}>
-                    {beersRegistered} / {beersTotal} registradas ({beersPct}%)
-                  </Text>
-                </View>
-              </View>
-              <View style={styles.chevronCircle}>
-                <Ionicons name="chevron-forward" size={20} color={theme.bright} />
-              </View>
-            </LinearGradient>
-          </Pressable>
-
-          <Pressable
-            onPress={() => router.push('/tabernas')}
-            style={({ pressed }) => [
-              isTwoCol ? styles.menuItemHalf : styles.menuItemFull,
-              pressed && styles.pressed,
-            ]}
-          >
-            <LinearGradient
-              colors={GRADIENTS.card}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={[styles.menuCard, { borderColor: theme.border }, SHADOWS.card]}
-            >
-              <View style={[styles.iconBox, { borderColor: theme.border }]}>
-                <Ionicons name="shield-half" size={26} color={theme.bright} />
-              </View>
-              <View style={styles.cardBody}>
-                <Text style={styles.cardTitle}>Tabernas</Text>
-                <Text style={styles.cardDesc} numberOfLines={2}>
-                  Hermandades de hasta 10 jugadores, minijuegos mensuales y ranking
-                </Text>
-                <View
-                  style={[
-                    styles.statPill,
-                    { backgroundColor: theme.tintBg, borderColor: theme.border },
-                  ]}
-                >
-                  <Text style={[styles.statPillText, { color: theme.bright }]}>
-                    {myTabernasCount !== null
-                      ? `${myTabernasCount} / 5 Tabernas`
-                      : 'Multijugador mensual'}
-                  </Text>
-                </View>
-              </View>
-              <View style={styles.chevronCircle}>
-                <Ionicons name="chevron-forward" size={20} color={theme.bright} />
-              </View>
-            </LinearGradient>
-          </Pressable>
-
-          <Pressable
-            onPress={() => router.push('/(tabs)/shop')}
-            style={({ pressed }) => [
-              isTwoCol ? styles.menuItemHalf : styles.menuItemFull,
-              pressed && styles.pressed,
-            ]}
-          >
-            <LinearGradient
-              colors={GRADIENTS.card}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={[styles.menuCard, { borderColor: theme.border }, SHADOWS.card]}
-            >
-              <View style={[styles.iconBox, { borderColor: theme.border }]}>
-                <Ionicons name="storefront" size={26} color={theme.bright} />
-              </View>
-              <View style={styles.cardBody}>
-                <Text style={styles.cardTitle}>La Bodega</Text>
-                <Text style={styles.cardDesc} numberOfLines={2}>
-                  Canjea tus Chapas por cosméticos, marcos y reliquias
-                </Text>
-                <View
-                  style={[
-                    styles.statPill,
-                    { backgroundColor: theme.tintBg, borderColor: theme.border },
-                  ]}
-                >
-                  <Text style={[styles.statPillText, { color: theme.bright }]}>
-                    Saldo: {chapasBalance.toLocaleString('es-ES')} Chapas
-                  </Text>
-                </View>
-              </View>
-              <View style={styles.chevronCircle}>
-                <Ionicons name="chevron-forward" size={20} color={theme.bright} />
-              </View>
-            </LinearGradient>
-          </Pressable>
-
-          <Pressable
-            onPress={() => router.push('/(tabs)/achievements')}
-            style={({ pressed }) => [
-              isTwoCol ? styles.menuItemHalf : styles.menuItemFull,
-              pressed && styles.pressed,
-            ]}
-          >
-            <LinearGradient
-              colors={GRADIENTS.card}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={[styles.menuCard, { borderColor: theme.border }, SHADOWS.card]}
-            >
-              <View style={[styles.iconBox, { borderColor: theme.border }]}>
-                <Ionicons name="trophy" size={26} color={theme.bright} />
-              </View>
-              <View style={styles.cardBody}>
-                <Text style={styles.cardTitle}>Logros</Text>
-                <Text style={styles.cardDesc} numberOfLines={2}>
-                  Completa misiones y gana Chapas, títulos e iconos
-                </Text>
-                <View
-                  style={[
-                    styles.statPill,
-                    { backgroundColor: theme.tintBg, borderColor: theme.border },
-                  ]}
-                >
-                  <Text style={[styles.statPillText, { color: theme.bright }]}>
-                    {achUnlocked} / {achTotal} completados
-                  </Text>
-                </View>
-              </View>
-              <View style={styles.chevronCircle}>
-                <Ionicons name="chevron-forward" size={20} color={theme.bright} />
-              </View>
-            </LinearGradient>
-          </Pressable>
-
-          <Pressable
-            onPress={() => router.push('/(tabs)/friends')}
-            style={({ pressed }) => [
-              isTwoCol ? styles.menuItemHalf : styles.menuItemFull,
-              pressed && styles.pressed,
-            ]}
-          >
-            <LinearGradient
-              colors={GRADIENTS.card}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={[styles.menuCard, { borderColor: theme.border }, SHADOWS.card]}
-            >
-              <View style={[styles.iconBox, { borderColor: theme.border }]}>
-                <Ionicons name="people" size={26} color={theme.bright} />
-              </View>
-              <View style={styles.cardBody}>
-                <Text style={styles.cardTitle}>Amigos</Text>
-                <Text style={styles.cardDesc} numberOfLines={2}>
-                  Compite en el ranking del grupo y compara colecciones
-                </Text>
-                <View
-                  style={[
-                    styles.statPill,
-                    { backgroundColor: theme.tintBg, borderColor: theme.border },
-                  ]}
-                >
-                  <Text style={[styles.statPillText, { color: theme.bright }]}>
-                    Comunidad y vitrinas
-                  </Text>
-                </View>
-              </View>
-              <View style={styles.chevronCircle}>
-                <Ionicons name="chevron-forward" size={20} color={theme.bright} />
-              </View>
-            </LinearGradient>
-          </Pressable>
-
-          <Pressable
-            onPress={() => router.push('/treasury')}
-            style={({ pressed }) => [
-              isTwoCol ? styles.menuItemHalf : styles.menuItemFull,
-              pressed && styles.pressed,
-            ]}
-          >
-            <LinearGradient
-              colors={GRADIENTS.card}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={[styles.menuCard, { borderColor: theme.border }, SHADOWS.card]}
-            >
-              <View style={[styles.iconBox, { borderColor: theme.border }]}>
-                <Ionicons name="diamond" size={26} color={theme.bright} />
-              </View>
-              <View style={styles.cardBody}>
-                <Text style={styles.cardTitle}>Tesorería</Text>
-                <Text style={styles.cardDesc} numberOfLines={2}>
-                  Mejora tus reliquias del Nv. 1 al Nv. 5 y multiplica tus Chapas
-                </Text>
-                <View
-                  style={[
-                    styles.statPill,
-                    { backgroundColor: theme.tintBg, borderColor: theme.border },
-                  ]}
-                >
-                  <Text style={[styles.statPillText, { color: theme.bright }]}>
-                    {relicsOwned} / {relicsTotal} reliquias · {activeRelicsCount}/3 activas
-                  </Text>
-                </View>
-              </View>
-              <View style={styles.chevronCircle}>
-                <Ionicons name="chevron-forward" size={20} color={theme.bright} />
-              </View>
-            </LinearGradient>
-          </Pressable>
-
-          <Pressable
-            onPress={() => router.push('/atlas')}
-            style={({ pressed }) => [
-              isTwoCol ? styles.menuItemHalf : styles.menuItemFull,
-              pressed && styles.pressed,
-            ]}
-          >
-            <LinearGradient
-              colors={GRADIENTS.card}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={[styles.menuCard, { borderColor: theme.border }, SHADOWS.card]}
-            >
-              <View style={[styles.iconBox, { borderColor: theme.border }]}>
-                <Ionicons name="globe" size={26} color={theme.bright} />
-              </View>
-              <View style={styles.cardBody}>
-                <Text style={styles.cardTitle}>Atlas Cervecero</Text>
-                <Text style={styles.cardDesc} numberOfLines={2}>
-                  Explora tu progreso por los 20 países del catálogo mundial
-                </Text>
-                <View
-                  style={[
-                    styles.statPill,
-                    { backgroundColor: theme.tintBg, borderColor: theme.border },
-                  ]}
-                >
-                  <Text style={[styles.statPillText, { color: theme.bright }]}>
-                    Mapa y regiones
-                  </Text>
-                </View>
-              </View>
-              <View style={styles.chevronCircle}>
-                <Ionicons name="chevron-forward" size={20} color={theme.bright} />
-              </View>
-            </LinearGradient>
-          </Pressable>
-
-          {meProfile?.user.isAdmin ? (
             <Pressable
-              onPress={() => router.push('/admin/suggestions')}
+              onPress={handleOpenScan}
               style={({ pressed }) => [
-                isTwoCol ? styles.menuItemHalf : styles.menuItemFull,
+                styles.scanCtaWrap,
+                isDesktop && styles.scanCtaWrapDesktop,
                 pressed && styles.pressed,
               ]}
             >
               <LinearGradient
-                colors={GRADIENTS.card}
+                colors={theme.gradientBtn}
                 start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={[styles.menuCard, { borderColor: theme.border }, SHADOWS.card]}
+                end={{ x: 1, y: 0 }}
+                style={[styles.scanCtaBtn, SHADOWS.amberGlow]}
               >
-                <View style={[styles.iconBox, { borderColor: theme.border }]}>
-                  <Ionicons name="shield-checkmark" size={26} color={theme.bright} />
-                </View>
-                <View style={styles.cardBody}>
-                  <Text style={styles.cardTitle}>Moderación Admin</Text>
-                  <Text style={styles.cardDesc} numberOfLines={2}>
-                    Revisa sugerencias de códigos EAN enviadas por la comunidad
-                  </Text>
-                  <View
-                    style={[
-                      styles.statPill,
-                      { backgroundColor: theme.tintBg, borderColor: theme.border },
-                    ]}
-                  >
-                    <Text style={[styles.statPillText, { color: theme.bright }]}>
-                      Panel de catálogo
-                    </Text>
-                  </View>
-                </View>
-                <View style={styles.chevronCircle}>
-                  <Ionicons name="chevron-forward" size={20} color={theme.bright} />
-                </View>
+                <Ionicons name="barcode-outline" size={19} color={COLORS.bg} />
+                <Text style={styles.scanCtaText}>Registrar Cerveza</Text>
               </LinearGradient>
             </Pressable>
-          ) : null}
-        </View>
+          </View>
+        </LinearGradient>
+
+        {isDesktop ? (
+          <View style={styles.bentoDesktopRow}>
+            <View style={styles.bentoLeftCol}>
+              {renderTileGroup('COLECCIÓN', collectionItems)}
+              {renderTileGroup('COMUNIDAD Y TIENDA', communityItems)}
+            </View>
+            <View style={styles.bentoRightCol}>
+              {offlineQueueNode}
+              {conquestCardNode}
+            </View>
+          </View>
+        ) : (
+          <View style={styles.bentoMobileStack}>
+            {offlineQueueNode}
+            {renderTileGroup('COLECCIÓN', collectionItems)}
+            {renderTileGroup('COMUNIDAD Y TIENDA', communityItems)}
+            {conquestCardNode}
+          </View>
+        )}
+
+        <Pressable
+          onPress={() => router.push('/legal')}
+          style={({ pressed }) => [styles.legalFooter, pressed && styles.pressed]}
+        >
+          <Text style={styles.legalFooterText}>
+            BeerDex · Aviso legal, privacidad y seguridad
+          </Text>
+        </Pressable>
       </ScrollView>
     </View>
   );
@@ -856,203 +714,237 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.screenBg,
   },
   content: {
-    padding: SPACING.lg,
-    maxWidth: 740,
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.md,
+    paddingBottom: SPACING.xl,
+    maxWidth: LAYOUT.maxWidth,
     width: '100%',
     alignSelf: 'center',
     gap: SPACING.lg,
-    paddingBottom: SPACING.xxl,
   },
-  heroCard: {
-    borderRadius: RADIUS.xl + 4,
-    borderWidth: 1.5,
-    borderColor: COLORS.borderGold,
-    padding: SPACING.xl,
-    gap: SPACING.lg,
+  pressed: {
+    opacity: 0.88,
   },
-  heroTopRow: {
+  topStrip: {
+    borderRadius: RADIUS.xl,
+    borderWidth: 1,
+    padding: SPACING.lg,
+    gap: SPACING.md,
+  },
+  topStripDesktop: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING.lg,
+    justifyContent: 'space-between',
+    paddingVertical: SPACING.md + 2,
+    paddingHorizontal: SPACING.xl,
+    gap: SPACING.xl,
   },
-  heroTextCol: {
-    flex: 1,
-    gap: 4,
-  },
-  welcomeEyebrow: {
-    color: COLORS.amber,
-    fontSize: 10.5,
-    fontWeight: '800',
-    letterSpacing: 1.4,
+  stripIdentity: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    flexShrink: 1,
   },
   welcomeTitle: {
     color: COLORS.text,
     fontFamily: FONTS.display,
-    fontSize: 25,
+    fontSize: 22,
     fontWeight: '900',
+    letterSpacing: -0.3,
   },
-  badgesRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginTop: 2,
-  },
-  equippedTitleBadge: {
+  titlePill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: COLORS.amberBg,
     borderWidth: 1,
-    borderColor: COLORS.borderGold,
     borderRadius: RADIUS.pill,
     paddingHorizontal: 10,
-    paddingVertical: 3,
+    paddingVertical: 4,
+    maxWidth: '100%',
   },
-  equippedTitleText: {
-    color: COLORS.amberBright,
+  titlePillText: {
     fontSize: 11.5,
     fontWeight: '800',
+    flexShrink: 1,
+  },
+  stripKpisAndCta: {
+    gap: SPACING.md,
+  },
+  stripKpisAndCtaDesktop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.lg,
+    flexShrink: 0,
   },
   miniBarsRow: {
     flexDirection: 'row',
-    gap: SPACING.md,
+    gap: SPACING.sm,
   },
   miniBarCard: {
     flex: 1,
-    backgroundColor: 'rgba(12, 9, 8, 0.55)',
+    minWidth: 116,
+    backgroundColor: 'rgba(12, 9, 8, 0.52)',
+    borderRadius: RADIUS.md,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
-    padding: SPACING.md,
-    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    gap: 5,
   },
   miniBarHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
   },
   miniBarLabel: {
-    color: COLORS.textSecondary,
-    fontSize: 10.5,
+    color: COLORS.textMuted,
+    fontSize: 10,
     fontWeight: '800',
-    letterSpacing: 0.8,
+    letterSpacing: 0.7,
   },
   miniBarVal: {
-    color: COLORS.amberBright,
     fontFamily: FONTS.display,
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '900',
   },
   miniTrack: {
-    height: 7,
+    height: 5,
     borderRadius: RADIUS.pill,
-    backgroundColor: 'rgba(255, 224, 180, 0.08)',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     overflow: 'hidden',
   },
   miniFill: {
     height: '100%',
     borderRadius: RADIUS.pill,
   },
-  heroScanWrap: {
+  scanCtaWrap: {
     width: '100%',
   },
-  heroScanBtn: {
-    borderRadius: RADIUS.lg,
-    paddingVertical: 14,
+  scanCtaWrapDesktop: {
+    width: 'auto',
+    minWidth: 192,
+  },
+  scanCtaBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: SPACING.sm,
+    gap: 8,
+    borderRadius: RADIUS.lg,
+    paddingVertical: 12,
+    paddingHorizontal: 18,
   },
-  heroScanText: {
+  scanCtaText: {
     color: COLORS.bg,
     fontFamily: FONTS.display,
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '900',
-    letterSpacing: 0.3,
+    letterSpacing: 0.2,
   },
-  menuGrid: {
+  bentoDesktopRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: SPACING.xl,
+  },
+  bentoLeftCol: {
+    flex: 1.65,
+    gap: SPACING.lg,
+    minWidth: 0,
+  },
+  bentoRightCol: {
+    flex: 1,
+    minWidth: 300,
+    maxWidth: 390,
     gap: SPACING.md,
   },
-  menuGridTwoCol: {
+  bentoMobileStack: {
+    gap: SPACING.lg,
+  },
+  sectionBlock: {
+    gap: SPACING.sm,
+  },
+  sectionEyebrow: {
+    color: COLORS.textMuted,
+    fontFamily: FONTS.display,
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.1,
+    paddingHorizontal: 2,
+  },
+  tileGrid: {
+    gap: SPACING.sm,
+  },
+  tileGridTwoCol: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
+    gap: 0,
   },
-  menuItemFull: {
+  tileFull: {
     width: '100%',
   },
-  menuItemHalf: {
-    width: '48.8%',
+  tileHalf: {
+    width: '49%',
+    marginBottom: SPACING.sm,
   },
-  menuCard: {
+  tileCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: RADIUS.xl + 2,
-    borderWidth: 1,
-    borderColor: COLORS.borderStrong,
-    padding: SPACING.lg,
-    gap: SPACING.md,
-    minHeight: 112,
-  },
-  pressed: {
-    opacity: 0.88,
-    transform: [{ scale: 0.99 }],
-  },
-  iconBox: {
-    width: 54,
-    height: 54,
+    gap: 11,
     borderRadius: RADIUS.lg,
-    backgroundColor: COLORS.elevated,
     borderWidth: 1,
-    borderColor: COLORS.borderStrong,
+    borderColor: COLORS.border,
+    paddingHorizontal: 13,
+    paddingVertical: 13,
+    minHeight: 74,
+  },
+  tileCardStacked: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    gap: 9,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    minHeight: 96,
+  },
+  tileStackedTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  tileIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
-  cardBody: {
+  tileTextCol: {
     flex: 1,
-    gap: 3,
+    minWidth: 0,
+    gap: 2,
   },
-  cardTitle: {
+  tileTitle: {
     color: COLORS.text,
     fontFamily: FONTS.display,
-    fontSize: 19,
-    fontWeight: '900',
-  },
-  cardDesc: {
-    color: COLORS.textSecondary,
-    fontSize: 12.5,
-    lineHeight: 17,
-  },
-  statPill: {
-    alignSelf: 'flex-start',
-    marginTop: 4,
-    backgroundColor: COLORS.amberBg,
-    borderWidth: 1,
-    borderColor: 'rgba(236, 161, 42, 0.25)',
-    borderRadius: RADIUS.pill,
-    paddingHorizontal: 9,
-    paddingVertical: 2.5,
-  },
-  statPillText: {
-    color: COLORS.amberBright,
-    fontSize: 11,
+    fontSize: 14.5,
     fontWeight: '800',
+    lineHeight: 18,
   },
-  chevronCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: COLORS.elevated,
-    alignItems: 'center',
-    justifyContent: 'center',
+  tileSub: {
+    color: COLORS.textSecondary,
+    fontSize: 11.5,
+    fontWeight: '600',
+    lineHeight: 15,
   },
   offlineQueueBanner: {
-    backgroundColor: 'rgba(245, 158, 11, 0.12)',
+    backgroundColor: 'rgba(236, 161, 42, 0.11)',
     borderWidth: 1,
-    borderColor: COLORS.amber,
-    borderRadius: RADIUS.xl,
-    padding: SPACING.md + 2,
+    borderColor: 'rgba(246, 196, 83, 0.35)',
+    borderRadius: RADIUS.lg,
+    padding: SPACING.md,
     gap: SPACING.sm,
   },
   offlineQueueTop: {
@@ -1062,49 +954,43 @@ const styles = StyleSheet.create({
   },
   offlineQueueTitle: {
     color: COLORS.amberBright,
-    fontSize: 13.5,
+    fontSize: 13,
     fontWeight: '800',
   },
   offlineQueueSub: {
     color: COLORS.textSecondary,
-    fontSize: 12,
+    fontSize: 11.5,
     marginTop: 2,
   },
   offlineQueueActions: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: 8,
   },
   offlineSyncBtn: {
-    flex: 1,
     borderWidth: 1,
     borderRadius: RADIUS.md,
-    paddingVertical: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
   },
   offlineSyncBtnText: {
-    fontSize: 12.5,
+    fontSize: 12,
     fontWeight: '800',
   },
   offlineClearBtn: {
-    backgroundColor: COLORS.elevated,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    justifyContent: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 7,
   },
   offlineClearText: {
     color: COLORS.textMuted,
-    fontSize: 12.5,
+    fontSize: 12,
     fontWeight: '700',
   },
   conquestCard: {
     borderRadius: RADIUS.xl,
     borderWidth: 1,
-    padding: SPACING.md + 4,
-    gap: SPACING.sm + 4,
+    padding: SPACING.md + 2,
+    gap: SPACING.sm + 2,
   },
   conquestTopBar: {
     flexDirection: 'row',
@@ -1115,61 +1001,59 @@ const styles = StyleSheet.create({
   conquestEyebrowWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
+  },
+  conquestEyebrow: {
+    fontSize: 10.5,
+    fontWeight: '900',
+    letterSpacing: 1,
   },
   conquestTabsTrack: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(12, 9, 8, 0.72)',
+    gap: 5,
+  },
+  conquestTabPill: {
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: RADIUS.pill,
-    padding: 3,
-    gap: 3,
-  },
-  conquestTabPill: {
     paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: RADIUS.pill,
-    borderWidth: 1,
-    borderColor: 'transparent',
+    paddingVertical: 3,
+    backgroundColor: 'rgba(12, 9, 8, 0.45)',
   },
   conquestTabText: {
     color: COLORS.textSecondary,
-    fontSize: 11.5,
+    fontSize: 11,
     fontWeight: '700',
   },
   conquestHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING.sm + 4,
+    gap: 10,
   },
   conquestIconBox: {
-    width: 44,
-    height: 44,
-    borderRadius: RADIUS.md + 2,
+    width: 40,
+    height: 40,
+    borderRadius: 11,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  conquestEyebrow: {
-    fontSize: 10.5,
-    fontWeight: '900',
-    letterSpacing: 1.1,
+    flexShrink: 0,
   },
   conquestTitle: {
     color: COLORS.text,
     fontFamily: FONTS.display,
-    fontSize: 16.5,
+    fontSize: 16,
     fontWeight: '900',
   },
   conquestSub: {
     color: COLORS.textSecondary,
-    fontSize: 12,
+    fontSize: 11.5,
     marginTop: 1,
   },
   conquestBadgesCol: {
     alignItems: 'flex-end',
-    gap: 4,
+    gap: 3,
+    flexShrink: 0,
   },
   conquestPctBadge: {
     borderWidth: 1,
@@ -1178,26 +1062,27 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   conquestPctText: {
+    fontFamily: FONTS.display,
     fontSize: 11.5,
     fontWeight: '900',
   },
   conquestRewardPill: {
-    backgroundColor: COLORS.goldBg,
+    backgroundColor: 'rgba(74, 222, 128, 0.14)',
     borderWidth: 1,
-    borderColor: 'rgba(245, 200, 76, 0.35)',
+    borderColor: 'rgba(74, 222, 128, 0.35)',
     borderRadius: RADIUS.pill,
     paddingHorizontal: 7,
-    paddingVertical: 2,
+    paddingVertical: 1.5,
   },
   conquestRewardText: {
-    color: COLORS.gold,
+    color: COLORS.success,
     fontSize: 10,
-    fontWeight: '900',
+    fontWeight: '800',
   },
   conquestTrack: {
-    height: 6,
-    backgroundColor: 'rgba(12, 9, 8, 0.7)',
+    height: 7,
     borderRadius: RADIUS.pill,
+    backgroundColor: 'rgba(12, 9, 8, 0.7)',
     overflow: 'hidden',
   },
   conquestFill: {
@@ -1205,12 +1090,13 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.pill,
   },
   conquestMissingList: {
-    gap: 6,
+    gap: 5,
     backgroundColor: 'rgba(12, 9, 8, 0.45)',
+    borderRadius: RADIUS.md,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
-    padding: 9,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
   },
   conquestMissingItem: {
     flexDirection: 'row',
@@ -1220,25 +1106,26 @@ const styles = StyleSheet.create({
   },
   conquestMissingName: {
     color: COLORS.text,
-    fontSize: 12.5,
+    fontSize: 12,
     fontWeight: '600',
     flex: 1,
   },
   conquestFormatTag: {
     backgroundColor: COLORS.elevated,
+    borderRadius: RADIUS.pill,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: RADIUS.pill,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
+    paddingHorizontal: 7,
+    paddingVertical: 1.5,
   },
   conquestFormatText: {
-    color: COLORS.amberBright,
-    fontSize: 10.5,
-    fontWeight: '800',
+    color: COLORS.textSecondary,
+    fontSize: 10,
+    fontWeight: '700',
   },
   conquestFooterRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
@@ -1246,12 +1133,12 @@ const styles = StyleSheet.create({
   conquestPager: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
   },
   conquestPagerBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     backgroundColor: COLORS.elevated,
     borderWidth: 1,
     borderColor: COLORS.border,
@@ -1260,7 +1147,7 @@ const styles = StyleSheet.create({
   },
   conquestPagerCount: {
     color: COLORS.textSecondary,
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '800',
     minWidth: 26,
     textAlign: 'center',
@@ -1268,14 +1155,24 @@ const styles = StyleSheet.create({
   conquestActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
     borderWidth: 1,
     borderRadius: RADIUS.pill,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
   },
   conquestActionText: {
-    fontSize: 12.5,
+    fontSize: 11.5,
     fontWeight: '800',
+  },
+  legalFooter: {
+    alignSelf: 'center',
+    paddingVertical: SPACING.xs,
+    paddingHorizontal: SPACING.md,
+  },
+  legalFooterText: {
+    color: COLORS.textMuted,
+    fontSize: 11.5,
+    fontWeight: '600',
   },
 });
