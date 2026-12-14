@@ -1,23 +1,43 @@
 # 🍺 BeerDex
 
+[![BeerDex CI](https://github.com/Pauetttt/BeerDex/actions/workflows/ci.yml/badge.svg)](https://github.com/Pauetttt/BeerDex/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-amber.svg)](./LICENSE)
+[![Expo SDK](https://img.shields.io/badge/Expo-SDK%2058-000020?logo=expo)](https://expo.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5%2F6-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Tests](https://img.shields.io/badge/Tests-80%2F80%20passing-brightgreen)](./backend/tests)
+
 > **La "Pokédex" de la cerveza en la vida real.** Escanea códigos de barras en tiempo real, colecciona cartas 3D estilo códice medieval, explora tu Atlas Mundial, únete a **Tabernas** multijugador, desbloquea **200 logros**, gana chapas y compite con tus amigos.
 
 🌐 **App en vivo (Vercel PWA):** https://beerdex-app-sigma.vercel.app  
-⚡ **API en producción (Vercel):** https://beerdex-api.vercel.app  
-☁️ **Alternativa unificada (Cloudflare Workers):** https://beerdex.pauagurei.workers.dev
+⚡ **API en producción (Vercel):** https://beerdex-api.vercel.app
+
+---
+
+## 📊 En Cifras
+
+| Métrica | Cantidad |
+| --- | ---: |
+| Marcas oficiales | **100** |
+| Cervezas verificadas | **675** |
+| Códigos de barras verificados (`675` principales + `1.137` extras) | **1.812** |
+| Países en el Atlas Mundial | **20** |
+| Logros (`174` individuales + `25` Tabernas + `#200 Dios de la BeerDex`) | **200** |
+| Cosméticos (`20` marcos · `19` estilos de carta 3D · `16` reliquias · `10` temas) | **65** |
+| Títulos / Iconos 3D | **64** / **45** |
+| Tests automatizados (Vitest + PGlite en `13` suites) | **80 / 80** |
 
 ---
 
 ## ✨ Características Principales
 
 - ⚡ **Escáner en tiempo real a 30 FPS + IA Antitrampas:**
-  Detección instantánea de códigos EAN-8 / EAN-13 / UPC / GTIN-14 desde la cámara del móvil (`BarcodeDetector` / ZXing) con linterna en Android, feedback háptico y captura automática del fotograma. Verificación visual configurable (`ANTI_CHEAT_ENABLED`, `ANTI_CHEAT_STRICT`, `ANTI_CHEAT_ADAPTIVE`) mediante cascada gratuita (**Google AI Studio Gemini** -> **Cloudflare Workers AI `@cf/google/gemma-4-26b-a4b-it`**) que exige un envase físico real (`botella`, `lata`, `litrona`, `caja`, `pack`) y bloquea `pantalla`, `papel_plano` y `otro`; validación estricta por *magic bytes* y tamaño mínimo; **tokens de un solo uso** persistidos en Neon (`scan_verification_tokens`) con una sola llamada IA en `verify-scan` (liberación automática del token si falla la subida de foto para permitir reintento); deduplicación SHA-256 (`user_beers.photo_sha256`); bloqueo de **1 hora** tras 5 intentos falsos seguidos y **rate limiting persistente en PostgreSQL** (`rate_limit_events`).
+  Detección instantánea de códigos EAN-8 / EAN-13 / UPC / GTIN-14 desde la cámara del móvil (`BarcodeDetector` / ZXing) con linterna en Android, feedback háptico y captura automática del fotograma. Verificación visual configurable (`ANTI_CHEAT_ENABLED`, `ANTI_CHEAT_STRICT`, `ANTI_CHEAT_ADAPTIVE`) mediante cascada gratuita (**Google AI Studio Gemini** -> **Cloudflare Workers AI `@cf/google/gemma-4-26b-a4b-it`**) que exige un envase físico real (`botella`, `lata`, `litrona`, `caja`, `pack`) y bloquea `pantalla`, `papel_plano` y `otro`; validación estricta por *magic bytes* y tamaño mínimo; **tokens de un solo uso** persistidos en Neon (`scan_verification_tokens`) con una sola llamada IA en `verify-scan` (y liberación automática del token si falla la subida de foto para permitir reintento); deduplicación SHA-256 (`user_beers.photo_sha256`); bloqueo de **1 hora** tras 5 intentos falsos seguidos y **rate limiting persistente en PostgreSQL** (`rate_limit_events`).
 - 📚 **Catálogo Oficial y Códigos de Barras Verificados:**
-  **100 marcas**, **675 cervezas** de **20 países** en **6 estilos** (`Lager`, `Tostada`, `Negra`, `IPA`, `Trigo`, `0,0%`), formatos `botellín`, `lata` y `litrona`, y **1.812 códigos verificados** (`675` principales + `1.137` extras), con resolución auxiliar en **Open Food Facts + Open Products Facts** (`?product_type=all`), sub-prefijos GS1 específicos y selector multimarca con confirmación obligatoria cuando un fabricante comparte prefijo.
+  **100 marcas**, **675 cervezas** de **20 países** en **6 estilos** (`Lager`, `Tostada`, `Negra`, `IPA`, `Trigo`, `0,0%`), formatos `botellín`, `lata` y `litrona`, y **1.812 códigos verificados**, con resolución auxiliar en **Open Food Facts + Open Products Facts** (`?product_type=all`), sub-prefijos GS1 específicos y selector multimarca con confirmación obligatoria cuando un fabricante comparte prefijo.
 - ☁️ **Almacenamiento Privado en Backblaze B2 con Proxy Cacheable:**
-  Subida de fotos firmada con **AWS SigV4** a bucket privado de **Backblaze B2** y entrega mediante proxy `/api/media/b2/*` con validación estricta de clave, `ETag` / `304 Not Modified` y cabeceras inmutables en CDN (`max-age=31536000, immutable`). Incluye script de migración desde Vercel Blob (`storage:migrate-blob-to-b2`) y soporte alternativo para Cloudflare R2, Vercel Blob, Cloudinary y disco local (`/uploads`).
+  Subida de fotos firmada con **AWS SigV4** a bucket privado de **Backblaze B2** y entrega mediante proxy `/api/media/b2/*` con validación estricta de clave, `ETag` / `304 Not Modified` y cabeceras inmutables en CDN (`max-age=31536000, immutable`). Incluye script de migración desde Vercel Blob (`storage:migrate-blob-to-b2`) y soporte alternativo para Vercel Blob, Cloudinary, Cloudflare R2 y disco local (`/uploads`).
 - 🗺️ **Atlas Mundial, Notas de Cata, Navegación Unificada y Filtros Avanzados:**
-  Pantalla `/atlas` con progreso por países y regiones geográficas, notas de cata editables por cerveza, estadísticas detalladas en perfil, barra superior global unificada (`GlobalHeader`) en todas las pantallas de la app, buscador y filtros en `BeerDex` con conmutación automática entre vista `Marcas` y `Cervezas`, y guía de **"Tu próxima conquista"** (con el logro `#1 Primer Sorbo` por defecto para usuarios nuevos sin logros).
+  Pantalla `/atlas` con progreso por países y regiones geográficas, notas de cata editables por cerveza, estadísticas detalladas en perfil, barra superior global unificada (`GlobalHeader`) en todas las pantallas de la app, buscador y filtros en `BeerDex` con conmutación automática entre vista `Marcas` y `Cervezas`, y guía de **"Tu próxima conquista"** (con el logro `#1 Primer Sorbo` por defecto cuando aún no tienes logros).
 - 📴 **Modo Offline y Cola de Sincronización:**
   Persistencia local en `AsyncStorage` + Service Worker (`beerdex-pwa-v25`) para consultar tu colección sin cobertura y cola de escaneos offline (`offlineQueue.ts`) con idempotencia (`clientRequestId`) y resincronización automática al recuperar conexión.
 - 🍻 **Tabernas Multijugador, Feed de Amigos y Sistema Social:**
@@ -29,7 +49,7 @@
 - 🪙 **Economía de Chapas, La Bodega y Tesorería:**
   Gana chapas con cada registro, al completar el 100 % de una marca o en misiones de Taberna; compra cosméticos y reliquias en *La Bodega*, mejora las **16 reliquias** del Nv. 1 al Nv. 5 en *Tesorería* y activa tu Vitrina `3/3` con sinergias de multiplicadores y descuentos.
 - 🔐 **Seguridad Endurecida (Auth Dual, Legal +18 y Moderación Admin):**
-  - **Autenticación dual Web / Nativo:** en Web/PWA usa cookie `HttpOnly` `beerdex_refresh` (`SameSite=Lax; Path=/api/auth`, cabecera `X-Auth-Transport: cookie`) con `accessToken` exclusivamente en memoria (sin tokens en `localStorage`) y proxy same-origin `/api/*` en Vercel; en móvil nativo usa `SecureStore`.
+  - **Autenticación dual Web / Nativo:** en Web/PWA usa cookie `HttpOnly` `beerdex_refresh` (`SameSite=Lax; Path=/api/auth`, cabecera `X-Auth-Transport: cookie`) con `accessToken` exclusivamente en memoria (sin refresh tokens en `localStorage`) y proxy same-origin `/api/*` en Vercel; en móvil nativo usa `SecureStore`.
   - **Endurecimiento backend (Olas 1–4):** JWT `HS256` estricto con validación *fail-closed* de secretos en producción, rotación atómica de `refresh_tokens` bajo concurrencia, códigos de recuperación atómicos con revocación previa, CORS estricto, protección contra SSRF y secuestro de endpoint en Web Push, control IDOR en Tabernas privadas, escape de comodines `ILIKE`, aprobación concurrente segura en `/admin/suggestions`, CSP con hash SHA-256 (`app/vercel.json`) e IP endurecida en Vercel (`x-vercel-forwarded-for` / `x-real-ip`).
   - **Gate Legal (+18):** verificación obligatoria de mayoría de edad y aceptación versionada de políticas legales (`/legal` y `GET /api/legal/policies`).
 - ✉️ **Verificación de Correo en 2 Pasos (Gmail 4 Cifras con Plantilla HTML):**
@@ -57,10 +77,10 @@
 ## 🛠️ Stack Tecnológico
 
 - **Frontend (PWA / Móvil):** React Native (`0.88`) + React `19` + Expo (SDK 58) + Expo Router + TypeScript + Service Worker (`sw.js` `beerdex-pwa-v25`)
-- **Hosting Principal & Serverless:** Vercel (`beerdex-app-sigma.vercel.app` con rewrite `/api/*` -> `beerdex-api.vercel.app`) y soporte alternativo Cloudflare Workers (`beerdex.pauagurei.workers.dev`)
+- **Hosting & Serverless:** Vercel (`beerdex-app-sigma.vercel.app` con rewrite `/api/*` -> `beerdex-api.vercel.app`)
 - **Backend API:** Express + TypeScript + Drizzle ORM + Zod 4 + Web Crypto `PBKDF2-SHA256` + JWT `HS256`
 - **Base de Datos:** Neon PostgreSQL (`@neondatabase/serverless`, migraciones Drizzle + SQL `0008` a `0011_legal_and_feed.sql`) y PGlite embebido en local/tests
-- **Almacenamiento de Fotos:** Backblaze B2 privado (AWS SigV4 + proxy `/api/media/b2/*` con caché CDN inmutable), con soporte alternativo para Vercel Blob, Cloudflare R2 y Cloudinary
+- **Almacenamiento de Fotos:** Backblaze B2 privado (AWS SigV4 + proxy `/api/media/b2/*` con caché CDN inmutable), con soporte alternativo para Vercel Blob, Cloudinary y Cloudflare R2
 - **IA Antitrampas:** Google AI Studio (`GEMINI_API_KEY`, `gemini-2.5-flash`) + cascada Cloudflare Workers AI (`@cf/google/gemma-4-26b-a4b-it`)
 - **Correo SMTP:** Gmail SMTP SSL (`nodemailer` desde `beerdexoficial@gmail.com`) con plantillas HTML corporativas y fallback opcional `Resend`
 - **Notificaciones Push:** Web Push (`web-push` + claves `VAPID`)
@@ -71,9 +91,8 @@
 
 - `/app` — Frontend multiplataforma Expo + Expo Router (exportación estática PWA en `app/dist/`, `vercel.json` con CSP/rewrites y `public/sw.js`).
 - `/backend` — API REST en Express + Drizzle ORM + Vitest (**80 tests de integración y seguridad en 13 suites** con PGlite: `api`, `tabernas`, `fase4`, `anticheat`, `emailVerification`, `migrateBlobToB2`, `push-register`, `legal`, `friends-feed` y `securityWave1`–`securityWave4`).
-- `/worker` — Entrypoint alternativo de Cloudflare Workers (`worker/index.ts`) que monta Express vía `cloudflare:node`.
+- `/worker` — Entrypoint alternativo para ejecución serverless en Workers (`worker/index.ts`).
 - `/docs` — Documentación funcional y planes técnicos (`documento_funcional_beerdex_antigravity_neon.md`, `FASE2_DOCUMENTO_FUNCIONAL.md`, `FUNCIONAL_MEJORAS_FASE3.md`, `FUNCIONAL_MEJORAS_FASE4.md`, `FUNCIONAL_TABERNAS.md`, `PLAN_MIGRACION_BLOB_A_B2.md`, `GUIA_PROMPTS_NANO_BANANA_3.md`).
-- `/cloudflare.config.ts` y `/vite.config.ts` — Configuración unificada de Cloudflare Workers + Static Assets.
 - `/.github/workflows/ci.yml` — Pipeline de CI en GitHub Actions para typecheck, build, seed, tests de backend y exportación PWA.
 
 ---
@@ -124,14 +143,6 @@ cd ../app && vercel deploy --prod --yes
 
 *(O desde la raíz con `npm run deploy:vercel`.)*
 
-### Cloudflare Workers (alternativo unificado)
-
-```bash
-npm install
-npx cf auth login
-npm run deploy:cf -- --secrets-file .dev.vars
-```
-
 ### Variables de entorno principales en producción
 
 - **Base de datos y Auth:** `DATABASE_URL` *(Neon PostgreSQL)*, `JWT_SECRET`, `JWT_REFRESH_SECRET` *(mín. 32 caracteres en producción)*, `FRONTEND_URL` *(orígenes CORS permitidos)*
@@ -139,3 +150,9 @@ npm run deploy:cf -- --secrets-file .dev.vars
 - **IA Antitrampas:** `ANTI_CHEAT_ENABLED`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `ANTI_CHEAT_STRICT`, `ANTI_CHEAT_ADAPTIVE`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `WORKERS_AI_VISION_MODEL`
 - **Notificaciones Web Push:** `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`
 - **Correo SMTP:** `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `GMAIL_FROM_NAME` *(opcional fallback: `RESEND_API_KEY`, `EMAIL_FROM`)*
+
+---
+
+## 📄 Licencia
+
+Distribuido bajo licencia **MIT**. Consulta [LICENSE](./LICENSE) para más información.
