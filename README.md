@@ -4,7 +4,6 @@
 
 🌐 **App en vivo (Vercel PWA):** https://beerdex-app-sigma.vercel.app  
 ⚡ **API en producción (Vercel):** https://beerdex-api.vercel.app  
-☁️ **Alternativa unificada (Cloudflare Workers):** https://beerdex.pauagurei.workers.dev
 
 ---
 
