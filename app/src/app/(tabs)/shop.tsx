@@ -467,7 +467,10 @@ export default function ShopScreen() {
                     <Text style={styles.itemName} numberOfLines={2}>
                       {item.name}
                     </Text>
-                    <Text style={styles.itemDesc} numberOfLines={2}>
+                    <Text
+                      style={styles.itemDesc}
+                      numberOfLines={item.itemType === 'relic' ? undefined : 2}
+                    >
                       {item.description}
                     </Text>
                     {item.itemType === 'relic' && item.relicPower ? (
@@ -477,13 +480,17 @@ export default function ShopScreen() {
                           { backgroundColor: theme.tintBg, borderColor: theme.border },
                         ]}
                       >
-                        <Ionicons name="flash" size={11} color={theme.bright} />
-                        <Text
-                          style={[styles.relicPowerText, { color: theme.bright }]}
-                          numberOfLines={1}
-                        >
-                          {item.relicPower.shortTag} · Nv.{item.owned ? item.relicPower.level : 1}→5
-                        </Text>
+                        <View style={styles.relicPowerHeader}>
+                          <Ionicons name="flash" size={11} color={theme.bright} />
+                          <Text style={[styles.relicPowerText, { color: theme.bright }]}>
+                            {item.relicPower.shortTag} · Nv.{item.owned ? item.relicPower.level : 1}→5
+                          </Text>
+                        </View>
+                        {item.relicPower.effectSummary ? (
+                          <Text style={styles.relicPowerEffect}>
+                            {item.relicPower.effectSummary}
+                          </Text>
+                        ) : null}
                       </View>
                     ) : null}
                   </View>
@@ -600,6 +607,24 @@ export default function ShopScreen() {
                 <Text style={styles.modalTitle}>
                   ¿Seguro que quieres comprar "{confirmItem.name}"?
                 </Text>
+                {confirmItem.itemType === 'relic' && confirmItem.relicPower?.effectSummary ? (
+                  <View
+                    style={[
+                      styles.relicPowerBadge,
+                      { backgroundColor: theme.tintBg, borderColor: theme.border },
+                    ]}
+                  >
+                    <View style={styles.relicPowerHeader}>
+                      <Ionicons name="flash" size={12} color={theme.bright} />
+                      <Text style={[styles.relicPowerText, { color: theme.bright }]}>
+                        {confirmItem.relicPower.shortTag} · Nv.1→5
+                      </Text>
+                    </View>
+                    <Text style={styles.relicPowerEffect}>
+                      {confirmItem.relicPower.effectSummary}
+                    </Text>
+                  </View>
+                ) : null}
                 <View style={styles.modalSummaryBox}>
                   <View style={styles.modalSummaryRow}>
                     <Text style={styles.modalSummaryLabel}>Coste:</Text>
@@ -974,21 +999,29 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   relicPowerBadge: {
-    marginTop: 4,
+    marginTop: 6,
+    gap: 3,
+    borderWidth: 1,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    alignSelf: 'stretch',
+  },
+  relicPowerHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    borderWidth: 1,
-    borderRadius: RADIUS.pill,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    alignSelf: 'flex-start',
-    maxWidth: '100%',
   },
   relicPowerText: {
     fontSize: 10.5,
     fontWeight: '800',
-    flexShrink: 1,
+    lineHeight: 14,
+    flex: 1,
+  },
+  relicPowerEffect: {
+    color: COLORS.textSecondary,
+    fontSize: 10.5,
+    lineHeight: 14,
   },
   ownedActionsCol: {
     gap: 6,
