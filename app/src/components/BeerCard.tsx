@@ -34,6 +34,7 @@ import { BeerDexItem } from '../types/api';
 import { formatDateDDMMYYYY } from '../utils/dateFormat';
 import { BeerPhoto } from './BeerPhoto';
 import { BeerSilhouette } from './BeerSilhouette';
+import { CardStyleBackdrop, getCardStyleAsset } from './CardStyleArtwork';
 import { MedievalCardOrnament } from './MedievalCardOrnament';
 import { StarRating } from './StarRating';
 
@@ -41,6 +42,7 @@ interface Props {
   beer: BeerDexItem;
   brandName?: string;
   onFlipToBack?: (beerId: number) => void;
+  cardStyleCode?: string | null;
   cardStyleMetadata?: Record<string, unknown> | null;
   onNoteUpdated?: (beerId: number, tastingNotes: string | null) => void;
 }
@@ -55,6 +57,7 @@ export const BeerCard = React.memo(function BeerCard({
   beer,
   brandName,
   onFlipToBack,
+  cardStyleCode,
   cardStyleMetadata,
   onNoteUpdated,
 }: Props) {
@@ -95,6 +98,8 @@ export const BeerCard = React.memo(function BeerCard({
     }
   };
 
+  const activeCardCode = cardStyleCode ?? user?.equippedCardStyle?.code ?? 'card_classic_amber';
+  const hasCardArtwork = Boolean(getCardStyleAsset(activeCardCode));
   const activeMeta = cardStyleMetadata ?? user?.equippedCardStyle?.metadata ?? null;
   const frontColors =
     Array.isArray(activeMeta?.frontColors) && activeMeta.frontColors.length >= 2
@@ -209,13 +214,23 @@ export const BeerCard = React.memo(function BeerCard({
             colors={frontColors}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
-            style={[styles.cardBase, styles.unlockedFront, { borderColor: cardBorderColor }, SHADOWS.card]}
+            style={[
+              styles.cardBase,
+              styles.unlockedFront,
+              hasCardArtwork && styles.cardBaseArtwork,
+              { borderColor: cardBorderColor },
+              SHADOWS.card,
+            ]}
           >
-            <MedievalCardOrnament
-              variant="front"
-              borderColor={cardBorderColor}
-              accentColor={cardAccentColor}
-            />
+            {hasCardArtwork ? (
+              <CardStyleBackdrop cardCode={activeCardCode} showScrim />
+            ) : (
+              <MedievalCardOrnament
+                variant="front"
+                borderColor={cardBorderColor}
+                accentColor={cardAccentColor}
+              />
+            )}
             <View style={styles.frontHeader}>
               {brandName ? (
                 <Text
@@ -294,13 +309,23 @@ export const BeerCard = React.memo(function BeerCard({
             colors={backColors}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
-            style={[styles.cardBase, styles.unlockedBack, { borderColor: cardBorderColor }, SHADOWS.card]}
+            style={[
+              styles.cardBase,
+              styles.unlockedBack,
+              hasCardArtwork && styles.cardBaseArtwork,
+              { borderColor: cardBorderColor },
+              SHADOWS.card,
+            ]}
           >
-            <MedievalCardOrnament
-              variant="back"
-              borderColor={cardBorderColor}
-              accentColor={cardAccentColor}
-            />
+            {hasCardArtwork ? (
+              <CardStyleBackdrop cardCode={activeCardCode} showScrim />
+            ) : (
+              <MedievalCardOrnament
+                variant="back"
+                borderColor={cardBorderColor}
+                accentColor={cardAccentColor}
+              />
+            )}
             <View style={styles.backHeader}>
               <View style={styles.headerTopRow}>
                 <Text style={[styles.backTitle, { color: cardAccentColor }]} numberOfLines={1}>
@@ -574,6 +599,10 @@ const styles = StyleSheet.create({
     padding: 13,
     borderWidth: 1,
     justifyContent: 'space-between',
+  },
+  cardBaseArtwork: {
+    paddingHorizontal: 15,
+    paddingVertical: 14,
   },
   lockedCard: {
     borderColor: COLORS.lockedBorder,

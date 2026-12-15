@@ -77,6 +77,7 @@ const ICON_ASSETS: Record<string, ImageSourcePropType> = {
 };
 
 const FRAME_ASSETS: Record<string, ImageSourcePropType> = {
+  frame_default: require('../../assets/frames/frame-default.png'),
   frame_bronze_classic: require('../../assets/frames/frame-bronze-classic.png'),
   frame_platinum_imperial: require('../../assets/frames/frame-platinum-imperial.png'),
   frame_gold_laurel: require('../../assets/frames/frame-gold-laurel.png'),
@@ -89,6 +90,13 @@ const FRAME_ASSETS: Record<string, ImageSourcePropType> = {
   frame_ice_frost: require('../../assets/frames/frame-ice-frost.png'),
   frame_neon_amber: require('../../assets/frames/frame-neon-amber.png'),
   frame_diamond_brew: require('../../assets/frames/frame-diamond-brew.png'),
+  frame_tavern_wood: require('../../assets/frames/frame-tavern-wood.png'),
+  frame_royal_gold: require('../../assets/frames/frame-royal-gold.png'),
+  frame_royal_crystal: require('../../assets/frames/frame-royal-crystal.png'),
+  frame_liquid_fire: require('../../assets/frames/frame-liquid-fire.png'),
+  frame_supreme_relic: require('../../assets/frames/frame-supreme-relic.png'),
+  frame_golden_phoenix: require('../../assets/frames/frame-golden-phoenix.png'),
+  frame_year_crown: require('../../assets/frames/frame-year-crown.png'),
 };
 
 const FRAME_PRESETS: Record<
@@ -254,7 +262,9 @@ export const ProfileIcon = React.memo(function ProfileIcon({
       : preset?.ringStyle) || 'solid';
 
   const frameAsset = frameCode ? FRAME_ASSETS[frameCode] : undefined;
-  const hasCustomFrame = Boolean(frameCode && frameCode !== 'frame_default' && (!locked || frameAsset));
+  const hasCustomFrame = Boolean(
+    frameCode && (frameAsset || (frameCode !== 'frame_default' && !locked))
+  );
   const outerRingPad = hasCustomFrame ? (size >= 60 ? 4 : 2.5) : 0;
   const outerSize = frameAsset ? Math.round(size * 1.46) : size + outerRingPad * 2;
   const borderWidth = size >= 64 ? 2.5 : 1.75;

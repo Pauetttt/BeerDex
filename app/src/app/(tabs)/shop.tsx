@@ -13,6 +13,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { CardStyleBackdrop, getCardStyleAsset } from '../../components/CardStyleArtwork';
 import { ChapaCoinIcon } from '../../components/ChapaCoinIcon';
 import { MedievalCardOrnament } from '../../components/MedievalCardOrnament';
 import { ProfileIcon } from '../../components/ProfileIcon';
@@ -264,10 +265,16 @@ export default function ShopScreen() {
           colors={frontColors}
           style={[styles.cardMiniPreview, { borderColor }]}
         >
-          <MedievalCardOrnament compact borderColor={borderColor} accentColor={accent} />
-          <View style={[styles.cardMiniLine, { backgroundColor: accent }]} />
-          <Ionicons name="beer" size={22} color={accent} />
-          <View style={[styles.cardMiniBar, { backgroundColor: borderColor }]} />
+          {getCardStyleAsset(item.code) ? (
+            <CardStyleBackdrop cardCode={item.code} />
+          ) : (
+            <>
+              <MedievalCardOrnament compact borderColor={borderColor} accentColor={accent} />
+              <View style={[styles.cardMiniLine, { backgroundColor: accent }]} />
+              <Ionicons name="beer" size={22} color={accent} />
+              <View style={[styles.cardMiniBar, { backgroundColor: borderColor }]} />
+            </>
+          )}
         </LinearGradient>
       );
     }
@@ -885,8 +892,8 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   cardMiniPreview: {
-    width: 68,
-    height: 88,
+    width: 64,
+    height: 96,
     borderRadius: 10,
     borderWidth: 1.5,
     padding: 10,
@@ -1082,7 +1089,7 @@ const styles = StyleSheet.create({
   },
   modalPreviewWrap: {
     width: '100%',
-    height: 92,
+    height: 112,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(12, 9, 8, 0.55)',

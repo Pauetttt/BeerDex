@@ -15,6 +15,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CardStyleBackdrop, getCardStyleAsset } from '../components/CardStyleArtwork';
 import { ChapaCoinIcon } from '../components/ChapaCoinIcon';
 import { CollectorStatsSection } from '../components/CollectorStatsSection';
 import { GlobalHeader } from '../components/GlobalHeader';
@@ -1406,11 +1407,17 @@ export default function ProfileScreen() {
                         style={[
                           styles.cardPreviewBox,
                           { borderColor },
-                          !item.unlocked && { opacity: 0.45 },
+                          !item.unlocked && { opacity: 0.52 },
                         ]}
                       >
-                        <MedievalCardOrnament compact borderColor={borderColor} accentColor={accent} />
-                        <Ionicons name="beer" size={22} color={accent} />
+                        {getCardStyleAsset(item.code) ? (
+                          <CardStyleBackdrop cardCode={item.code} locked={!item.unlocked} />
+                        ) : (
+                          <>
+                            <MedievalCardOrnament compact borderColor={borderColor} accentColor={accent} />
+                            <Ionicons name="beer" size={22} color={accent} />
+                          </>
+                        )}
                       </LinearGradient>
                       <Text
                         style={[
@@ -2246,8 +2253,8 @@ const styles = StyleSheet.create({
     height: 88,
   },
   cardPreviewBox: {
-    width: 72,
-    height: 92,
+    width: 68,
+    height: 102,
     borderRadius: 10,
     borderWidth: 1.5,
     alignItems: 'center',
